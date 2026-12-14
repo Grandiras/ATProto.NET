@@ -91,7 +91,7 @@ job_nightly() {
 }
 
 # Builds, tests and packs <version>; pushes the packages and creates the Forgejo release when
-# NUGET_API_KEY (Forgejo feed and API) and NUGET_ORG_API_KEY are set.
+# NUGET_API_KEY (Forgejo feed and API) is set.
 job_release() {
   local version="${1:?usage: build.sh release <version>}" notes=artifacts/release-notes.md
   awk -v v="$version" '$0 ~ "^## \\[" v "\\]" {on=1; next} /^## \[/{if (on) exit} on' CHANGELOG.md > "$notes"
@@ -101,7 +101,6 @@ job_release() {
   dotnet pack --no-build -c "$CONFIG" -p:Version="$version" -o artifacts/packages
   [[ -n ${NUGET_API_KEY:-} ]] || { echo "No NUGET_API_KEY: packed, not published."; return; }
   dotnet nuget push 'artifacts/packages/*.nupkg' --source https://git.grandiras.net/api/packages/Grandiras/nuget --api-key "$NUGET_API_KEY" --skip-duplicate
-  dotnet nuget push 'artifacts/packages/*.nupkg' --source https://api.nuget.org/v3/index.json --api-key "$NUGET_ORG_API_KEY" --skip-duplicate
   local prerelease=false; [[ $version == *-* ]] && prerelease=true
   curl -fsS -X POST https://git.grandiras.net/api/v1/repos/Grandiras/ATProto.NET/releases \
     -H "Authorization: token $NUGET_API_KEY" -H "Content-Type: application/json" \

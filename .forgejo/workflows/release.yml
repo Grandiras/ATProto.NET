@@ -26,4 +26,3 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
           NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
-          NUGET_ORG_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
