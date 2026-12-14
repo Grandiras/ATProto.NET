@@ -8,8 +8,7 @@ pull requests, CI and releases. There is no mirror.
 
 ## Getting started
 
-- The .NET SDK that [`global.json`](global.json) pins (.NET 11; a release candidate until the
-  November 2026 GA).
+- The .NET SDK that [`global.json`](global.json) pins (.NET 11).
 - Python 3, for `scripts/vendor-lexicons.py` and the `lexicons` job.
 - [Podman](https://podman.io/) or Docker for integration tests, once they exist (phase 5).
 

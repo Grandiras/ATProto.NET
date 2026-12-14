@@ -11,7 +11,7 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
@@ -25,7 +25,7 @@ jobs:
   lexicons:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
@@ -37,7 +37,7 @@ jobs:
   aot:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2-aot
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101-aot
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
@@ -47,7 +47,7 @@ jobs:
   integration-pds:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     services:
       pds:
         image: ghcr.io/bluesky-social/pds:0.4.5037
@@ -78,7 +78,7 @@ jobs:
   integration-spaces:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
@@ -89,7 +89,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
@@ -100,7 +100,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"

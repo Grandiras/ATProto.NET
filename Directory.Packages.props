@@ -12,7 +12,7 @@
 
   <ItemGroup Label="Lexicon tools">
     <!-- The emitter is netstandard2.0 (it also runs inside the compiler) and brings its own System.Text.Json. -->
-    <PackageVersion Include="System.Text.Json" Version="10.0.13" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
     <PackageVersion Include="System.CommandLine" Version="2.0.13" />
   </ItemGroup>
 
@@ -31,6 +31,8 @@
   <ItemGroup Label="The 0.8 packages Adapter.Legacy and the benchmark baseline run against">
     <PackageVersion Include="ATProtoNet" Version="0.8.0" />
     <PackageVersion Include="ATProtoNet.Server" Version="0.8.0" />
+    <!-- 0.8.0 depends on 10.0.12, which has published vulnerabilities. -->
+    <PackageVersion Include="System.Formats.Cbor" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

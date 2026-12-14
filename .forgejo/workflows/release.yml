@@ -15,7 +15,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2
+      image: mcr.microsoft.com/dotnet/sdk:11.0.101
     steps:
       - name: Checkout
         run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"

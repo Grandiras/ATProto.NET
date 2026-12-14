@@ -116,10 +116,10 @@ for planning only.
   them as reference. A project exists once a phase needs it: phase 0 has `src/ATProtoNet` (empty,
   with its API baseline) and the test infrastructure; the extension packages and tools come with
   the phases that fill them.
-- **SDK.** `global.json` pins `11.0.100-rc.2` (`latestPatch`), CI runs in
-  `mcr.microsoft.com/dotnet/sdk:11.0.100-rc.2` (`-aot` for the AOT job). RC2 compiles C# 15,
-  unions included, by default for `net11.0`, so no `LangVersion` is set. Both pins move to GA in
-  November.
+- **SDK.** `global.json` pins `11.0.101` (`latestPatch`), CI runs in
+  `mcr.microsoft.com/dotnet/sdk:11.0.101` (`-aot` for the AOT job). It compiles C# 15, unions
+  included, by default for `net11.0`, so no `LangVersion` is set. Both were on RC 2 until
+  December 2026.
 - **Conformance layout.** Both SDKs are named `ATProtoNet` and cannot load into one process, so
   `tests/ATProtoNet.Conformance` is a library (vectors, `IProtocolAdapter`, abstract suites
   `…Conformance<TAdapter>`) and each adapter is its own test project deriving one class per

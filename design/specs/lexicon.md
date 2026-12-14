@@ -1099,7 +1099,7 @@ records the outcome here in the same PR.
 | LEX-O5 | Generate `Enumerate*Async` for every paginated query (LEX-71) or only listed ones? | Every one. |
 | LEX-O6 | Direct DRISL-CBOR binding for generated types (skipping `DataModelValue`)? | Later optimisation behind the same API (D-10). |
 | LEX-O7 | Should `app.bsky.unspecced.*` be generated at all? | Yes, marked `ATPROTO002`. |
-| LEX-O8 | C# 15 union details (syntax, null semantics, runtime types) may still change before .NET 11 GA (November 2026). | Re-check against the GA compiler at phase 3 start. The emitter isolates the union shape, so a change is a regeneration, not a redesign. *Phase 3:* checked on the .NET 11 RC2 compiler (`11.0.100-rc.2`); re-check on GA. |
+| LEX-O8 | C# 15 union details (syntax, null semantics, runtime types) may still change before .NET 11 GA (November 2026). | Re-check against the GA compiler at phase 3 start. The emitter isolates the union shape, so a change is a regeneration, not a redesign. *Phase 3:* checked on the .NET 11 RC2 compiler (`11.0.100-rc.2`), and on GA (`11.0.101`): no change. |
 | LEX-O9 | System.Text.Json's built-in union support cannot express `$type` discriminators today (LEX-51). | Keep the generated converters; revisit if a later System.Text.Json adds discriminator-based union classification and per-case contracts. |
 | LEX-O10 | How does the generator know which `at-uri` fields may hold space addresses (LEX-88)? | The `addressFields` option, reviewed at each Spaces pin; switch to a Lexicon-level marker if the GA specification defines one. |
 
