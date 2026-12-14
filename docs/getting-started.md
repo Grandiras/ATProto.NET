@@ -7,7 +7,12 @@
 
 ## Install the Package
 
+The packages are on a NuGet feed of their own, which needs no account. nuget.org stops at 0.8.0.
+
 ```bash
+# The feed, once per machine (or add it to your project's nuget.config)
+dotnet nuget add source https://git.grandiras.net/api/packages/Grandiras/nuget/index.json --name grandiras
+
 # Core SDK
 dotnet add package ATProtoNet
 

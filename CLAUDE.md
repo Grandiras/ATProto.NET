@@ -44,7 +44,7 @@ Without these, the attribute sets `Skip` rather than failing. Setting `ATPROTO_R
 ## CI and releases
 
 - **`.forgejo/workflows/ci.yml`** runs on pushes to `main` and on pull requests, in `mcr.microsoft.com/dotnet/sdk:10.0`: it builds the whole solution in Release (the doc samples included), runs `tests/ATProtoNet.Tests`, generates the Aspire publish manifest of `samples/ManagedPdsSample.AppHost` and checks it (`AspireManifestTests`), and a `pds-integration` job runs the integration tests that need only a PDS (`PdsAdminTests|AuthenticationTests|RepositoryTests|CustomRecordTests|IdentityResolutionTests`) against the reference PDS as a service container, with `ATPROTO_REQUIRE_INTEGRATION=1`. It publishes nothing.
-- **`.forgejo/workflows/release.yml`** publishes. On a `v*` tag (or a manual dispatch with a version) it builds and tests with that version, packs, pushes the `.nupkg`s and `.snupkg`s to the Forgejo NuGet feed and to nuget.org, and creates the Forgejo release from that version's `CHANGELOG.md` section. Rename `## [Unreleased]` to the version before tagging.
+- **`.forgejo/workflows/release.yml`** publishes. On a `v*` tag (or a manual dispatch with a version) it builds and tests with that version, packs, pushes the `.nupkg`s and `.snupkg`s to the Forgejo NuGet feed (not to nuget.org), and creates the Forgejo release from that version's `CHANGELOG.md` section. Rename `## [Unreleased]` to the version before tagging.
 - **`.github/workflows/`** runs on the GitHub mirror: the same build and unit tests (`ci.yml`), and the issue, comment and PR sync into Forgejo. `.forgejo/workflows/sync-to-github.yml` mirrors closures back.
 
 ## Repository layout (forge & remotes)

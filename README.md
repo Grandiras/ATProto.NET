@@ -27,7 +27,10 @@ The SDK is in `0.*` because, while it's near feature-complete, it's mostly vibe-
 
 ## Install
 
+The packages are on this forge's NuGet feed, which needs no account. nuget.org stops at 0.8.0.
+
 ```bash
+dotnet nuget add source https://git.grandiras.net/api/packages/Grandiras/nuget/index.json --name grandiras
 dotnet add package ATProtoNet
 ```
 
