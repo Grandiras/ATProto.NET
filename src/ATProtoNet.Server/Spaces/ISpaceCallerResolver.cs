@@ -7,7 +7,7 @@ namespace ATProtoNet.Server.Spaces;
 
 /// <summary>Identifies the account an authenticated request is acting for.</summary>
 /// <remarks>
-/// The <c>com.atproto.simplespace</c> procedures are administered by a space's owner over that
+/// The methods that create and manage a space are called by its authority over that
 /// account's ordinary OAuth session, not with a space credential — creating a space is what
 /// happens <em>before</em> any credential for it can exist. That session is authenticated by
 /// whatever scheme the host application already uses, so which claim carries the DID is the

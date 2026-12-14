@@ -21,7 +21,7 @@ The SDK is in `0.*` because, while it's near feature-complete, it's mostly vibe-
 - **Bluesky, Chat, Ozone** — `app.bsky.*` (actors, feeds, graph, notifications, rich text, video, bookmarks, drafts, age assurance), `chat.bsky.*` (direct and group chats), `tools.ozone.*` (moderation, reports, queues).
 - **Hosting** — ASP.NET Core DI, the OAuth cookie login with per-user clients and service auth for calls from other services, Blazor components that act as the signed-in user, .NET Aspire integration, and a **managed PDS** — run the official Bluesky PDS or [Tranquil PDS](https://tangled.org/tranquil.farm/tranquil-pds) container via `ATProtoNet.Aspire.Hosting` and administer it with `PdsAdminClient`.
 - **Streaming** — typed firehose consumer with CID/signature and Sync 1.1 inductive verification (MST inversion, per-repository chains, bounded resync), a [Tap](docs/tap.md) client, plus a Jetstream consumer (v1 and v2 wire protocols) with server-side collection/DID/kind filtering; both with reconnect and cursor persistence. Jetstream v2 also backfills from the network archive and cuts over into the live tail with no gap.
-- **Spaces (permissioned data, alpha)** — AT Protocol's second data protocol: access-controlled `space:` records with LtHash set-hash commits, key-bound space credentials signed with HTTP message signatures, incremental sync with full-state recovery, and `simplespace` management — on both sides, with `ATProtoNet.Server` serving a space as an authority or a repo host. See [Spaces](docs/spaces.md).
+- **Spaces (permissioned data, public beta)** — AT Protocol's protocol for records that are not public: spaces with a member list or rules of your own, credentials and verified reads across PDSes, incremental sync with full-state recovery, and notifications to your web application. `ATProtoNet.Server` also serves the other side, as a space authority or a repo host. See [Spaces](docs/spaces.md).
 - **Repository internals** — MST (including covering proofs), CAR v1 read *and* write, DAG-CBOR, signed commit objects, `did:plc` operation building, PLC directory client, P-256/K-256 crypto.
 - **Lexicon tooling** — `atproto-lexgen` `dotnet tool` for bidirectional Lexicon JSON ↔ C#, linting (permission sets included) and diffing, and publishing schemas to and resolving them from the network; `LexiconResolver` resolves and verifies published schemas at run time.
 
@@ -82,6 +82,7 @@ One AT Protocol account can power many such apps — todos, bookmarks, recipes, 
 | Index a few collections cheaply over JSON | [Jetstream Streaming](docs/jetstream.md) |
 | Backfill history, then keep tailing live | [Jetstream Historical Replay](docs/jetstream.md#historical-replay-v2-archive) |
 | Run your own PDS | [Managed PDS](docs/managed-pds.md) |
+| Upgrade from 0.8.0 with Spaces | [Migrating to 0.8.1](docs/migrating-to-0.8.1.md) |
 | Upgrade from 0.7 | [Migrating to 0.8](docs/migrating-to-0.8.md) |
 | Upgrade from 0.6 | [Migrating to 0.7](docs/migrating-to-0.7.md) |
 | Understand how the packages compose | [Architecture](docs/architecture.md) |

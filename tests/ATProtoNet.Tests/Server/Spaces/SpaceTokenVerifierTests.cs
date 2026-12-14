@@ -23,7 +23,7 @@ public class SpaceDelegationTokenVerifierTests
     private static readonly Did OtherAuthorityDid = Did.Parse("did:plc:cccccccccccccccccccccccc");
 
     private static SpaceUri Space(Did? authority = null) =>
-        SpaceUri.Parse($"at://{authority ?? AuthorityDid}/space/com.atmoboards.forum/default");
+        SpaceUri.Parse($"at:space/{authority ?? AuthorityDid}/com.atmoboards.forum/default");
 
     [Fact]
     public async Task VerifyAsync_ValidToken_ReturnsTheDelegatingUser()
@@ -90,7 +90,7 @@ public class SpaceDelegationTokenVerifierTests
         var resolver = new StubDidResolver().PublishAccount(UserDid, userKey);
         var verifier = new SpaceDelegationTokenVerifier(resolver, new InMemoryJtiReplayStore());
 
-        var minted = SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/other");
+        var minted = SpaceUri.Parse($"at:space/{AuthorityDid}/com.atmoboards.forum/other");
         var jwt = SpaceTokens.Create(
             SpaceTokenType.Delegation, UserDid, minted.Value, userKey, audience: minted.HostAudience);
 
@@ -307,7 +307,7 @@ public class SpaceCredentialVerifierTests
     private static readonly Did ImpostorDid = Did.Parse("did:plc:dddddddddddddddddddddddd");
 
     private static SpaceUri Space(Did? authority = null) =>
-        SpaceUri.Parse($"at://{authority ?? AuthorityDid}/space/com.atmoboards.forum/default");
+        SpaceUri.Parse($"at:space/{authority ?? AuthorityDid}/com.atmoboards.forum/default");
 
     private static SpaceCredentialVerifier CreateVerifier(IDidResolver resolver)
     {
@@ -359,86 +359,13 @@ public class SpaceCredentialVerifierTests
         var resolver = new StubDidResolver().PublishAccount(AuthorityDid, authorityKey);
         var verifier = CreateVerifier(resolver);
 
-        var granted = SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/other");
+        var granted = SpaceUri.Parse($"at:space/{AuthorityDid}/com.atmoboards.forum/other");
         var credential = SpaceTokens.Create(
             SpaceTokenType.Credential, AuthorityDid, granted.Value, authorityKey, confirmationKeyId: TestHolder.KeyId);
 
         await Assert.ThrowsAsync<SpaceVerificationException>(
             () => verifier.VerifyAsync(
                 credential, Space()));
-    }
-
-    [Fact]
-    public async Task VerifyAsync_AuthorityPublishingADedicatedSpaceKey_VerifiesAgainstIt()
-    {
-        // #atproto_space takes precedence over #atproto when an authority publishes one.
-        using var accountKey = AtProtoCrypto.GenerateP256Key();
-        using var spaceKey = AtProtoCrypto.GenerateP256Key();
-
-        var document = new ATProtoNet.Identity.DidDocument
-        {
-            Id = AuthorityDid,
-            VerificationMethod =
-            [
-                new ATProtoNet.Identity.VerificationMethod
-                {
-                    Id = $"{AuthorityDid}#atproto",
-                    Type = "Multikey",
-                    PublicKeyMultibase = accountKey.ToMultikey(),
-                },
-                new ATProtoNet.Identity.VerificationMethod
-                {
-                    Id = $"{AuthorityDid}#atproto_space",
-                    Type = "Multikey",
-                    PublicKeyMultibase = spaceKey.ToMultikey(),
-                },
-            ],
-        };
-
-        var resolver = new StubDidResolver().Publish(AuthorityDid, document);
-        var verifier = CreateVerifier(resolver);
-
-        var space = Space();
-        var credential = SpaceTokens.Create(
-            SpaceTokenType.Credential,
-            AuthorityDid,
-            space.Value,
-            spaceKey,
-            confirmationKeyId: TestHolder.KeyId,
-            keyId: SpaceAuthority.SigningKeyId);
-
-        var verified = await verifier.VerifyAsync(
-            credential, space);
-
-        Assert.Equal(space, verified.Space);
-    }
-
-    [Fact]
-    public async Task VerifyAsync_AuthorityPublishingALegacySpaceKey_VerifiesAgainstIt()
-    {
-        // Named by an explicit kid, which is the path that does not go through
-        // SpaceAuthority.GetSigningKey — both must read the same set of key types, or the same
-        // document verifies or fails depending only on whether the token carried a kid.
-        var ecdsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
-        using var spaceKey = new AtProtoKey(ecdsa, KeyCurve.P256);
-
-        var resolver = new StubDidResolver()
-            .PublishLegacyAccount(AuthorityDid, SpaceAuthority.SigningKeyId, ecdsa);
-        var verifier = CreateVerifier(resolver);
-
-        var space = Space();
-        var credential = SpaceTokens.Create(
-            SpaceTokenType.Credential,
-            AuthorityDid,
-            space.Value,
-            spaceKey,
-            confirmationKeyId: TestHolder.KeyId,
-            keyId: SpaceAuthority.SigningKeyId);
-
-        var verified = await verifier.VerifyAsync(
-            credential, space);
-
-        Assert.Equal(space, verified.Space);
     }
 }
 
@@ -641,149 +568,5 @@ public class SpaceClientAttestationVerifierTests
         clock.Advance(TimeSpan.FromSeconds(63));
 
         await Assert.ThrowsAsync<SpaceVerificationException>(() => verifier.VerifyAsync(attestation, Audience));
-    }
-}
-
-/// <summary>
-/// <c>notifyWrite</c>'s service auth: the general <see cref="ServiceAuthVerifier"/>, whose checks
-/// <c>ServiceAuthVerifierTests</c> pins, under the space server's options and error contract.
-/// </summary>
-public class NotifyWriteServiceAuthTests
-{
-    private const string WriterDid = "did:plc:aaaaaaaaaaaaaaaaaaaaaaaa";
-    private const string AuthorityDid = "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb";
-    private const string ServiceDid = "did:web:pds.example.com";
-    private static readonly SpaceUri Space = SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/default");
-    private static readonly Nsid NotifyWrite = Nsid.Parse(SpaceNsids.NotifyWrite);
-
-    private static NotifyWriteEndpoint Endpoint(AtProtoKey writerKey, SpaceServerOptions? options = null) =>
-        new(
-            new StubDidResolver().PublishAccount(WriterDid, writerKey),
-            new InMemoryJtiReplayStore(),
-            Substitute.For<ISpaceAuthorityStore>(),
-            Substitute.For<ISpaceAccessPolicy>(),
-            options ?? new SpaceServerOptions { ServiceDid = Did.Parse(ServiceDid) },
-            NullLogger<NotifyWriteEndpoint>.Instance);
-
-    private static DefaultHttpContext Request(string authorization)
-    {
-        var context = new DefaultHttpContext();
-        context.Request.Headers.Authorization = authorization;
-        return context;
-    }
-
-    private static string Token(AtProtoKey key, string audience = AuthorityDid, TimeSpan? expiresIn = null)
-    {
-        using var generator = new ServiceAuthGenerator(Did.Parse(WriterDid), key);
-        return generator.CreateToken(audience, NotifyWrite, expiresIn);
-    }
-
-    [Theory]
-    [InlineData(AuthorityDid)] // what the reference implementation sends
-    [InlineData(AuthorityDid + "#atproto_space_host")]
-    [InlineData(ServiceDid)]
-    public async Task VerifyCallerAsync_EachWayOfAddressingTheAuthority_ReturnsTheWriter(string audience)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var verified = await Endpoint(key).VerifyCallerAsync(Request($"Bearer {Token(key, audience)}"), Space, default);
-
-        Assert.Equal(WriterDid, verified.Issuer);
-        Assert.Equal(audience, verified.Audience);
-    }
-
-    [Theory]
-    [InlineData("DPoP {0}")]
-    [InlineData("Bearer ")]
-    [InlineData("")]
-    public async Task VerifyCallerAsync_NoBearerToken_IsNotAuthorized(string authorization)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var ex = await Assert.ThrowsAsync<SpaceVerificationException>(
-            () => Endpoint(key).VerifyCallerAsync(Request(string.Format(authorization, Token(key))), Space, default));
-
-        Assert.Equal("NotAuthorized", ex.Error);
-    }
-
-    [Theory]
-    [InlineData("a.b")]
-    [InlineData("not-a-jwt")]
-    [InlineData("e30.e30.AAAAA")]
-    public async Task VerifyCallerAsync_MalformedToken_IsNotAuthorizedWithTheServiceAuthCause(string token)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var ex = await Assert.ThrowsAsync<SpaceVerificationException>(
-            () => Endpoint(key).VerifyCallerAsync(Request($"Bearer {token}"), Space, default));
-
-        Assert.Equal("NotAuthorized", ex.Error);
-        Assert.Equal(ServiceAuthErrors.BadJwt, Assert.IsType<ServiceAuthException>(ex.InnerException).Error);
-    }
-
-    [Fact]
-    public async Task VerifyCallerAsync_SameTokenTwice_IsRefusedTheSecondTime()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var endpoint = Endpoint(key);
-        var token = Token(key);
-
-        await endpoint.VerifyCallerAsync(Request($"Bearer {token}"), Space, default);
-
-        var ex = await Assert.ThrowsAsync<SpaceVerificationException>(
-            () => endpoint.VerifyCallerAsync(Request($"Bearer {token}"), Space, default));
-        Assert.Contains("already been used", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public async Task VerifyCallerAsync_TokenLongerThanTheSpaceCeiling_IsRefused()
-    {
-        // The ceiling is SpaceServerOptions.MaxSingleUseTokenLifetime, not the verifier's default.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var options = new SpaceServerOptions { MaxSingleUseTokenLifetime = TimeSpan.FromMinutes(1) };
-
-        var ex = await Assert.ThrowsAsync<SpaceVerificationException>(
-            () => Endpoint(key, options).VerifyCallerAsync(
-                Request($"Bearer {Token(key, expiresIn: TimeSpan.FromMinutes(4))}"), Space, default));
-
-        Assert.Contains("longer than", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData(null, "expired")] // the default 5-second skew: expired 10 seconds ago by the host's clock
-    [InlineData(30, null)]        // SpaceServerOptions.ClockSkew covers it
-    public async Task VerifyCallerAsync_FromTheContainer_UsesTheHostsClockAndTheSpaceClockSkew(int? skewSeconds, string? refusal)
-    {
-        // A 60-second token presented 70 seconds later by the registered TimeProvider.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        using var authorityKey = AtProtoCrypto.GenerateP256Key();
-        var services = new ServiceCollection();
-        services.AddLogging();
-        services.AddSingleton<TimeProvider>(new FakeTimeProvider(DateTimeOffset.UtcNow.AddSeconds(70)));
-        services.AddKeyedSingleton<IDidResolver>(
-            SpaceServerExtensions.DidResolverKey, new StubDidResolver().PublishAccount(WriterDid, key));
-        services
-            .AddAtProtoSpaces(o =>
-            {
-                o.ServiceDid = Did.Parse(AuthorityDid);
-                if (skewSeconds is { } seconds)
-                    o.ClockSkew = TimeSpan.FromSeconds(seconds);
-            })
-            .AddSpaceAuthority<InMemorySpaceAuthorityStore>(authorityKey)
-            .AddSimpleSpace<InMemorySimpleSpaceStore>();
-        await using var provider = services.BuildServiceProvider();
-        using var scope = provider.CreateScope();
-        var endpoint = scope.ServiceProvider.GetRequiredService<NotifyWriteEndpoint>();
-
-        var verify = () => endpoint.VerifyCallerAsync(Request($"Bearer {Token(key)}"), Space, default);
-
-        if (refusal is null)
-        {
-            Assert.Equal(WriterDid, (await verify()).Issuer);
-            return;
-        }
-
-        var ex = await Assert.ThrowsAsync<SpaceVerificationException>(verify);
-        Assert.Contains(refusal, ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 }

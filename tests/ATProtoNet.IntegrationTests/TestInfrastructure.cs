@@ -5,7 +5,7 @@ namespace ATProtoNet.IntegrationTests;
 /// <summary>
 /// What an integration test needs beyond the unit-test sandbox: a live PDS, Bluesky app-view
 /// services on it, its admin password, outbound internet to Jetstream, a Jetstream API key, or a
-/// PDS that serves the permissioned-data (spaces) protocol. See <see cref="RequiresFactAttribute"/>.
+/// PDS that serves Spaces. See <see cref="RequiresFactAttribute"/>.
 /// </summary>
 public enum IntegrationRequirement
 {
@@ -120,7 +120,7 @@ internal static class IntegrationRequirements
         if (!TestConfig.SpacesEnabled)
         {
             return "Space tests require ATPROTO_TEST_SPACES=true and a PDS that serves " +
-                   "com.atproto.space.* (no release does yet — see docs/testing-spaces.md).";
+                   "com.atproto.space.* (@atproto/pds 0.6.0 or later; see docs/testing-spaces.md).";
         }
 
         if (string.IsNullOrEmpty(TestConfig.AdminPassword))

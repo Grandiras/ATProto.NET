@@ -93,7 +93,7 @@ internal sealed class AtProtoServiceAuthHandler(
         // Verifying a token spends it. As @atproto/xrpc-server verifies only for a method that
         // declares an auth verifier, a token is left alone on an endpoint that does not ask for
         // this scheme — anonymous, authorized otherwise, or one that checks the token itself, as
-        // a space server's notifyWrite does — including when the authentication middleware runs
+        // a space server's notifyRepoUpdate does — including when the authentication middleware runs
         // this as the default scheme on every request.
         var endpoint = Context.GetEndpoint();
         if (endpoint is null || !await RequiresThisSchemeAsync(endpoint).ConfigureAwait(false))
@@ -248,7 +248,7 @@ public static class AtProtoServiceAuthExtensions
     /// or any policy naming the scheme — or naming none, while this is the default scheme, which
     /// ASP.NET Core makes it when it is the only one registered. Everywhere else, an
     /// <c>[AllowAnonymous]</c> endpoint included, the token is left untouched: an endpoint that
-    /// checks it itself, like a space server's <c>notifyWrite</c>, still finds it unspent. An
+    /// checks it itself, like a space server's <c>notifyRepoUpdate</c>, still finds it unspent. An
     /// endpoint that asks for the scheme but serves no XRPC method fails authentication, since
     /// there is nothing to hold its token to.</para>
     /// <para>This also registers the identity resolvers (<c>AddAtProtoIdentity()</c>), whose cache

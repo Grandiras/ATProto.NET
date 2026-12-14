@@ -231,8 +231,8 @@ in the `EncryptedTokenData` column. The table (`AtProtoTokens`: `Did`, `Encrypte
 `UpdatedAt`) is the one the 0.6 token store used, so upgrading needs no migration, and rows the 0.6
 store wrote are read as they are.
 
-The same package also carries EF Core stores for the space server — the writer set and the
-`com.atproto.simplespace` member lists; see [Spaces: The stores](spaces.md#the-stores) —
+The same package also carries EF Core stores for the space server — the writer sets,
+the spaces and their member lists, and the revoked credentials; see [Spaces: The stores](spaces.md#the-stores) —
 `EfCoreJtiReplayStore<T>`, the single-use-token replay table that service auth and the space
 server share (register it with `AddAtProtoEfCoreJtiReplayStore<T>()`, over `JtiReplayDbContext` or
 any context calling `JtiReplayDbContext.ConfigureJtiReplayModel`), and the Sync 1.1 repository

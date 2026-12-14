@@ -6,6 +6,7 @@ SDK's hand-written surface against it (see "What the drift test checks" below).
 | Source | Namespaces | Pinned at |
 |---|---|---|
 | [bluesky-social/atproto](https://github.com/bluesky-social/atproto) `lexicons/`, copied unchanged | `app.bsky.*`, `chat.bsky.*`, `com.atproto.*`, `tools.ozone.*` | commit `a7c8604d876a200a1e4fa4aec83d4189ac4f1c12` (2026-10-02, "Version packages (#5566)") |
+| The same repository: `com.atproto.space.*`, `com.atproto.personalspace.*`, `com.atproto.memberspace.*`, `com.atproto.managedspace.*` and `com.atproto.server.reserveKemKey` | permissioned data | commit `fd0f815af7cbbd4db21301449e1036ae70e2c2ce` (2026-11-30, "Version packages (#6083)", the `@atproto/pds@0.6.0` release) |
 | The `com.atproto.lexicon.schema` records of the `standard.site` Lexicon authority (`_lexicon.standard.site` → `did:plc:re3ebnp5v7ffagz6rb6xfei4`) | `site.standard.*` | the record CIDs below |
 
 - **Fetched:** 2026-10-05.
@@ -13,8 +14,8 @@ SDK's hand-written surface against it (see "What the drift test checks" below).
   `LICENSE-MIT.txt` and `LICENSE-APACHE.txt`). The standard.site Lexicons are MIT
   ([tangled.org/standard.site](https://tangled.org/standard.site)); their record, object and theme
   schemas are also in the atproto repository under its license.
-- Permissioned data (`com.atproto.space.*`, `com.atproto.simplespace.*`) is not here: it is a
-  proposal that is not on upstream `main` yet.
+- Permissioned data was added on 2026-12-14, ahead of a full refresh, which will bring everything
+  back to one commit.
 - `app.bsky.notification.getGroupedNotifications` is in the snapshot but deliberately not modeled:
   its Lexicon is flagged unstable ("DO NOT USE THIS ENDPOINT WHILE THIS NOTE IS HERE"). The drift
   test checks the SDK against upstream, not the reverse, so it needs no allow-list entry.

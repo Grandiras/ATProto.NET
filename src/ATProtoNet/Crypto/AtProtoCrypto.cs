@@ -710,6 +710,14 @@ public sealed class AtProtoKey : IDisposable
         return _key.ExportParameters(includePrivateParameters);
     }
 
+    // The raw P-256 ECDH secret with another key: the 32-byte x-coordinate of the shared point.
+    internal byte[] DeriveSharedSecret(ECParameters otherPublicKey)
+    {
+        using var ecdh = ECDiffieHellman.Create(ExportParameters(includePrivateParameters: true));
+        using var other = ECDiffieHellman.Create(otherPublicKey);
+        return ecdh.DeriveRawSecretAgreement(other.PublicKey);
+    }
+
     /// <summary>Returns the multikey string (z-prefixed base58btc with multicodec prefix).</summary>
     public string ToMultikey()
     {

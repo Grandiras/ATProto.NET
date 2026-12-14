@@ -32,6 +32,12 @@ internal sealed class XrpcTestHost : IAsyncDisposable
 
     public HttpClient Client { get; }
 
+    /// <summary>The host's container, for reaching the stores and services behind the endpoints.</summary>
+    public IServiceProvider Services => _host.Services;
+
+    /// <summary>A handler whose requests reach this host, for a client or another host to call it through.</summary>
+    public HttpMessageHandler CreateHandler() => _host.GetTestServer().CreateHandler();
+
     public static async Task<XrpcTestHost> StartAsync(
         Action<IServiceCollection> configureServices,
         Action<RouteGroupBuilder>? configureGroup = null,

@@ -7,7 +7,7 @@ namespace ATProtoNet.Server.Spaces;
 /// <summary>Remembers the space credentials a space's authority has revoked, so a repo host refuses them before they expire.</summary>
 /// <remarks>
 /// <para>Credentials are short-lived and revocation is the early exit: an authority tells a repo host
-/// <c>com.atproto.space.notifyCredentialRevoked</c>, the host records <c>(space, jti)</c> here, and
+/// <c>com.atproto.space.notifyCredentialsRevoked</c>, the host records <c>(space, jti)</c> here, and
 /// <see cref="SpaceCredentialVerifier"/> then answers <see cref="ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.CredentialRevoked"/>
 /// for that credential. Entries are keyed on the space as well as the <c>jti</c>, since an authority
 /// chooses its own identifiers and may revoke only what it issued for its own spaces.</para>

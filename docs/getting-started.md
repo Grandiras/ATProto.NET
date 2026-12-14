@@ -110,7 +110,7 @@ of each client list its methods.
 | `Identity` | `com.atproto.identity.*` | [Identity Resolution](did-resolution.md) |
 | `Sync` | `com.atproto.sync.*`: repositories, blobs, verified record reads | [Low-Level Repo API](low-level-repo.md#verified-record-reads) |
 | `Admin`, `Moderation`, `Label` | `com.atproto.admin.*`, `com.atproto.moderation.*`, `com.atproto.label.*` | [Managed PDS](managed-pds.md), [Labeler Services](labeler.md) |
-| `Space`, `SimpleSpace` | `com.atproto.space.*`, `com.atproto.simplespace.*` | [Spaces](spaces.md) |
+| `Space`, `Memberspace`, `Managedspace` | `com.atproto.space.*`, `com.atproto.memberspace.*`, `com.atproto.managedspace.*` | [Spaces](spaces.md) |
 | `Temp`, `Lexicon` | `com.atproto.temp.*`, `com.atproto.lexicon.*` | [Identity Resolution: Resolving lexicons](did-resolution.md#resolving-lexicons) |
 | `Bsky` | `app.bsky.*` | [Bluesky](bluesky.md) |
 | `Chat` | `chat.bsky.*` | [Chat & Direct Messages](chat.md) |
@@ -153,5 +153,6 @@ Console.WriteLine($"{profile.DisplayName} is {profile.Did}");
 - [ASP.NET Core](aspnet-core.md) — Use in web applications
 - [Firehose Streaming](firehose.md) — Real-time event streaming with verification
 - [Error Handling](error-handling.md) — the exceptions the SDK throws
+- [Migrating to 0.8.1](migrating-to-0.8.1.md) — Spaces, from 0.8.0
 - [Migrating to 0.8](migrating-to-0.8.md) — upgrading from 0.7
 - [Migrating to 0.7](migrating-to-0.7.md) — upgrading from 0.6

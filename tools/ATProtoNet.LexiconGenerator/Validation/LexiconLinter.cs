@@ -108,8 +108,10 @@ public static class LexiconLinter
 
     private static void LintSpace(LexiconSchema def, string name, Action<LintSeverity, string?, string> report)
     {
-        // The space proposal sets no limit on 'name', so its length is not checked; 'collections'
-        // may span NSID domains but must list NSIDs, never a wildcard.
+        if (def.Title?.Length > 64)
+            report(LintSeverity.Warning, name, "'title' is longer than 64 characters, the most a consent screen shows");
+
+        // 'collections' may span NSID domains but must list NSIDs, never a wildcard.
         foreach (var collection in def.Collections ?? [])
         {
             if (collection == "*")

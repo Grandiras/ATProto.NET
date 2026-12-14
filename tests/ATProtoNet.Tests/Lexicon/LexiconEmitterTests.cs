@@ -40,10 +40,10 @@ public sealed class LexiconEmitterTests
 
         Assert.Equal("space", main.Type);
         Assert.Equal("any", main.Key);
-        Assert.Equal("AtmoBoards Forum", main.Name);
+        Assert.Equal("AtmoBoards Forum", main.Title);
         Assert.Equal("A private discussion forum.", main.Description);
         Assert.Equal(["com.atmoboards.test.thread", "com.atmoboards.test.reply"], main.Collections);
-        Assert.Equal("Foro AtmoBoards", main.LocalizedNames?["es"]);
+        Assert.Equal("Foro AtmoBoards", main.LocalizedTitles?["es"]);
 
         // A space declaration is not a record — none of the record fields may leak into it.
         Assert.Null(main.Record);
@@ -58,7 +58,7 @@ public sealed class LexiconEmitterTests
             .First(s => s.Nsid == "com.atmoboards.test.forum").JsonContent;
 
         Assert.Contains("\"type\": \"space\"", json);
-        Assert.Contains("\"name:lang\"", json);
+        Assert.Contains("\"title:lang\"", json);
         Assert.Contains("\"collections\"", json);
     }
 
@@ -90,6 +90,7 @@ public sealed class LexiconEmitterTests
         Assert.Equal(("string", "did"), (properties["author"].Type, properties["author"].Format));
         Assert.Equal(("string", "datetime"), (properties["createdAt"].Type, properties["createdAt"].Format));
         Assert.Equal(("string", "space-ref"), (properties["space"].Type, properties["space"].Format));
+        Assert.Equal(("string", "at-uri"), (properties["spaceRecord"].Type, properties["spaceRecord"].Format));
         Assert.Equal("array", properties["mentions"].Type);
         Assert.Equal(("string", "did"), (properties["mentions"].Items!.Type, properties["mentions"].Items!.Format));
     }
@@ -104,8 +105,8 @@ public static class TestForumSpace
     {
         Description = "A private discussion forum.",
         Key = "any",
-        Name = "AtmoBoards Forum",
-        LocalizedNames = new Dictionary<string, string> { ["es"] = "Foro AtmoBoards" },
+        Title = "AtmoBoards Forum",
+        LocalizedTitles = new Dictionary<string, string> { ["es"] = "Foro AtmoBoards" },
         Collections = [ATProtoNet.Identity.Nsid.Parse("com.atmoboards.test.thread"), ATProtoNet.Identity.Nsid.Parse("com.atmoboards.test.reply")],
     };
 }
@@ -116,7 +117,7 @@ public static class UnattributedSpaceFixture
     public static SpaceTypeDeclaration Declaration { get; } = new()
     {
         Key = "any",
-        Name = "Nameless",
+        Title = "Nameless",
         Collections = [],
     };
 }
@@ -148,4 +149,7 @@ public sealed class TestReplyRecord : AtProtoRecord
 
     [System.Text.Json.Serialization.JsonPropertyName("space")]
     public ATProtoNet.Spaces.SpaceUri? Space { get; init; }
+
+    [System.Text.Json.Serialization.JsonPropertyName("spaceRecord")]
+    public ATProtoNet.Spaces.SpaceRecordUri? SpaceRecord { get; init; }
 }

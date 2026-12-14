@@ -88,7 +88,7 @@ Two operations keep a cache honest:
   last fetch of that DID, failed or not, is at least `MinRefreshInterval` old; within it the
   cached document (or the remembered failure) is returned.
 
-`RepoSyncVerifier`, `SpaceSyncer` and the space-server verifiers all follow this pattern
+`RepoSyncVerifier`, `SpaceReader` and the space-server verifiers all follow this pattern
 already. Both methods have default implementations on `IDidResolver`, so a resolver that caches
 nothing needs neither.
 
@@ -217,7 +217,7 @@ and `AddAtProtoServiceAuth` do, and the hosted OAuth login picks up a registered
 `services.Configure<IdentityResolverOptions>(section)`, and a bad value stops the host at startup. The space server fetches under these options but keeps a shorter-lived
 cache of its own (`SpaceServerOptions.DidCache`: a hard 5-minute lifetime), because the documents it
 caches back credential checks; see
-[Permissioned Data](spaces.md).
+[Spaces](spaces.md#keys-dids-and-outbound-calls).
 
 ## Errors
 
@@ -287,8 +287,7 @@ for is `Malformed` rather than skipped. The key methods accept every verificatio
 a bare uncompressed point. `null` means the entry is absent or of a type the SDK does not
 understand; a `FormatException` means its key material is malformed.
 
-The `Get…` methods read an unusable entry as absent, which suits a lookup with a fallback (a space
-host falling back to the PDS). Where a published entry must be used or refused instead, the
+The `Get…` methods read an unusable entry as absent, which suits a lookup with a fallback. Where a published entry must be used or refused instead, the
 `TryGet…` methods return a `DidDocumentEntryStatus` — `Found`, `Absent` or `Malformed` — so a
 broken entry does not quietly fall through to the fallback.
 

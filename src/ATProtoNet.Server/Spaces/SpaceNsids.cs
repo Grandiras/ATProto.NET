@@ -26,52 +26,56 @@ public static class SpaceNsids
     /// <summary><c>com.atproto.space.listBlobs</c>.</summary>
     public const string ListBlobs = "com.atproto.space.listBlobs";
 
-    /// <summary><c>com.atproto.space.notifyCredentialRevoked</c>.</summary>
-    public const string NotifyCredentialRevoked = "com.atproto.space.notifyCredentialRevoked";
+    /// <summary><c>com.atproto.space.notifyCredentialsRevoked</c>.</summary>
+    public const string NotifyCredentialsRevoked = "com.atproto.space.notifyCredentialsRevoked";
 
     // ── Served by a space authority ───────────────────────────
 
-    /// <summary><c>com.atproto.space.getSpaceCredential</c>.</summary>
-    public const string GetSpaceCredential = "com.atproto.space.getSpaceCredential";
+    /// <summary><c>com.atproto.space.authorizeSpaceSync</c>.</summary>
+    public const string AuthorizeSpaceSync = "com.atproto.space.authorizeSpaceSync";
 
-    /// <summary><c>com.atproto.space.listRepos</c>.</summary>
-    public const string ListRepos = "com.atproto.space.listRepos";
+    /// <summary><c>com.atproto.space.listWriters</c>.</summary>
+    public const string ListWriters = "com.atproto.space.listWriters";
 
-    /// <summary><c>com.atproto.space.registerNotify</c>.</summary>
-    public const string RegisterNotify = "com.atproto.space.registerNotify";
+    /// <summary><c>com.atproto.space.notifyRepoUpdate</c>.</summary>
+    public const string NotifyRepoUpdate = "com.atproto.space.notifyRepoUpdate";
 
-    /// <summary><c>com.atproto.space.unregisterNotify</c>.</summary>
-    public const string UnregisterNotify = "com.atproto.space.unregisterNotify";
+    // ── Served to a space's authority, which administers it ─────
 
-    /// <summary><c>com.atproto.space.notifyWrite</c>.</summary>
-    public const string NotifyWrite = "com.atproto.space.notifyWrite";
+    /// <summary><c>com.atproto.space.createSpace</c>.</summary>
+    public const string CreateSpace = "com.atproto.space.createSpace";
 
-    /// <summary><c>com.atproto.space.notifySpaceDeleted</c>.</summary>
-    public const string NotifySpaceDeleted = "com.atproto.space.notifySpaceDeleted";
+    /// <summary><c>com.atproto.space.getSpace</c>.</summary>
+    public const string GetSpace = "com.atproto.space.getSpace";
 
-    // ── com.atproto.simplespace ───────────────────────────────
+    /// <summary><c>com.atproto.space.updateSpace</c>.</summary>
+    public const string UpdateSpace = "com.atproto.space.updateSpace";
 
-    /// <summary><c>com.atproto.simplespace.createSpace</c>.</summary>
-    public const string CreateSimpleSpace = "com.atproto.simplespace.createSpace";
+    /// <summary><c>com.atproto.space.deleteSpace</c>.</summary>
+    public const string DeleteSpace = "com.atproto.space.deleteSpace";
 
-    /// <summary><c>com.atproto.simplespace.updateSpace</c>.</summary>
-    public const string UpdateSimpleSpace = "com.atproto.simplespace.updateSpace";
+    /// <summary><c>com.atproto.space.removeWriter</c>.</summary>
+    public const string RemoveWriter = "com.atproto.space.removeWriter";
 
-    /// <summary><c>com.atproto.simplespace.deleteSpace</c>.</summary>
-    public const string DeleteSimpleSpace = "com.atproto.simplespace.deleteSpace";
+    /// <summary><c>com.atproto.memberspace.putMembers</c>.</summary>
+    public const string PutMembers = "com.atproto.memberspace.putMembers";
 
-    /// <summary><c>com.atproto.simplespace.getSpace</c>.</summary>
-    public const string GetSimpleSpace = "com.atproto.simplespace.getSpace";
+    /// <summary><c>com.atproto.memberspace.removeMembers</c>.</summary>
+    public const string RemoveMembers = "com.atproto.memberspace.removeMembers";
 
-    /// <summary><c>com.atproto.simplespace.putMember</c>.</summary>
-    public const string PutSimpleSpaceMember = "com.atproto.simplespace.putMember";
+    /// <summary><c>com.atproto.memberspace.listMembers</c>.</summary>
+    public const string ListMembers = "com.atproto.memberspace.listMembers";
 
-    /// <summary><c>com.atproto.simplespace.removeMember</c>.</summary>
-    public const string RemoveSimpleSpaceMember = "com.atproto.simplespace.removeMember";
+    // ── Served by a syncer ──────────────────────────────────────
 
-    /// <summary><c>com.atproto.simplespace.listMembers</c>.</summary>
-    public const string ListSimpleSpaceMembers = "com.atproto.simplespace.listMembers";
+    /// <summary><c>com.atproto.space.confirmRegistration</c>.</summary>
+    public const string ConfirmRegistration = "com.atproto.space.confirmRegistration";
 
-    /// <summary><c>com.atproto.simplespace.checkUserAccess</c>.</summary>
-    public const string CheckUserAccess = "com.atproto.simplespace.checkUserAccess";
+    /// <summary><c>com.atproto.space.notifySpaceUpdate</c>.</summary>
+    public const string NotifySpaceUpdate = "com.atproto.space.notifySpaceUpdate";
+
+    // ── Served by a managing app ────────────────────────────────
+
+    /// <summary><c>com.atproto.managedspace.checkAccess</c>.</summary>
+    public const string CheckAccess = "com.atproto.managedspace.checkAccess";
 }

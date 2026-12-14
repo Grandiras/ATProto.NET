@@ -5,11 +5,8 @@ namespace ATProtoNet.Server.Spaces;
 
 /// <summary>Mints the space credentials this authority issues, signed with a key held in process.</summary>
 /// <remarks>
-/// <para>The key must be the one published in the authority's DID document at
-/// <see cref="SpaceAuthority.SigningKeyId"/>, or at <c>#atproto</c> when the authority publishes
-/// no dedicated entry — a reader resolves it from there and nowhere else. The credential's
-/// <c>kid</c> names which: <see cref="SpaceServerOptions.CredentialKeyId"/>, or <c>#atproto</c>
-/// when that is unset, and a reader verifies against exactly the entry it names.</para>
+/// <para>The key must be the one published in the authority's DID document as <c>#atproto</c>: a
+/// reader resolves it from there and nowhere else.</para>
 /// <para>The issuer does not own the key: a signing key usually outlives any one consumer, and
 /// whoever created it disposes it.</para>
 /// </remarks>
@@ -37,7 +34,7 @@ public sealed class SpaceCredentialIssuer
         _options = options;
     }
 
-    /// <summary>Mints a credential for a space, bound to the key that signed the request.</summary>
+    /// <summary>Mints a credential for a space, bound to the key the request named.</summary>
     /// <param name="space">The space the credential reads.</param>
     /// <param name="keyId">
     /// The <c>did:key</c> of the requester's P-256 key, copied into the credential's
@@ -64,8 +61,7 @@ public sealed class SpaceCredentialIssuer
             subject: space.Value,
             signingKey: _signingKey,
             confirmationKeyId: keyId,
-            lifetime: _options.CredentialLifetime,
-            keyId: _options.CredentialKeyId);
+            lifetime: _options.CredentialLifetime);
 
         return Task.FromResult(credential);
     }

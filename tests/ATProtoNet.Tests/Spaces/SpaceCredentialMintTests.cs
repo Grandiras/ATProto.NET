@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
+using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 using ATProtoNet.Tests.TestSupport;
 
@@ -15,6 +17,7 @@ public sealed class SpaceCredentialMintTests : IDisposable
 {
     private const string Authority = "did:plc:bbbbbbbbbbbbbbbbbbbbbbbb";
     private const string AuthorityHost = "https://authority.example.com";
+    private const string Authorize = "com.atproto.space.authorizeSpaceSync";
 
     private readonly FakeSpaceNetwork _network = new();
     private readonly AtProtoClient _client;
@@ -32,12 +35,12 @@ public sealed class SpaceCredentialMintTests : IDisposable
         _network.Dispose();
     }
 
-    private static SpaceUri Space(string skey) => SpaceUri.Parse($"at://{Authority}/space/com.atmoboards.forum/{skey}");
+    private static SpaceUri Space(string skey) => SpaceUri.Parse($"at:space/{Authority}/com.atmoboards.forum/{skey}");
 
-    private SpaceCredentialProvider CreateProvider(TimeSpan? renewalWindow = null) =>
+    private SpaceCredentialProvider CreateProvider(TimeSpan? renewalWindow = null, SpaceCredentialOptions? options = null) =>
         new(
             _client,
-            new SpaceCredentialOptions
+            options ?? new SpaceCredentialOptions
             {
                 HostResolver = (_, _) => Task.FromResult(AuthorityHost),
                 RenewalWindow = renewalWindow ?? TimeSpan.FromMinutes(1),
@@ -100,10 +103,10 @@ public sealed class SpaceCredentialMintTests : IDisposable
         // A replaced credential that has expired is refused by every host, so nothing can use its
         // key any more: it is disposed rather than kept for the provider's lifetime.
         await using var provider = CreateProvider();
-        _network.Lifetime = TimeSpan.FromMinutes(-10);
+        _network.Age = SpaceTokens.DefaultCredentialLifetime * 2;
 
         var expired = await provider.GetCredentialAsync(Space("a"));
-        _network.Lifetime = SpaceTokens.DefaultCredentialLifetime;
+        _network.Age = TimeSpan.Zero;
         var current = await provider.GetCredentialAsync(Space("a"));
 
         Assert.NotSame(expired, current);
@@ -111,21 +114,173 @@ public sealed class SpaceCredentialMintTests : IDisposable
         Assert.Throws<ObjectDisposedException>(() => expired.Key.Sign("request"u8.ToArray()));
     }
 
+    // ── What the authority is sent ───────────────────────────────
+
     [Fact]
-    public async Task GetCredentialAsync_ExchangeIsSignedWithTheKeyTheCredentialIsBoundTo()
+    public async Task GetCredentialAsync_SendsTheKeyAndTheDelegationToken_AndNothingItWasNotConfiguredWith()
     {
-        // The fake authority verifies the exchange as the protocol specifies and binds the credential
-        // to the keyid it names, so a credential here is proof the signature verified.
         await using var provider = CreateProvider();
 
         var credential = await provider.GetCredentialAsync(Space("a"));
 
-        var request = _network.Stub.To("com.atproto.space.getSpaceCredential").Single();
-        Assert.Equal("Bearer delegation", request.Headers.GetValues("Authorization").Single());
-        Assert.StartsWith($"atproto-space=(\"authorization\");keyid=\"did:key:zDn", request.Headers.GetValues("Signature-Input").Single(), StringComparison.Ordinal);
+        Assert.StartsWith("did:key:zDn", credential.Token.ConfirmationKeyId, StringComparison.Ordinal);
         Assert.Equal(credential.Key.ToDidKey(), credential.Token.ConfirmationKeyId);
         Assert.Equal(SpaceTokens.DefaultCredentialLifetime, credential.ExpiresAt - credential.Token.IssuedAt);
+        _network.Stub.AssertGet("com.atproto.space.getDelegationToken", $"space={Space("a")}");
+        var request = _network.Stub.AssertPost(Authorize, HttpStub.Json(new
+        {
+            space = Space("a").Value,
+            credentialKey = credential.Key.ToDidKey(),
+            delegationToken = "delegation",
+        }));
+        Assert.StartsWith(AuthorityHost, request.Uri.AbsoluteUri, StringComparison.Ordinal);
+        Assert.Null(request.Authorization);
     }
+
+    [Fact]
+    public async Task GetCredentialAsync_AsAConfidentialSyncer_AttestsTheAppAndRegistersWithEveryCredential()
+    {
+        var audiences = new List<string>();
+        await using var provider = CreateProvider(options: new SpaceCredentialOptions
+        {
+            HostResolver = (_, _) => Task.FromResult(AuthorityHost),
+            ClientAttestationFactory = (audience, _) =>
+            {
+                audiences.Add(audience);
+                return Task.FromResult($"attestation-{audiences.Count}");
+            },
+            NotifyEndpointFactory = (space, _) => Task.FromResult<SpaceNotifyEndpoint?>(
+                space == Space("a") ? new SpaceNotifyEndpoint("https://syncer.example.com", "secret") : null),
+        });
+
+        await provider.GetCredentialAsync(Space("a"));
+        await provider.GetCredentialAsync(Space("a"), forceRenew: true);
+        await provider.GetCredentialAsync(Space("b"));
+
+        // Both assertions are single-use, so each request carries its own; the registration is renewed with each.
+        var bodies = _network.Stub.To(Authorize).Select(r => r.JsonBody).ToList();
+        Assert.All(audiences, audience => Assert.Equal($"{Authority}#atproto_pds", audience));
+        Assert.Equal(["attestation-1", "attestation-2", "attestation-3"], bodies.Select(b => b.GetProperty("clientAttestation").GetString()!));
+        Assert.Equal(3, _network.Stub.To("com.atproto.space.getDelegationToken").Count());
+        Assert.All(bodies[..2], body =>
+        {
+            Assert.Equal("https://syncer.example.com", body.GetProperty("notify").GetProperty("endpoint").GetString());
+            Assert.Equal("secret", body.GetProperty("notify").GetProperty("token").GetString());
+        });
+        Assert.False(bodies[2].TryGetProperty("notify", out _));
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_ActingForNoAccount_SendsNoDelegationToken()
+    {
+        // A publicRead space issues a credential to any requester.
+        await using var provider = new SpaceCredentialProvider(
+            client: null, new SpaceCredentialOptions { HostResolver = (_, _) => Task.FromResult(AuthorityHost) }, new HttpClient(_network.Stub));
+
+        Assert.Equal(Space("a"), (await provider.GetCredentialAsync(Space("a"))).Space);
+        Assert.False(_network.Stub.AssertPost(Authorize).JsonBody.TryGetProperty("delegationToken", out _));
+        Assert.Single(_network.Stub.Requests);
+    }
+
+    // ── What the authority answers ───────────────────────────────
+
+    [Theory]
+    [InlineData("3l6oveex3ii2l")]
+    [InlineData(null)]
+    public async Task GetCredentialAsync_TheSpacesRevision_IsKeptWithTheCredential(string? spaceRev)
+    {
+        await using var provider = CreateProvider();
+        _network.SpaceRev = spaceRev;
+
+        Assert.Equal(spaceRev, (await provider.GetCredentialAsync(Space("a"))).SpaceRev?.Value);
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_ACredentialForAnotherKeyOrSpace_IsRefused()
+    {
+        await using var provider = CreateProvider();
+        using var other = AtProtoCrypto.GenerateP256Key();
+
+        _network.Issue = (space, _) => _network.Credential(space, other.ToDidKey());
+        await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a")));
+
+        _network.Issue = (_, keyId) => _network.Credential(Space("b"), keyId);
+        await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a")));
+    }
+
+    [Theory]
+    [InlineData("""{"credential":"not a token"}""")]
+    [InlineData("""{"credential":""}""")]
+    [InlineData("""{"credential":null}""")]
+    [InlineData("{}")]
+    [InlineData("null")]
+    [InlineData("<html>")]
+    public async Task GetCredentialAsync_AnAnswerThatIsNoCredential_ThrowsAnSdkException(string answer)
+    {
+        // Every failure the SDK reports derives from AtProtoException (docs/error-handling.md).
+        _network.Answer = answer;
+        await using var provider = CreateProvider();
+
+        await Assert.ThrowsAnyAsync<AtProtoException>(() => provider.GetCredentialAsync(Space("a")));
+    }
+
+    [Theory]
+    [InlineData(SpaceErrors.NotAuthorized)]
+    [InlineData(SpaceErrors.SpaceDeleted)]
+    [InlineData(SpaceErrors.RegistrationNotConfirmed)]
+    public async Task GetCredentialAsync_ARefusal_NamesItsError(string error)
+    {
+        await using var provider = CreateProvider();
+        _network.Refuse = error;
+
+        Assert.Equal(error, (await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a")))).Error);
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_ARenewalThatFails_KeepsTheCredentialHeld()
+    {
+        // "A request that fails for any other reason says nothing about the space."
+        await using var provider = CreateProvider();
+        var held = await provider.GetCredentialAsync(Space("a"));
+
+        _network.Refuse = SpaceErrors.SpaceNotFound;
+        await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a"), forceRenew: true));
+
+        Assert.Same(held, await provider.GetCredentialAsync(Space("a")));
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_ARenewalAnsweredSpaceDeleted_ForgetsTheCredential()
+    {
+        // The reference drops the credential of a deleted space, so that the next call asks again rather than
+        // hand out one for a space that is gone (lex-space: "forgets the credential of a deleted space").
+        await using var provider = CreateProvider();
+        await provider.GetCredentialAsync(Space("a"));
+
+        _network.Refuse = SpaceErrors.SpaceDeleted;
+        await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a"), forceRenew: true));
+
+        await Assert.ThrowsAsync<SpaceCredentialException>(() => provider.GetCredentialAsync(Space("a")));
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_AForcedRenewal_ResolvesTheAuthorityAfresh()
+    {
+        // The authority may have moved to another PDS, whose credentials the old one no longer issues
+        // (lex-space: "re-resolves the space authority when renewing").
+        using var key = AtProtoCrypto.GenerateP256Key();
+        var resolver = new StubDidResolver();
+        resolver.Publish(Did.Parse(Authority), key.ToDidKey(), "https://old.example.com");
+        await using var provider = new SpaceCredentialProvider(_client, httpClient: new HttpClient(_network.Stub), didResolver: resolver);
+        await provider.GetCredentialAsync(Space("a"));
+        resolver.Rotate(Authority, StubDidResolver.AccountDocument(Authority, key, AuthorityHost));
+
+        await provider.GetCredentialAsync(Space("a"), forceRenew: true);
+
+        Assert.Equal(["old.example.com", "authority.example.com"], _network.Stub.To(Authorize).Select(r => r.Uri.Host));
+    }
+
+    // ── Renewal ──────────────────────────────────────────────────
 
     [Fact]
     public async Task GetCredentialAsync_EachCredentialGetsAFreshKey()
@@ -156,66 +311,21 @@ public sealed class SpaceCredentialMintTests : IDisposable
         Assert.Equal(1, _network.MintCount(Space("a")));
     }
 
-    [Fact]
-    public async Task GetCredentialAsync_CredentialNearItsRealExpiry_IsRenewed()
+    [Theory]
+    [InlineData(600, 535, false)] // 65 s left: outside the minute's window
+    [InlineData(600, 545, true)]  // 55 s left
+    [InlineData(60, 25, false)]   // a short one is renewed half-way through
+    [InlineData(60, 35, true)]
+    public async Task GetCredentialAsync_CredentialNearItsRealExpiry_IsRenewed(int lifetime, int age, bool renewed)
     {
         await using var provider = CreateProvider();
-        _network.Lifetime = TimeSpan.FromSeconds(2);
+        (_network.Lifetime, _network.Age) = (TimeSpan.FromSeconds(lifetime), TimeSpan.FromSeconds(age));
 
         var first = await provider.GetCredentialAsync(Space("a"));
-        await Task.Delay(TimeSpan.FromSeconds(1.3));
         var second = await provider.GetCredentialAsync(Space("a"));
 
-        Assert.NotSame(first, second);
-    }
-
-    [Fact]
-    public async Task Reader_RepoOperation_IsSignedForTheRepoOwner()
-    {
-        await using var provider = CreateProvider();
-        var space = Space("a");
-        _network.Stub.On("com.atproto.space.getLatestCommit", "{}");
-        using var reader = await provider.CreateReaderAsync(space, "https://member.example.com");
-
-        var member = Did.Parse("did:plc:aaaaaaaaaaaaaaaaaaaaaaaa");
-        await Record.ExceptionAsync(() => reader.Space.GetLatestCommitAsync(space, member));
-
-        var request = _network.Stub.To("com.atproto.space.getLatestCommit").Single();
-        AssertSigned(request, reader.Credential, expectedAudience: member);
-    }
-
-    [Fact]
-    public async Task Reader_SpaceHostOperation_IsSignedForTheAuthority()
-    {
-        await using var provider = CreateProvider();
-        var space = Space("a");
-        _network.Stub.On("com.atproto.space.listRepos", """{"repos":[]}""");
-        using var reader = await provider.CreateReaderAsync(space, AuthorityHost);
-
-        await reader.Space.ListReposAsync(space);
-
-        var request = _network.Stub.To("com.atproto.space.listRepos").Single();
-        AssertSigned(request, reader.Credential, expectedAudience: Did.Parse(Authority));
-    }
-
-    // The request carries the credential under its own scheme and an audience, and a signature that verifies
-    // against the credential's bound key — which is all a host checks.
-    private static void AssertSigned(HttpStub.RecordedRequest request, SpaceCredential credential, Did expectedAudience)
-    {
-        var authorization = request.Headers.GetValues("Authorization").Single();
-        Assert.Equal($"Atproto-Space {credential.Raw}", authorization);
-        Assert.False(request.Headers.Contains("DPoP"));
-
-        var audience = request.Headers.GetValues("Atproto-Space-Audience").Single();
-        Assert.Equal(expectedAudience.Value, audience);
-
-        var keyId = SpaceHttpSignature.VerifyRequest(
-            authorization,
-            Did.Parse(audience),
-            request.Headers.GetValues("Signature-Input").Single(),
-            request.Headers.GetValues("Signature").Single(),
-            credential.Token.ConfirmationKeyId!);
-        Assert.Equal(credential.Key.ToDidKey(), keyId);
+        Assert.Equal(renewed, !ReferenceEquals(first, second));
+        Assert.Equal(renewed ? 2 : 1, _network.MintCount(Space("a")));
     }
 
     [Fact]
@@ -223,7 +333,7 @@ public sealed class SpaceCredentialMintTests : IDisposable
     {
         // A refusal costs one exchange, and one delegation token, not one per waiter.
         await using var provider = CreateProvider();
-        _network.Refuse = true;
+        _network.Refuse = SpaceErrors.NotAuthorized;
         var gate = _network.Gate(Space("a"));
 
         var callers = Enumerable.Range(0, 5).Select(_ => provider.GetCredentialAsync(Space("a"))).ToList();
@@ -235,7 +345,7 @@ public sealed class SpaceCredentialMintTests : IDisposable
         Assert.Equal(1, _network.MintCount(Space("a")));
 
         // The failure is not remembered: the next call tries again.
-        _network.Refuse = false;
+        _network.Refuse = null;
         Assert.Equal(Space("a"), (await provider.GetCredentialAsync(Space("a"))).Space);
         Assert.Equal(2, _network.MintCount(Space("a")));
     }
@@ -274,9 +384,40 @@ public sealed class SpaceCredentialMintTests : IDisposable
         Assert.Equal(0, provider.SupersededCount);
     }
 
+    [Fact]
+    public async Task GetCredentialAsync_AfterDispose_Throws()
+    {
+        var provider = CreateProvider();
+        var credential = await provider.GetCredentialAsync(Space("a"));
+        provider.Dispose();
+        provider.Dispose();
+
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => provider.GetCredentialAsync(Space("a")));
+        Assert.Throws<ObjectDisposedException>(() => credential.Key.Sign("request"u8));
+    }
+
+    [Fact]
+    public async Task GetCredentialAsync_ConcurrentRenewalsOfManySpaces_MintOncePerSpaceAndRound()
+    {
+        // A forced renewal joins the mint in flight, so a round of them costs one exchange per space.
+        await using var provider = CreateProvider();
+        var spaces = Enumerable.Range(0, 8).Select(i => Space($"s{i}")).ToList();
+        var gates = spaces.Select(_network.Gate).ToList();
+
+        var callers = spaces.SelectMany(space => Enumerable.Range(0, 10).Select(i => provider.GetCredentialAsync(space, forceRenew: i % 2 == 0))).ToList();
+        foreach (var space in spaces)
+            await _network.WaitForMintAsync(space);
+        gates.ForEach(gate => gate.SetResult());
+        var credentials = await Task.WhenAll(callers);
+
+        Assert.Equal(spaces.Count, credentials.Distinct().Count());
+        Assert.All(spaces, space => Assert.Equal(1, _network.MintCount(space)));
+        Assert.Equal(0, provider.SupersededCount);
+    }
+
     /// <summary>
-    /// A PDS that hands out delegation tokens and an authority that mints credentials bound to
-    /// whichever key the request's HTTP message signature names — after verifying it.
+    /// A PDS that hands out delegation tokens and an authority that mints credentials bound to the key
+    /// each request names.
     /// </summary>
     private sealed class FakeSpaceNetwork : IDisposable
     {
@@ -288,15 +429,28 @@ public sealed class SpaceCredentialMintTests : IDisposable
         public FakeSpaceNetwork()
         {
             Stub.On("com.atproto.space.getDelegationToken", """{"token":"delegation"}""");
-            Stub.On("com.atproto.space.getSpaceCredential", MintAsync);
+            Stub.On(Authorize, MintAsync);
+            Issue = Credential;
         }
 
         public HttpStub Stub { get; } = new();
 
         public TimeSpan Lifetime { get; set; } = SpaceTokens.DefaultCredentialLifetime;
 
-        /// <summary>Refuses every credential request with <c>NotAuthorized</c>.</summary>
-        public bool Refuse { get; set; }
+        /// <summary>How long ago the credentials it mints were issued.</summary>
+        public TimeSpan Age { get; set; }
+
+        /// <summary>The space revision sent with a credential.</summary>
+        public string? SpaceRev { get; set; }
+
+        /// <summary>Refuses every credential request with this error.</summary>
+        public string? Refuse { get; set; }
+
+        /// <summary>The whole answer to every credential request, in place of a credential.</summary>
+        public string? Answer { get; set; }
+
+        /// <summary>Mints the credential for a request's space and key.</summary>
+        public Func<SpaceUri, string, string> Issue { get; set; }
 
         public TaskCompletionSource Gate(SpaceUri space)
         {
@@ -338,26 +492,19 @@ public sealed class SpaceCredentialMintTests : IDisposable
             if (gate is not null)
                 await gate.Task.WaitAsync(cancellationToken);
 
-            if (Refuse)
-                return HttpStub.JsonResponse("""{"error":"NotAuthorized","message":"no"}""", HttpStatusCode.Forbidden);
+            if (Refuse is not null)
+                return HttpStub.ErrorResponse(HttpStatusCode.BadRequest, Refuse);
+            if (Answer is not null)
+                return HttpStub.JsonResponse(Answer);
 
-            var keyId = SpaceHttpSignature.VerifyExchange(
-                request.Headers.GetValues("Authorization").Single(),
-                request.Headers.GetValues("Signature-Input").Single(),
-                request.Headers.GetValues("Signature").Single());
-
-            return HttpStub.JsonResponse(JsonSerializer.Serialize(new { credential = Credential(space, keyId) }));
+            var credential = Issue(space, request.JsonBody.GetProperty("credentialKey").GetString()!);
+            return HttpStub.JsonResponse(JsonSerializer.Serialize(
+                new { credential, spaceRev = SpaceRev }, new JsonSerializerOptions { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull }));
         }
 
-        // A negative Lifetime mints a credential that expired that long ago, which Create refuses to.
-        private string Credential(SpaceUri space, string keyId)
+        public string Credential(SpaceUri space, string keyId)
         {
-            if (Lifetime > TimeSpan.Zero)
-                return SpaceTokens.Create(
-                    SpaceTokenType.Credential, Authority, space.Value, _authorityKey,
-                    confirmationKeyId: keyId, lifetime: Lifetime);
-
-            var now = DateTimeOffset.UtcNow;
+            var issued = DateTimeOffset.UtcNow - Age;
             return TestJws.Mint(
                 new Dictionary<string, object> { ["typ"] = SpaceTokens.CredentialType, ["alg"] = "ES256", ["kid"] = "#atproto" },
                 new Dictionary<string, object>
@@ -365,8 +512,8 @@ public sealed class SpaceCredentialMintTests : IDisposable
                     ["iss"] = Authority,
                     ["sub"] = space.Value,
                     ["cnf"] = new Dictionary<string, string> { ["kid"] = keyId },
-                    ["iat"] = now.Add(Lifetime * 2).ToUnixTimeSeconds(),
-                    ["exp"] = now.Add(Lifetime).ToUnixTimeSeconds(),
+                    ["iat"] = issued.ToUnixTimeSeconds(),
+                    ["exp"] = issued.ToUnixTimeSeconds() + (long)Lifetime.TotalSeconds,
                     ["jti"] = Guid.NewGuid().ToString("N"),
                 },
                 input => _authorityKey.Sign(input));

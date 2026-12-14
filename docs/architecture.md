@@ -38,9 +38,9 @@ ATProto.NET is split into five runtime packages plus one `dotnet tool`. They lay
 
 | Package | Role |
 |---------|------|
-| **`ATProtoNet`** | Core SDK, zero ASP.NET dependency. `AtProtoClient` composes per-Lexicon-domain sub-clients (`Server`, `Repo`, `Identity`, `Sync`, `Admin`, `Label`, `Moderation`, `Space`, `SimpleSpace`, `Temp`, `Lexicon`, `Bsky`, `Chat`, `Ozone`, `Site`) around one internal XRPC transport, exposed to sub-clients of other Lexicons as `IXrpcTransport`. Custom records flow through `RecordCollection<T>` / `GetCollection<T>()`; custom XRPC through `QueryAsync` / `ProcedureAsync`. Also: the OAuth client, identity resolution, the firehose, label-stream and Jetstream consumers, the Tap client, repository structures, labels, and the Spaces client and syncer. |
+| **`ATProtoNet`** | Core SDK, zero ASP.NET dependency. `AtProtoClient` composes per-Lexicon-domain sub-clients (`Server`, `Repo`, `Identity`, `Sync`, `Admin`, `Label`, `Moderation`, `Space`, `Memberspace`, `Managedspace`, `Temp`, `Lexicon`, `Bsky`, `Chat`, `Ozone`, `Site`) around one internal XRPC transport, exposed to sub-clients of other Lexicons as `IXrpcTransport`. Custom records flow through `RecordCollection<T>` / `GetCollection<T>()`; custom XRPC through `QueryAsync` / `ProcedureAsync`. Also: the OAuth client, identity resolution, the firehose, label-stream and Jetstream consumers, the Tap client, repository structures, labels, and the Spaces client and syncer. |
 | **`ATProtoNet.Server`** | ASP.NET Core integration: `AddAtProto()` and the `IAtProtoBuilder` the rest hangs off (`WithOAuth` for the OAuth cookie login with `MapAtProtoOAuth`, `WithClientFactory` for `IAtProtoClientFactory`, the session store, `WithHealthCheck`), service auth (`AddAtProtoServiceAuth`), the in-memory default and file `IAtProtoSessionStore`s, server-side XRPC handler routing, the label endpoint, the Tap webhook, the [space server](spaces.md#serving-a-space) (`AddAtProtoSpaces`), and .NET Aspire client integration (`AddAtProtoClient` with a health check). No NuGet dependency beyond the core package and the ASP.NET Core shared framework. |
-| **`ATProtoNet.Server.EntityFrameworkCore`** | The EF Core stores, namespace `ATProtoNet.Server.EntityFrameworkCore`: the encrypted session store (`WithEfCoreSessionStore<T>()`), the single-use token replay store (`AddAtProtoEfCoreJtiReplayStore<T>()`), the space authority and `simplespace` stores, and Sync 1.1 repository state, each with its `DbContext` and `Configure…Model` helper. |
+| **`ATProtoNet.Server.EntityFrameworkCore`** | The EF Core stores, namespace `ATProtoNet.Server.EntityFrameworkCore`: the encrypted session store (`WithEfCoreSessionStore<T>()`), the single-use token replay store (`AddAtProtoEfCoreJtiReplayStore<T>()`), the space server's stores, and Sync 1.1 repository state, each with its `DbContext` and `Configure…Model` helper. |
 | **`ATProtoNet.Blazor`** | Blazor components: `LoginForm`, and `FeedView`, `PostCard`, `ProfileCard` and `ComposePost`, which act as the signed-in user through `AddAtProtoBlazor()`. |
 | **`ATProtoNet.Aspire.Hosting`** | Aspire `AppHost`-side resources for running a PDS container: the official Bluesky one (`AddAtProtoPds`, `WithAtProtoPds`) or Tranquil (`AddAtProtoTranquilPds`, `WithAtProtoTranquilPds`, which also provisions the PostgreSQL server it needs). Administer either with `PdsAdminClient` from the core package. |
 | **`tools/ATProtoNet.LexiconGenerator`** | `dotnet tool` (binary `atproto-lexgen`) for bidirectional Lexicon JSON ↔ C# generation, linting and diffing schemas, and publishing and resolving them on the network. |
@@ -64,11 +64,11 @@ ATProto.NET/
 │   │   ├── Models/                              # BlobRef, StrongRef, Label, …
 │   │   ├── Repo/                                # CAR, MerkleSearchTree, DAG-CBOR, CIDs, commits, Sync 1.1 verifier
 │   │   ├── Serialization/                       # JSON defaults, union converters, LexiconTypeRegistry
-│   │   ├── Spaces/                              # SpaceUri, LtHash, commits, credentials, SpaceSyncer
+│   │   ├── Spaces/                              # SpaceUri, LtHash, commits, MACs, credentials, SpaceSyncer
 │   │   ├── Streaming/                           # TypedFirehoseConsumer, Jetstream, label streams, the shared stream loop
 │   │   ├── Tap/                                 # TapClient
 │   │   └── Lexicon/
-│   │       ├── Com/AtProto/                     # Admin, Identity, Label, Lexicon, Moderation, Repo, Server, SimpleSpace, Space, Sync, Temp
+│   │       ├── Com/AtProto/                     # Admin, Identity, Label, Lexicon, Moderation, Repo, Server, Space, Memberspace, Managedspace, Sync, Temp
 │   │       ├── App/Bsky/                        # Actor, AgeAssurance, Bookmark, Draft, Embed, Feed, Graph, Labeler, Notification, RichText, Unspecced, Video
 │   │       ├── Chat/Bsky/                       # Actor, Convo, Embed, Group, Moderation, Notification
 │   │       ├── Site/Standard/                   # Document, Graph, Publication
@@ -95,7 +95,7 @@ ATProto.NET/
 │   ├── ManagedPdsSample/                        # Account provisioning via PdsAdminClient
 │   ├── ManagedPdsSample.AppHost/                # Aspire AppHost running the PDS container
 │   ├── ServerIntegrationSample/                 # OAuth login, Blazor widgets + server-side AT Proto access
-│   └── SpacesSample/                            # Permissioned data: a space, its members and a syncer
+│   └── SpacesSample/                            # Spaces: personal data, a syncer, the credential exchange
 ├── tests/
 │   ├── ATProtoNet.Tests/                        # Unit tests
 │   ├── ATProtoNet.IntegrationTests/             # Integration tests (need a PDS, Jetstream, …)
@@ -116,7 +116,7 @@ Lexicon/<TopDomain>/<SubDomain>/<Service>/
 
 Examples: `Lexicon/Com/AtProto/Repo/{RepoClient.cs, RepoModels.cs}`, `Lexicon/App/Bsky/Feed/{FeedClient.cs, FeedModels.cs}`. The five top-level domains are `Com/AtProto/*`, `App/Bsky/*`, `Chat/Bsky/*`, `Site/Standard/*`, and `Tools/Ozone/*`. New Lexicons should follow this pattern and register as a property on `AtProtoClient`.
 
-The permissioned data protocol follows the same pattern for its two namespaces (`Lexicon/Com/AtProto/Space/*` and `Lexicon/Com/AtProto/SimpleSpace/*`), but its protocol machinery — space URIs, the `LtHash` set hash and commit construction, the key-bound credentials and their HTTP Message Signatures, and the syncer — lives outside the Lexicon tree under `Spaces/`, since none of it is a wrapper over an XRPC endpoint. See [Spaces (Permissioned Data)](spaces.md).
+Spaces follow the same pattern for their three namespaces (`Space`, `Memberspace` and `Managedspace` under `Lexicon/Com/AtProto/`), but the protocol machinery — space URIs, the `LtHash` set hash and commits, the key-bound credentials and their HTTP message signatures, the MACs, the repo archives, and the syncer — lives outside the Lexicon tree under `Spaces/`, since none of it is a wrapper over an XRPC endpoint. See [Spaces (Permissioned Data)](spaces.md).
 
 JSON property names use `camelCase` (the AT Proto convention) — set `[JsonPropertyName("...")]` explicitly rather than relying on a global naming policy.
 

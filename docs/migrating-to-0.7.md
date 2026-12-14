@@ -1044,7 +1044,7 @@ var token = generator.CreateToken("did:web:feed.example.com#bsky_fg", Nsid.Parse
   `SpaceDbContext.ConfigureSpaceReplayModel`; `SpaceDbContext.AtProtoSpaceReplay` is now
   `AtProtoJtiReplay`). Add an EF migration for the renamed table; its rows live only as long as the
   tokens they guard, so dropping the old table loses nothing (see
-  [Upgrading the replay table](spaces.md#upgrading-the-replay-table-from-06)).
+  [Upgrading the replay table](https://git.grandiras.net/Grandiras/ATProto.NET/src/tag/v0.8.0/docs/spaces.md#upgrading-the-replay-table-from-06)).
 - **`VerifiedServiceAuth` moves to `ATProtoNet.Server.Authentication`** and becomes a class with
   init-only properties rather than a positional record. It reports the token's own `lxm` as
   `Method`, and gains `KeyId`, `TokenId`, `IssuedAt` and `ExpiresAt`: read properties instead of
@@ -1277,7 +1277,7 @@ var created = await client.SimpleSpace.CreateSpaceAsync("com.example.forum", pol
 await client.SimpleSpace.AddMemberAsync(created.ToSpaceUri(), "did:plc:member");
 ```
 
-```csharp
+```csharp before
 using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
 
 var created = await client.SimpleSpace.CreateSpaceAsync(
@@ -1304,7 +1304,7 @@ var access = await client.SimpleSpace.CheckUserAccessAsync(
   `WritePolicy`, and `AtProtoSimpleSpaceMembers` gains `Read` and `Write`. Add a migration that copies
   `Policy` into both columns before dropping it and defaults the member columns to `true`, as
   upstream's `003-space-access` does; see
-  [Upgrading a simplespace database](spaces.md#upgrading-a-simplespace-database-from-06). (The other
+  [Upgrading a simplespace database](https://git.grandiras.net/Grandiras/ATProto.NET/src/tag/v0.8.0/docs/spaces.md#upgrading-a-simplespace-database-from-06). (The other
   space entities are unchanged: the stores convert typed values at the boundary.)
 - **`ISpaceAccessPolicy` also decides writes.** `SpaceAccessRequest` gains `Access`
   (`SpaceAccessKind.Read`, the default, or `Write`), and `notifyWrite` asks the policy with `Write`

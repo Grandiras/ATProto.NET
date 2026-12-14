@@ -395,6 +395,14 @@ public sealed class ReserveSigningKeyResponse
     public string SigningKey { get; init; } = string.Empty;
 }
 
+/// <summary>The response from reserving a KEM key.</summary>
+public sealed class ReserveKemKeyResponse
+{
+    /// <summary>The reserved P-256 public key, as a <c>did:key</c> string.</summary>
+    [JsonPropertyName("kemKey")]
+    public required string KemKey { get; init; }
+}
+
 /// <summary>Response from com.atproto.server.checkAccountStatus.</summary>
 public sealed class CheckAccountStatusResponse
 {

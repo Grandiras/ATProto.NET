@@ -120,7 +120,7 @@ public sealed class LexiconEmitter
     /// </summary>
     /// <remarks>
     /// A space type has no record shape to reflect over, so it is not discovered the way a
-    /// record is. The declaration itself holds the name and collection set; the NSID it grants
+    /// record is. The declaration itself holds the title and collection set; the NSID it grants
     /// on comes from a sibling <c>Nsid</c> (or <c>SpaceType</c>) string constant on the same
     /// type — which is what <c>atproto-lexgen csharp</c> generates for a space Lexicon.
     /// </remarks>
@@ -209,15 +209,15 @@ public sealed class LexiconEmitter
             .Cast<object>()
             .Select(collection => collection.ToString()!)
             .ToList();
-        var localized = type.GetProperty("LocalizedNames")?.GetValue(declaration) as IEnumerable<KeyValuePair<string, string>>;
+        var localized = type.GetProperty("LocalizedTitles")?.GetValue(declaration) as IEnumerable<KeyValuePair<string, string>>;
 
         return new LexiconSchema
         {
             Type = "space",
             Description = Read("Description"),
             Key = Read("Key"),
-            Name = Read("Name"),
-            LocalizedNames = localized?.ToDictionary(kv => kv.Key, kv => kv.Value) is { Count: > 0 } names ? names : null,
+            Title = Read("Title"),
+            LocalizedTitles = localized?.ToDictionary(kv => kv.Key, kv => kv.Value) is { Count: > 0 } titles ? titles : null,
             Collections = collections ?? [],
         };
     }
@@ -364,6 +364,10 @@ public sealed class LexiconEmitter
 
         if (type.Namespace == "ATProtoNet.Spaces" && type.Name == "SpaceUri")
             return new LexiconSchema { Type = "string", Format = "space-ref" };
+
+        // The at-uri format covers a record in a space as well as a public one.
+        if (type.Namespace == "ATProtoNet.Spaces" && type.Name == "SpaceRecordUri")
+            return new LexiconSchema { Type = "string", Format = "at-uri" };
 
         // For complex types, emit a ref to their $type if they have one,
         // otherwise use "unknown"

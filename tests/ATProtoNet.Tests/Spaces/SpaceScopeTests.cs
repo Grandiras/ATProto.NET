@@ -177,20 +177,20 @@ public class SpaceScopeTests
           "type":"space",
           "description":"A discussion forum",
           "key":"any",
-          "name":"AtmoBoards Forum",
-          "name:lang":{"es":"Foro AtmoBoards"},
+          "title":"AtmoBoards Forum",
+          "title:lang":{"es":"Foro AtmoBoards"},
           "collections":["com.atmoboards.thread","com.atmoboards.reply"]}}}
         """);
 
         var declaration = SpaceTypeDeclaration.FromLexicon(lexicon)!;
 
         Assert.Equal("any", declaration.Key);
-        Assert.Equal("AtmoBoards Forum", declaration.Name);
+        Assert.Equal("AtmoBoards Forum", declaration.Title);
         Assert.Equal("A discussion forum", declaration.Description);
         Assert.Equal(["com.atmoboards.thread", "com.atmoboards.reply"], declaration.Collections.Select(c => c.Value));
-        Assert.Equal("Foro AtmoBoards", declaration.GetName("es"));
-        Assert.Equal("AtmoBoards Forum", declaration.GetName("de"));
-        Assert.Equal("AtmoBoards Forum", declaration.GetName(null));
+        Assert.Equal("Foro AtmoBoards", declaration.GetTitle("es"));
+        Assert.Equal("AtmoBoards Forum", declaration.GetTitle("de"));
+        Assert.Equal("AtmoBoards Forum", declaration.GetTitle(null));
     }
 
     [Fact]
@@ -198,7 +198,7 @@ public class SpaceScopeTests
     {
         var lexicon = JsonSerializer.Deserialize<JsonElement>("""
         {"lexicon":1,"id":"com.atmoboards.forum","defs":{"main":{
-          "type":"space","key":"any","name":"AtmoBoards Forum",
+          "type":"space","key":"any","title":"AtmoBoards Forum",
           "collections":["not an nsid"]}}}
         """);
 
@@ -214,7 +214,7 @@ public class SpaceScopeTests
         // contain a wildcard.
         var lexicon = JsonSerializer.Deserialize<JsonElement>("""
         {"lexicon":1,"id":"com.atmoboards.forum","defs":{"main":{
-          "type":"space","key":"any","name":"AtmoBoards Forum",
+          "type":"space","key":"any","title":"AtmoBoards Forum",
           "collections":["com.atmoboards.thread","COLLECTION"]}}}
         """.Replace("COLLECTION", collection, StringComparison.Ordinal));
 
@@ -224,19 +224,17 @@ public class SpaceScopeTests
     }
 
     [Fact]
-    public void FromLexicon_LongNameAndCollectionsFromOtherDomains_AreAccepted()
+    public void FromLexicon_NoTitleAndCollectionsFromOtherDomains_AreAccepted()
     {
-        // The proposal sets no length limit on `name`, and lets `collections` span NSID domains.
-        var name = new string('n', 200);
+        // The proposal makes `title` optional, and lets `collections` span NSID domains.
         var lexicon = JsonSerializer.Deserialize<JsonElement>("""
         {"lexicon":1,"id":"com.atmoboards.forum","defs":{"main":{
-          "type":"space","key":"any","name":"NAME",
-          "collections":["com.atmoboards.thread","org.example.reaction"]}}}
-        """.Replace("NAME", name, StringComparison.Ordinal));
+          "type":"space","key":"any","collections":["com.atmoboards.thread","org.example.reaction"]}}}
+        """);
 
         var declaration = SpaceTypeDeclaration.FromLexicon(lexicon)!;
 
-        Assert.Equal(name, declaration.Name);
+        Assert.Null(declaration.GetTitle("es"));
         Assert.Equal(["com.atmoboards.thread", "org.example.reaction"], declaration.Collections.Select(c => c.Value));
     }
 
@@ -255,7 +253,7 @@ public class SpaceScopeTests
     {
         // A space type declaration must be the `main` definition.
         var lexicon = JsonSerializer.Deserialize<JsonElement>("""
-        {"lexicon":1,"id":"com.example.s","defs":{"other":{"type":"space","key":"any","name":"X","collections":[]}}}
+        {"lexicon":1,"id":"com.example.s","defs":{"other":{"type":"space","key":"any","title":"X","collections":[]}}}
         """);
 
         Assert.Null(SpaceTypeDeclaration.FromLexicon(lexicon));

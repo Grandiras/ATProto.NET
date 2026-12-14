@@ -146,8 +146,8 @@ public sealed class DidDocument
     /// </returns>
     /// <remarks>
     /// <see cref="GetVerificationKey"/> reads an unusable entry as absent, which suits a lookup
-    /// with a fallback. Where a published entry must be used or refused — a space authority's
-    /// <c>#atproto_space</c> key, say — this is the lookup that keeps a broken entry from quietly
+    /// with a fallback. Where a published entry must be used or refused — an account's
+    /// <c>#atproto_kem</c> key, say — this is the lookup that keeps a broken entry from quietly
     /// falling through to the fallback.
     /// </remarks>
     public DidDocumentEntryStatus TryGetVerificationKey(string fragment, out string? didKey)
@@ -204,8 +204,8 @@ public sealed class DidDocument
     /// </returns>
     /// <remarks>
     /// <see cref="GetServiceEndpoint"/> reads an unusable entry as absent, which suits a lookup
-    /// with a fallback. Where a published entry must be used or refused — a space authority's
-    /// <c>#atproto_space_host</c>, say — this is the lookup that keeps a broken entry from quietly
+    /// with a fallback. Where a published entry must be used or refused — a labeler's
+    /// <c>#atproto_labeler</c>, say — this is the lookup that keeps a broken entry from quietly
     /// falling through to the fallback.
     /// </remarks>
     public DidDocumentEntryStatus TryGetServiceEndpoint(string fragment, string? type, out Uri? endpoint)

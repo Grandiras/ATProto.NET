@@ -121,7 +121,7 @@ internal sealed class XrpcClient : IXrpcTransport
         SetSession(serviceUrl: null, new XrpcCredentials(accessToken, refreshToken, dpop));
     }
 
-    // Sets a space credential. Requests then carry Authorization: Atproto-Space <credential>, the DID they
+    // Sets a space credential. Requests then carry Authorization: Atproto-Space-Credential <credential>, the DID they
     // are addressed to, and a signature by key over both.
     //
     // credential: The space credential JWT.
@@ -435,7 +435,10 @@ internal sealed class XrpcClient : IXrpcTransport
                 ObserveResponseHeaders(response, uri, usedDPoP);
 
                 if (response.IsSuccessStatusCode)
+                {
+                    request.Options?.OnResponse?.Invoke(response);
                     return response;
+                }
 
                 // A resource server that wants a (fresh) DPoP nonce answers 401 with the nonce
                 // in a header. The nonce is captured above; retry once with it. A token rejected
@@ -637,6 +640,7 @@ internal sealed class XrpcClient : IXrpcTransport
         if (ResolveLabelers(options) is { } labelers)
             headers.TryAddWithoutValidation("atproto-accept-labelers", labelers);
 
+        options?.OnRequest?.Invoke(headers);
         if (options?.Headers is { } extra)
         {
             foreach (var (name, value) in extra)

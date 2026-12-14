@@ -76,7 +76,7 @@ public class InMemoryDefaultsWarningTests
         {
             s.AddSingleton<IJtiReplayStore>(new SharedReplayStore());
             s.AddSingleton<ISpaceCredentialRevocationStore>(new InMemorySpaceCredentialRevocationStore());
-            s.AddSingleton<ISimpleSpaceStore>(new InMemorySimpleSpaceStore());
+            s.AddSingleton<ISpaceManagementStore>(new InMemorySpaceManagementStore());
             s.AddSingleton<ISpaceAuthorityStore>(new InMemorySpaceAuthorityStore());
         });
 

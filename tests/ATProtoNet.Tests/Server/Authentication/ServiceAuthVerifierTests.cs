@@ -646,7 +646,7 @@ public sealed class ServiceAuthVerifierTests : IDisposable
     {
         // Same issuer, same #atproto key, an audience this service accepts, and no lxm: without
         // the type check a verifier binding no method took it.
-        var space = SpaceUri.Parse($"at://{Caller}/space/com.example.forum/main");
+        var space = SpaceUri.Parse($"at:space/{Caller}/com.example.forum/main");
         var delegation = SpaceTokens.Create(SpaceTokenType.Delegation, Caller, space.Value, _key, audience: Audience);
         // The system clock, as SpaceTokens.Create stamps the token with it.
         var verifier = new ServiceAuthVerifier(_resolver, _replay);

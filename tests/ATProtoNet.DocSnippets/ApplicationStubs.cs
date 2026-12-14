@@ -34,12 +34,16 @@ namespace DocSnippets
 
     /// <summary>
     /// The repo host an application implements over its own store, which the Spaces guide
-    /// registers by this name. The guide shows it in part; its registration compiles against this.
+    /// registers by this name.
     /// </summary>
     public sealed class MyRepoHost : ISpaceRepoHost
     {
         /// <inheritdoc />
         public Task<bool> HostsAccountAsync(Did did, CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
+        /// <inheritdoc />
+        public ValueTask<ATProtoNet.Crypto.AtProtoKey?> GetKemKeyAsync(Did did, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         /// <inheritdoc />
@@ -49,18 +53,18 @@ namespace DocSnippets
 
         /// <inheritdoc />
         public Task<ListSpaceRecordsResponse> ListRecordsAsync(
-            SpaceUri space, Did repoDid, Nsid? collection, bool reverse, bool excludeValues, int limit,
+            SpaceUri space, Did repoDid, Nsid? collection, bool excludeValues, int limit,
             string? cursor, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         /// <inheritdoc />
-        public Task<SignedSpaceCommit?> GetLatestCommitAsync(
+        public Task<SpaceCommit?> GetLatestCommitAsync(
             SpaceUri space, Did repoDid, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         /// <inheritdoc />
-        public Task<Stream?> GetRepoAsync(
-            SpaceUri space, Did repoDid, bool excludeValues, CancellationToken cancellationToken = default) =>
+        public Task<SpaceRepoContent?> GetRepoAsync(
+            SpaceUri space, Did repoDid, CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
         /// <inheritdoc />
@@ -71,7 +75,7 @@ namespace DocSnippets
 
         /// <inheritdoc />
         public Task<ListSpaceBlobsResponse> ListBlobsAsync(
-            SpaceUri space, Did repoDid, Tid? since, int limit, string? cursor,
+            SpaceUri space, Did repoDid, int limit, string? cursor,
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 

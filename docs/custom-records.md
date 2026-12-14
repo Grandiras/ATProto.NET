@@ -515,7 +515,7 @@ Behavior worth knowing:
 - The SDK's Bluesky, chat, Ozone and `com.atproto` unions follow this pattern, each with an
   `Unknown{Base}` variant: `UnknownEmbed`, `UnknownEmbedView`, `UnknownFacetFeature`,
   `UnknownThreadNode`, `UnknownModEvent`, `UnknownConvoLogEntry` and so on. The Spaces models
-  do too (`UnknownSimpleSpaceUserPolicy`, `UnknownSimpleSpaceAppAccess`).
+  do too (`UnknownSpacePolicy`, `UnknownSpaceUpdate`).
 - A plain `[JsonPolymorphic]` base still works. It keeps `System.Text.Json`'s own, strict
   behavior, so an unknown `$type` fails the whole response.
 

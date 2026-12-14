@@ -7,8 +7,8 @@ namespace ATProtoNet.Tests.Server.Spaces;
 /// <summary>The contract every <see cref="ISpaceCredentialRevocationStore"/> must satisfy.</summary>
 public abstract class SpaceCredentialRevocationStoreContractTests
 {
-    protected static readonly SpaceUri Space = SpaceUri.Parse("at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/space/com.atmoboards.forum/default");
-    protected static readonly SpaceUri OtherSpace = SpaceUri.Parse("at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/space/com.atmoboards.forum/other");
+    protected static readonly SpaceUri Space = SpaceUri.Parse("at:space/did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/com.atmoboards.forum/default");
+    protected static readonly SpaceUri OtherSpace = SpaceUri.Parse("at:space/did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/com.atmoboards.forum/other");
 
     protected static readonly DateTimeOffset Now = new(2026, 10, 5, 12, 0, 0, TimeSpan.Zero);
 

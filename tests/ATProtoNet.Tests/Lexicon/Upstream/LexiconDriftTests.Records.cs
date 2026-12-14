@@ -44,7 +44,7 @@ public partial class LexiconDriftTests
         var failures = typeof(AtProtoClient).Assembly.GetTypes()
             .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IAtProtoRecord).IsAssignableFrom(t))
             .Select(t => (Type: t, Collection: DeclaredCollection(t)))
-            .Where(r => !IsNotUpstream(r.Collection.Value + ".") && Upstream.KindOf(r.Collection.Value) != "record")
+            .Where(r => Upstream.KindOf(r.Collection.Value) != "record")
             .Select(r => $"{Name(r.Type)}: {r.Collection} is not an upstream record")
             .ToList();
 

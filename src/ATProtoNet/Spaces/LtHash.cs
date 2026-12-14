@@ -108,7 +108,7 @@ public sealed class LtHash : IEquatable<LtHash>
             BinaryPrimitives.ReverseEndianness(_lanes, lanes);
     }
 
-    /// <summary>Returns <c>sha256(state)</c>, the 32-byte digest carried in a commit's <see cref="SignedSpaceCommit.Hash"/>.</summary>
+    /// <summary>Returns <c>sha256(state)</c>, the 32-byte digest carried in a commit's <see cref="SpaceCommit.Data"/>.</summary>
     public byte[] Digest()
     {
         Span<byte> state = stackalloc byte[StateBytes];

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using ATProtoNet.Identity;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
+using ATProtoNet.Lexicon.Com.AtProto.Memberspace;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 
@@ -20,22 +20,21 @@ public sealed class InMemorySpaceAuthorityStore : ISpaceAuthorityStore
 
     /// <summary>Declares a space this authority gates, so reads and registrations for it are answered.</summary>
     /// <remarks>
-    /// A service whose spaces are managed through <c>com.atproto.simplespace</c> does not call
-    /// this: <see cref="SimpleSpaceAuthorityStore"/> reads space existence from the
-    /// <see cref="ISimpleSpaceStore"/>, and <c>createSpace</c> is what writes it. This is for a
-    /// service running a bespoke space type, whose spaces nothing else here knows about.
+    /// A service whose spaces are managed through <c>com.atproto.space.createSpace</c> does not call
+    /// this: <see cref="SpaceManagementAuthorityStore"/> reads their existence from the
+    /// <see cref="ISpaceManagementStore"/>. This is for a service with a space policy of its own, whose
+    /// spaces nothing else here knows about.
     /// </remarks>
     public void DeclareSpace(SpaceUri space)
     {
         ArgumentNullException.ThrowIfNull(space);
-        _spaces.GetOrAdd(space.Value, _ => new SpaceState());
+        _spaces.GetOrAdd(space.Value, _ => new SpaceState()).Deleted = false;
     }
 
     /// <summary>Marks a space deleted, so it answers <see cref="SpaceErrors.SpaceDeleted"/>.</summary>
     /// <remarks>
-    /// The counterpart of <see cref="DeclareSpace"/> for a bespoke space type. A space deleted
-    /// through <c>com.atproto.simplespace.deleteSpace</c> needs no call here: its deletion is read
-    /// from the <see cref="ISimpleSpaceStore"/>.
+    /// The counterpart of <see cref="DeclareSpace"/>. A space deleted through
+    /// <c>com.atproto.space.deleteSpace</c> needs no call here.
     /// </remarks>
     public void MarkDeleted(SpaceUri space)
     {
@@ -56,36 +55,44 @@ public sealed class InMemorySpaceAuthorityStore : ISpaceAuthorityStore
     }
 
     /// <inheritdoc/>
-    public Task<ListSpaceReposResponse> ListReposAsync(
+    public Task<Tid?> GetSpaceRevAsync(SpaceUri space, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(space);
+
+        if (!_spaces.TryGetValue(space.Value, out var state))
+            return Task.FromResult<Tid?>(null);
+
+        lock (state.Sequence)
+            return Task.FromResult(state.LastSpaceRev);
+    }
+
+    /// <inheritdoc/>
+    public Task<ListSpaceWritersResponse> ListWritersAsync(
         SpaceUri space, int limit, string? cursor, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
 
         if (!_spaces.TryGetValue(space.Value, out var state))
-            return Task.FromResult(new ListSpaceReposResponse { Repos = [] });
+            return Task.FromResult(new ListSpaceWritersResponse { Repos = [] });
 
         // Selected under the sequencing lock: enumerating the dictionary while a write lands could show a
         // later revision without an earlier one, and the cursor would then skip the earlier.
-        List<KeyValuePair<Did, WriterState>> rows;
+        List<SpaceWriterUpdate> rows;
         lock (state.Sequence)
-            rows = SpacePaging.After(state.Writers, entry => entry.Value.SpaceRev.Value, cursor, limit);
+            rows = SpacePaging.After(state.Writers.Values, writer => writer.SpaceRev.Value, cursor, limit);
 
-        var (repos, next) = SpacePaging.CheckpointPage(
-            rows,
-            limit,
-            entry => new SpaceRepoView { Did = entry.Key, RepoRev = entry.Value.RepoRev, Hash = entry.Value.Hash, SpaceRev = entry.Value.SpaceRev },
-            repo => repo.SpaceRev.Value);
-
-        return Task.FromResult(new ListSpaceReposResponse { Repos = repos, Cursor = next });
+        var (repos, next) = SpacePaging.CheckpointPage(rows, limit, writer => writer, writer => writer.SpaceRev.Value);
+        return Task.FromResult(new ListSpaceWritersResponse { Repos = repos, Cursor = next });
     }
 
     /// <inheritdoc/>
     public Task<SpaceWriteSequence?> RecordWriteAsync(
-        SpaceUri space, Did repoDid, Tid repoRev, byte[] hash, CancellationToken cancellationToken = default)
+        SpaceUri space, Did repo, Tid repoRev, byte[] data, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
-        ArgumentNullException.ThrowIfNull(repoDid);
+        ArgumentNullException.ThrowIfNull(repo);
         ArgumentNullException.ThrowIfNull(repoRev);
+        ArgumentNullException.ThrowIfNull(data);
 
         var state = _spaces.GetOrAdd(space.Value, _ => new SpaceState());
 
@@ -94,104 +101,178 @@ public sealed class InMemorySpaceAuthorityStore : ISpaceAuthorityStore
         lock (state.Sequence)
         {
             // A repo's revision never moves backwards, and a duplicate changes nothing.
-            if (state.Writers.TryGetValue(repoDid, out var existing) && repoRev.CompareTo(existing.RepoRev) <= 0)
+            if (state.RepoRevs.TryGetValue(repo, out var existing) && repoRev.CompareTo(existing) <= 0)
                 return Task.FromResult<SpaceWriteSequence?>(null);
 
-            var spaceRev = SpacePaging.NextSpaceRev(state.LastSpaceRev);
-            var sequence = new SpaceWriteSequence(spaceRev, state.LastSpaceRev);
-            state.Writers[repoDid] = new WriterState(repoRev, hash, spaceRev);
-            state.LastSpaceRev = spaceRev;
+            var sequence = state.Advance();
+            state.RepoRevs[repo] = repoRev;
+            state.Writers[repo] = new SpaceRepoWrite { Repo = repo, RepoRev = repoRev, Data = data, SpaceRev = sequence.SpaceRev };
             return Task.FromResult<SpaceWriteSequence?>(sequence);
         }
     }
 
     /// <inheritdoc/>
-    public Task RegisterNotifyAsync(
-        SpaceUri space, string service, DateTimeOffset expiresAt, CancellationToken cancellationToken = default)
+    public Task<SpaceWriteSequence?> RemoveWriterAsync(
+        SpaceUri space, Did repo, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
-        ArgumentException.ThrowIfNullOrWhiteSpace(service);
+        ArgumentNullException.ThrowIfNull(repo);
 
-        _spaces.GetOrAdd(space.Value, _ => new SpaceState()).Subscribers[service] = expiresAt;
-        return Task.CompletedTask;
+        if (!_spaces.TryGetValue(space.Value, out var state))
+            return Task.FromResult<SpaceWriteSequence?>(null);
+
+        lock (state.Sequence)
+        {
+            if (state.Writers.GetValueOrDefault(repo) is not SpaceRepoWrite)
+                return Task.FromResult<SpaceWriteSequence?>(null);
+
+            var sequence = state.Advance();
+            state.Writers[repo] = new SpaceRepoRemoved { Repo = repo, SpaceRev = sequence.SpaceRev };
+            return Task.FromResult<SpaceWriteSequence?>(sequence);
+        }
     }
 
     /// <inheritdoc/>
-    public Task UnregisterNotifyAsync(SpaceUri space, string service, CancellationToken cancellationToken = default)
+    public Task ClearSpaceAsync(SpaceUri space, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
-        ArgumentException.ThrowIfNullOrWhiteSpace(service);
 
         if (_spaces.TryGetValue(space.Value, out var state))
-            state.Subscribers.TryRemove(service, out _);
+        {
+            lock (state.Sequence)
+            {
+                state.Writers.Clear();
+                state.RepoRevs.Clear();
+            }
+
+            state.Registrations.Clear();
+        }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public Task<IReadOnlyList<SpaceNotifySubscriber>> ListSubscribersAsync(
+    public Task PutRegistrationAsync(
+        SpaceUri space, SpaceNotifyEndpoint endpoint, DateTimeOffset expiresAt, string? credentialId = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(endpoint);
+
+        _spaces.GetOrAdd(space.Value, _ => new SpaceState()).Registrations[endpoint] = new SpaceNotifyRegistration(endpoint, expiresAt, CredentialId: credentialId);
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task MarkExpiryNotifiedAsync(
+        SpaceUri space, SpaceNotifyRegistration registration, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(registration);
+
+        if (_spaces.TryGetValue(space.Value, out var state))
+            state.Registrations.TryUpdate(registration.Endpoint, registration with { ExpiryNotified = true }, registration);
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task RemoveRegistrationAsync(
+        SpaceUri space, SpaceNotifyEndpoint endpoint, DateTimeOffset? expiresAt = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(endpoint);
+
+        if (_spaces.TryGetValue(space.Value, out var state) &&
+            state.Registrations.TryGetValue(endpoint, out var registration) &&
+            (expiresAt is null || registration.ExpiresAt == expiresAt))
+            state.Registrations.TryRemove(new(endpoint, registration));
+
+        return Task.CompletedTask;
+    }
+
+    /// <inheritdoc/>
+    public Task<IReadOnlyList<SpaceNotifyRegistration>> ListRegistrationsAsync(
         SpaceUri space, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
 
-        if (!_spaces.TryGetValue(space.Value, out var state))
-            return Task.FromResult<IReadOnlyList<SpaceNotifySubscriber>>([]);
-
-        var now = DateTimeOffset.UtcNow;
-        var live = state.Subscribers
-            .Where(entry => entry.Value > now)
-            .Select(entry => new SpaceNotifySubscriber(entry.Key, entry.Value))
-            .ToList();
-
-        return Task.FromResult<IReadOnlyList<SpaceNotifySubscriber>>(live);
+        return Task.FromResult<IReadOnlyList<SpaceNotifyRegistration>>(
+            _spaces.TryGetValue(space.Value, out var state) ? [.. state.Registrations.Values] : []);
     }
 
     private sealed class SpaceState
     {
         public bool Deleted { get; set; }
-        public object Sequence { get; } = new();
-        public Tid? LastSpaceRev { get; set; }
-        public ConcurrentDictionary<Did, WriterState> Writers { get; } = new();
-        public ConcurrentDictionary<string, DateTimeOffset> Subscribers { get; } = new(StringComparer.Ordinal);
-    }
+        public Lock Sequence { get; } = new();
+        public Tid? LastSpaceRev { get; private set; }
 
-    private sealed record WriterState(Tid RepoRev, byte[] Hash, Tid SpaceRev);
+        // The latest update to each repo, and the revision each last reached, which a removal leaves in place.
+        // Both are only touched under Sequence.
+        public Dictionary<Did, SpaceWriterUpdate> Writers { get; } = [];
+        public Dictionary<Did, Tid> RepoRevs { get; } = [];
+        public ConcurrentDictionary<SpaceNotifyEndpoint, SpaceNotifyRegistration> Registrations { get; } = new();
+
+        // Assigns the next space revision. Call under Sequence.
+        public SpaceWriteSequence Advance()
+        {
+            var sequence = new SpaceWriteSequence(SpacePaging.NextSpaceRev(LastSpaceRev), LastSpaceRev);
+            LastSpaceRev = sequence.SpaceRev;
+            return sequence;
+        }
+    }
 }
 
-/// <summary>An in-process <see cref="ISimpleSpaceStore"/>.</summary>
+/// <summary>An in-process <see cref="ISpaceManagementStore"/>.</summary>
 /// <remarks>
 /// Intended for tests, samples, and single-instance development. Unlike the writer set, a member
-/// list cannot be rebuilt from anything on the network — it is never published — so a real
+/// list cannot be rebuilt from anything on the network, so a real
 /// authority must persist it
-/// (<c>EfCoreSimpleSpaceStore&lt;TContext&gt;</c>, in the <c>ATProtoNet.Server.EntityFrameworkCore</c> package).
+/// (<c>EfCoreSpaceManagementStore&lt;TContext&gt;</c>, in the <c>ATProtoNet.Server.EntityFrameworkCore</c> package).
 /// </remarks>
-public sealed class InMemorySimpleSpaceStore : ISimpleSpaceStore
+public sealed class InMemorySpaceManagementStore : ISpaceManagementStore
 {
-    private readonly ConcurrentDictionary<string, Entry> _spaces = new(StringComparer.Ordinal);
+    private readonly Lock _lock = new();
+    private readonly Dictionary<SpaceUri, Entry> _spaces = [];
 
     /// <inheritdoc/>
-    public Task<SimpleSpaceRecord?> GetSpaceAsync(SpaceUri space, CancellationToken cancellationToken = default)
+    public Task<SpaceConfiguration?> GetSpaceAsync(SpaceUri space, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
 
-        return Task.FromResult(_spaces.TryGetValue(space.Value, out var entry) ? entry.Record : null);
+        lock (_lock)
+            return Task.FromResult(_spaces.GetValueOrDefault(space)?.Configuration);
     }
 
     /// <inheritdoc/>
-    public Task<bool> CreateSpaceAsync(SimpleSpaceRecord space, CancellationToken cancellationToken = default)
+    public Task<bool> CreateSpaceAsync(SpaceUri space, SpacePolicy policy, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(policy);
 
-        return Task.FromResult(_spaces.TryAdd(space.Uri.Value, new Entry { Record = space }));
+        lock (_lock)
+        {
+            if (_spaces.GetValueOrDefault(space) is { Configuration.Deleted: false })
+                return Task.FromResult(false);
+
+            _spaces[space] = new Entry(new SpaceConfiguration(space, policy));
+            return Task.FromResult(true);
+        }
     }
 
     /// <inheritdoc/>
-    public Task UpdateSpaceAsync(SimpleSpaceRecord space, CancellationToken cancellationToken = default)
+    public Task UpdateSpaceAsync(SpaceUri space, SpacePolicy policy, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(policy);
 
-        if (_spaces.TryGetValue(space.Uri.Value, out var entry))
-            entry.Record = space;
+        lock (_lock)
+        {
+            if (Live(space) is { } entry)
+            {
+                if (entry.Configuration.Policy.GetType() != policy.GetType())
+                    entry.Members.Clear();
+                entry.Configuration = entry.Configuration with { Policy = policy };
+            }
+        }
 
         return Task.CompletedTask;
     }
@@ -199,79 +280,76 @@ public sealed class InMemorySimpleSpaceStore : ISimpleSpaceStore
     /// <inheritdoc/>
     public Task DeleteSpaceAsync(SpaceUri space, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(space);
-
-        // Flagged rather than removed: a deleted space keeps answering SpaceDeleted, which is how
-        // a syncer that missed the notification learns to drop its copy.
-        if (_spaces.TryGetValue(space.Value, out var entry))
-            entry.Record = entry.Record with { Deleted = true };
-
-        return Task.CompletedTask;
-    }
-
-    /// <inheritdoc/>
-    public Task PutMemberAsync(
-        SpaceUri space, Did did, bool read, bool write, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(space);
-        ArgumentNullException.ThrowIfNull(did);
-
-        if (_spaces.TryGetValue(space.Value, out var entry))
-            entry.Members[did] = new MemberAccess(read, write);
+        lock (_lock)
+        {
+            if (Live(space) is { } entry)
+            {
+                entry.Members.Clear();
+                entry.Configuration = entry.Configuration with { Deleted = true };
+            }
+        }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public Task RemoveMemberAsync(SpaceUri space, Did did, CancellationToken cancellationToken = default)
+    public Task PutMembersAsync(
+        SpaceUri space, IReadOnlyCollection<SpaceMember> members, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(space);
-        ArgumentNullException.ThrowIfNull(did);
+        ArgumentNullException.ThrowIfNull(members);
 
-        if (_spaces.TryGetValue(space.Value, out var entry))
-            entry.Members.TryRemove(did, out _);
+        lock (_lock)
+        {
+            if (Live(space) is { } entry)
+                foreach (var member in members)
+                    entry.Members[member.Did] = member;
+        }
 
         return Task.CompletedTask;
     }
 
     /// <inheritdoc/>
-    public Task<SimpleSpaceMember?> GetMemberAsync(
-        SpaceUri space, Did did, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<Did>> RemoveMembersAsync(
+        SpaceUri space, IReadOnlyCollection<Did> dids, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(space);
-        ArgumentNullException.ThrowIfNull(did);
+        ArgumentNullException.ThrowIfNull(dids);
 
-        return Task.FromResult(
-            _spaces.TryGetValue(space.Value, out var entry) && entry.Members.TryGetValue(did, out var access)
-                ? ToMember(did, access)
-                : null);
+        lock (_lock)
+            return Task.FromResult<IReadOnlyList<Did>>(Live(space) is { } entry ? [.. dids.Where(did => entry.Members.Remove(did))] : []);
     }
 
     /// <inheritdoc/>
-    public Task<ListSimpleSpaceMembersResponse> ListMembersAsync(
+    public Task<SpaceMember?> GetMemberAsync(SpaceUri space, Did did, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(did);
+
+        lock (_lock)
+            return Task.FromResult(Live(space)?.Members.GetValueOrDefault(did));
+    }
+
+    /// <inheritdoc/>
+    public Task<ListSpaceMembersResponse> ListMembersAsync(
         SpaceUri space, int limit, string? cursor, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(space);
+        List<SpaceMember> rows;
+        lock (_lock)
+            rows = SpacePaging.After(Live(space)?.Members.Values ?? Enumerable.Empty<SpaceMember>(), member => member.Did.Value, cursor, limit);
 
-        if (!_spaces.TryGetValue(space.Value, out var entry))
-            return Task.FromResult(new ListSimpleSpaceMembersResponse { Members = [] });
-
-        var rows = SpacePaging.After(entry.Members, member => member.Key.Value, cursor, limit);
-        var (members, next) = SpacePaging.Page(
-            rows, limit, member => ToMember(member.Key, member.Value), member => member.Did.Value);
-
-        return Task.FromResult(new ListSimpleSpaceMembersResponse { Members = members, Cursor = next });
+        var (members, next) = SpacePaging.Page(rows, limit, member => member, member => member.Did.Value);
+        return Task.FromResult(new ListSpaceMembersResponse { Members = members, Cursor = next });
     }
 
-    private static SimpleSpaceMember ToMember(Did did, MemberAccess access) =>
-        new() { Did = did, Read = access.Read, Write = access.Write };
-
-    private sealed record MemberAccess(bool Read, bool Write);
-
-    private sealed class Entry
+    // The entry of a space that exists and is not deleted. Call under the lock.
+    private Entry? Live(SpaceUri space)
     {
-        public required SimpleSpaceRecord Record { get; set; }
+        ArgumentNullException.ThrowIfNull(space);
+        return _spaces.GetValueOrDefault(space) is { Configuration.Deleted: false } entry ? entry : null;
+    }
 
-        public ConcurrentDictionary<Did, MemberAccess> Members { get; } = new();
+    private sealed class Entry(SpaceConfiguration configuration)
+    {
+        public SpaceConfiguration Configuration { get; set; } = configuration;
+
+        public Dictionary<Did, SpaceMember> Members { get; } = [];
     }
 }

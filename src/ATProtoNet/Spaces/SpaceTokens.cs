@@ -22,7 +22,7 @@ public enum SpaceTokenType
     /// </remarks>
     Delegation,
 
-    /// <summary>Issued by a space authority in exchange for a delegation token. Multi-use, ten minutes by default, with no audience — it is presented to every repo host in the space — and bound to the holder's key through its <c>cnf.kid</c> claim.</summary>
+    /// <summary>Issued by a space authority, in exchange for whatever proof the space requires. Multi-use, ten minutes by default, with no audience — it is presented to every repo host in the space — and bound to the holder's key through its <c>cnf.kid</c> claim.</summary>
     Credential,
 
     /// <summary>Signed by an application's own client authentication key, proving the application's identity to a space authority. Required only when a space gates on app identity.</summary>
@@ -172,10 +172,10 @@ public static class SpaceTokens
     /// <see cref="MaxCredentialLifetime"/>.
     /// </param>
     /// <param name="keyId">
-    /// The <c>kid</c>. Defaults to <c>#atproto</c>; a space authority publishing a dedicated
-    /// <c>#atproto_space</c> key names it here.
+    /// The <c>kid</c> of a client attestation: the signing key's id in the client's JWKS. The other
+    /// token types always name <c>#atproto</c>.
     /// </param>
-    /// <exception cref="ArgumentException">Thrown when a claim required by the token type is missing.</exception>
+    /// <exception cref="ArgumentException">Thrown when a claim required by the token type is missing, or one it does not have is given.</exception>
     public static string Create(
         SpaceTokenType type,
         string issuer,
@@ -193,6 +193,8 @@ public static class SpaceTokens
         var requiresAudience = type is SpaceTokenType.Delegation or SpaceTokenType.ClientAttestation;
         if (requiresAudience && string.IsNullOrEmpty(audience))
             throw new ArgumentException($"A {type} token requires an audience.", nameof(audience));
+        if (type == SpaceTokenType.Credential && audience is not null)
+            throw new ArgumentException("A space credential has no audience: it is presented to many hosts.", nameof(audience));
 
         if (type == SpaceTokenType.Credential && !Did.TryParse(confirmationKeyId, out _))
         {
@@ -219,7 +221,7 @@ public static class SpaceTokens
         }
 
         // A client attestation's key comes from the client's own JWKS, so it has no default kid.
-        var kid = keyId ?? (type == SpaceTokenType.ClientAttestation ? null : "#atproto");
+        var kid = type == SpaceTokenType.ClientAttestation ? keyId : DidDocument.SigningKeyId;
         var header = Jwt.EncodeHeader(TypeHeader(type), signingKey.Curve, kid);
 
         var payload = new ArrayBufferWriter<byte>(512);

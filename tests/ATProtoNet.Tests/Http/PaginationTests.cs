@@ -117,7 +117,7 @@ public class PaginationTests : IDisposable
     public static TheoryData<string, string, string, Func<AtProtoClient, HttpClient, IAsyncEnumerable<object>>> Enumerators()
     {
         var alice = Did.Parse(DidText);
-        var space = SpaceUri.Parse($"at://{DidText}/space/com.atmoboards.forum/default");
+        var space = SpaceUri.Parse($"at:space/{DidText}/com.atmoboards.forum/default");
         var feed = $$"""{"feed":[{"post":{{PostViewJson}}}]}""";
 
         return new()
@@ -153,16 +153,16 @@ public class PaginationTests : IDisposable
                 $"repo={DidText}&collection=com.example.note&limit=2", (c, _) => c.Repo.EnumerateRecordsAsync(alice, Nsid.Parse("com.example.note"), pageSize: 2)
             },
             {
-                "com.atproto.space.listRepos", $$"""{"repos":[{"did":"{{DidText}}","repoRev":"3l6oveex3ii2l","hash":{"$bytes":"AQID"},"spaceRev":"3l6oveex3ii2m"}]}""",
-                $"space={space}&limit=2", (c, _) => c.Space.EnumerateReposAsync(space, pageSize: 2)
+                "com.atproto.space.listWriters", $$"""{"repos":[{"$type":"com.atproto.space.defs#repoWrite","repo":"{{DidText}}","repoRev":"3l6oveex3ii2l","data":{"$bytes":"AQID"},"spaceRev":"3l6oveex3ii2m"}]}""",
+                $"space={space}&limit=2", (c, _) => c.Space.EnumerateWritersAsync(space, pageSize: 2)
             },
             {
                 "com.atproto.space.listRecords", $$"""{"records":[{"collection":"com.example.n","rkey":"a","cid":"{{PostCid}}"}]}""",
                 $"space={space}&repo={DidText}&limit=2", (c, _) => c.Space.EnumerateRecordsAsync(space, alice, pageSize: 2)
             },
             {
-                "com.atproto.simplespace.listMembers", $$"""{"members":[{"did":"{{DidText}}","read":true,"write":true}]}""",
-                $"space={space}&limit=2", (c, _) => c.SimpleSpace.EnumerateMembersAsync(space, pageSize: 2)
+                "com.atproto.memberspace.listMembers", $$"""{"members":[{"did":"{{DidText}}","read":true,"write":true}]}""",
+                $"space={space}&limit=2", (c, _) => c.Memberspace.EnumerateMembersAsync(space, pageSize: 2)
             },
             {
                 "chat.bsky.convo.getMessages", """

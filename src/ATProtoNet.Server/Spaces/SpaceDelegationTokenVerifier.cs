@@ -18,17 +18,17 @@ namespace ATProtoNet.Server.Spaces;
 /// </remarks>
 public sealed record VerifiedDelegationToken(SpaceUri Space, Did UserDid);
 
-/// <summary>Verifies the delegation tokens presented to a space authority at credential-mint time.</summary>
+/// <summary>Verifies the delegation tokens presented to a space authority in a request for a credential.</summary>
 /// <remarks>
 /// <para>The audience check is the one that carries the weight. A delegation token's <c>aud</c>
-/// must equal <c>{authority}#atproto_space_host</c> for the authority named in its <em>own</em>
+/// must equal <c>{authority}#atproto_pds</c> for the authority named in its <em>own</em>
 /// <c>sub</c> — derived from the token, never taken from the request. That is what confines a
 /// token to the authority it was minted for: an authority that received one for space A cannot
 /// turn around and present it to the authority of space B, because the audience it carries names
 /// A.</para>
 /// <para>Verification is otherwise the usual JWT shape — parse, check expiry, verify against the
-/// issuer's <c>#atproto</c> key from its DID document, which is the only <c>kid</c> proposal 0016
-/// allows a delegation token — plus single use. A delegation token lives 60 seconds and is spent
+/// issuer's <c>#atproto</c> key from its DID document, which is the only <c>kid</c> a
+/// delegation token may carry — plus single use. A delegation token lives 60 seconds and is spent
 /// once; the replay store is what enforces the second half.</para>
 /// </remarks>
 public sealed class SpaceDelegationTokenVerifier
@@ -63,7 +63,7 @@ public sealed class SpaceDelegationTokenVerifier
     }
 
     /// <summary>Verifies a delegation token.</summary>
-    /// <param name="jwt">The token, as presented in the <c>Authorization: Bearer</c> header.</param>
+    /// <param name="jwt">The token, from the <c>delegationToken</c> request field.</param>
     /// <param name="expectedSpace">
     /// The space the request names, which the token's <c>sub</c> must match. Pass
     /// <see langword="null"/> to take the space from the token instead.
@@ -103,12 +103,9 @@ public sealed class SpaceDelegationTokenVerifier
         if (!Did.TryParse(parsed.Issuer, out var userDid))
             throw Invalid($"A delegation token's issuer must be a DID; got '{parsed.Issuer}'.");
 
-        var keyId = SpaceDidResolution.RequireKeyId(
-            parsed.KeyId, SpaceDidResolution.DelegationKeyIds, SpaceErrors.InvalidDelegationToken);
-
         var (verified, _, _) = await _resolver.VerifyTokenAsync(
+            parsed,
             userDid,
-            keyId,
             SpaceErrors.InvalidDelegationToken,
             issuerKey => SpaceTokens.Verify(parsed, issuerKey, expectedAudience, space, _timeProvider.GetUtcNow()),
             cancellationToken).ConfigureAwait(false);

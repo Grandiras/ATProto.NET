@@ -81,24 +81,15 @@ public sealed class StubDidResolver : IDidResolver
     public StubDidResolver Rotate(Did did, string signingKey) =>
         Rotate(did.Value, DidDocs.Parse(did.Value, pds: _pds.GetValueOrDefault(did.Value), signingKey: signingKey));
 
-    /// <summary>Publishes an ordinary account: one <c>#atproto</c> Multikey and a PDS endpoint.</summary>
-    public StubDidResolver PublishAccount(string did, AtProtoKey key, string? pds = null) =>
-        Publish(did, AccountDocument(did, key, pds));
+    /// <summary>Publishes an ordinary account: an <c>#atproto</c> Multikey, optionally an <c>#atproto_kem</c> one, and a PDS endpoint.</summary>
+    public StubDidResolver PublishAccount(string did, AtProtoKey key, string? pds = null, AtProtoKey? kemKey = null) =>
+        Publish(did, AccountDocument(did, key, pds, kemKey));
 
-    /// <summary>An ordinary account's document: one <c>#atproto</c> Multikey and a PDS endpoint.</summary>
-    public static DidDocument AccountDocument(string did, AtProtoKey key, string? pds = null) => new()
+    /// <summary>The document <see cref="PublishAccount"/> publishes.</summary>
+    public static DidDocument AccountDocument(string did, AtProtoKey key, string? pds = null, AtProtoKey? kemKey = null) => new()
     {
         Id = Did.Parse(did),
-        VerificationMethod =
-        [
-            new VerificationMethod
-            {
-                Id = $"{did}#atproto",
-                Type = "Multikey",
-                Controller = did,
-                PublicKeyMultibase = key.ToMultikey(),
-            },
-        ],
+        VerificationMethod = kemKey is null ? [Method(did, "#atproto", key)] : [Method(did, "#atproto", key), Method(did, "#atproto_kem", kemKey)],
         Service = pds is null
             ? []
             :
@@ -111,6 +102,9 @@ public sealed class StubDidResolver : IDidResolver
                 },
             ],
     };
+
+    private static VerificationMethod Method(string did, string fragment, AtProtoKey key) =>
+        new() { Id = did + fragment, Type = "Multikey", Controller = did, PublicKeyMultibase = key.ToMultikey() };
 
     /// <summary>
     /// Publishes an account whose key sits under a legacy <c>Ecdsa...VerificationKey2019</c>

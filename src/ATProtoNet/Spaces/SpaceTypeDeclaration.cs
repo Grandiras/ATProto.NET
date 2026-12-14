@@ -11,7 +11,7 @@ namespace ATProtoNet.Spaces;
 /// a collection NSID does in public AT Protocol. Because the type names a concrete modality,
 /// every space is some specific kind of space rather than a generic container.</para>
 /// <para>It is also the OAuth consent boundary. A <c>space:</c> scope grants access <em>by
-/// type</em>, and the consent screen shows this declaration's <see cref="Name"/> in place of the
+/// type</em>, and the consent screen shows this declaration's <see cref="Title"/> in place of the
 /// raw NSID — "access to your AtmoBoards forums" rather than
 /// "access to com.atmoboards.forum".</para>
 /// <para>The declaration is the <c>main</c> definition of a Lexicon document, with
@@ -26,7 +26,7 @@ namespace ATProtoNet.Spaces;
 ///     "main": {
 ///       "type": "space",
 ///       "key": "any",
-///       "name": "AtmoBoards Forum",
+///       "title": "AtmoBoards Forum",
 ///       "collections": ["com.atmoboards.thread", "com.atmoboards.reply"]
 ///     }
 ///   }
@@ -48,14 +48,15 @@ public sealed class SpaceTypeDeclaration
     [JsonPropertyName("key")]
     public required string Key { get; init; }
 
-    /// <summary>The human-readable name shown to users on OAuth consent screens. The space proposal sets no length limit.</summary>
-    [JsonPropertyName("name")]
-    public required string Name { get; init; }
-
-    /// <summary>Localized <see cref="Name"/> values, keyed by language code.</summary>
-    [JsonPropertyName("name:lang")]
+    /// <summary>The short human-readable name shown to users on OAuth consent screens, at most 64 characters. A consent screen falls back to the NSID when it is absent.</summary>
+    [JsonPropertyName("title")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    public Dictionary<string, string>? LocalizedNames { get; init; }
+    public string? Title { get; init; }
+
+    /// <summary>Localized <see cref="Title"/> values, keyed by language code.</summary>
+    [JsonPropertyName("title:lang")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string>? LocalizedTitles { get; init; }
 
     /// <summary>The collections clients should expect in a space of this type.</summary>
     /// <remarks>
@@ -67,14 +68,14 @@ public sealed class SpaceTypeDeclaration
     [JsonPropertyName("collections")]
     public required IReadOnlyList<Nsid> Collections { get; init; }
 
-    /// <summary>Returns the localized name for a language, falling back to <see cref="Name"/>.</summary>
+    /// <summary>Returns the localized title for a language, falling back to <see cref="Title"/>.</summary>
     /// <param name="language">The language code to look for.</param>
-    public string GetName(string? language) =>
+    public string? GetTitle(string? language) =>
         language is not null &&
-        LocalizedNames is not null &&
-        LocalizedNames.TryGetValue(language, out var localized)
+        LocalizedTitles is not null &&
+        LocalizedTitles.TryGetValue(language, out var localized)
             ? localized
-            : Name;
+            : Title;
 
     /// <summary>Extracts the space type declaration from a Lexicon document's <c>main</c> definition.</summary>
     /// <param name="lexicon">The parsed Lexicon document.</param>

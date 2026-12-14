@@ -12,7 +12,7 @@ namespace ATProtoNet.Server.Spaces;
 /// <summary>A client attestation that verified.</summary>
 /// <param name="ClientId">
 /// The application's OAuth client ID — its <c>iss</c>, and the value an
-/// <c>AllowListAppAccess</c> policy is evaluated against.
+/// <c>AllowedApps</c> list is evaluated against.
 /// </param>
 public sealed record VerifiedClientAttestation(string ClientId);
 

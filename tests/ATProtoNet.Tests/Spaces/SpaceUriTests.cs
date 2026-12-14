@@ -7,7 +7,7 @@ public class SpaceUriTests
 {
     private const string Authority = "did:plc:ewvi7nxzyoun6zhxrhs64oiz";
     private const string Author = "did:plc:z72i7hdynmk6r22z27h6tvur";
-    private const string SpaceRef = $"at://{Authority}/space/com.atmoboards.forum/default";
+    private const string SpaceRef = $"at:space/{Authority}/com.atmoboards.forum/default";
     private const string RecordRef = $"{SpaceRef}/{Author}/com.atmoboards.thread/3l6oveex3ii2l";
 
     [Fact]
@@ -70,13 +70,13 @@ public class SpaceUriTests
     [Theory]
     // The authority and the author are DIDs, never handles: a space's identity and its
     // membership are keyed on DIDs.
-    [InlineData("at://alice.example.com/space/com.atmoboards.forum/default")]
+    [InlineData("at:space/alice.example.com/com.atmoboards.forum/default")]
     // A space type is an NSID.
-    [InlineData($"at://{Authority}/space/forum/default")]
+    [InlineData($"at:space/{Authority}/forum/default")]
     // The marker is literal.
     [InlineData($"at://{Authority}/spaces/com.atmoboards.forum/default")]
     // Too few segments.
-    [InlineData($"at://{Authority}/space/com.atmoboards.forum")]
+    [InlineData($"at:space/{Authority}/com.atmoboards.forum")]
     // No scheme.
     [InlineData($"{Authority}/space/com.atmoboards.forum/default")]
     // A public AT-URI is not a space URI.
@@ -104,7 +104,7 @@ public class SpaceUriTests
     [Theory]
     [InlineData(SpaceRef, true)]
     [InlineData(RecordRef, true)]
-    [InlineData($"at://{Authority}/space", true)]
+    [InlineData($"at://{Authority}/space", false)]
     [InlineData($"at://{Authority}/app.bsky.feed.post/3l6oveex3ii2l", false)]
     [InlineData($"at://{Authority}", false)]
     [InlineData("https://example.com/space/a/b", false)]
@@ -119,13 +119,13 @@ public class SpaceUriTests
     [Fact]
     public void TryParse_RejectsAHandleAuthority()
     {
-        Assert.False(SpaceUri.TryParse("at://alice.example.com/space/com.atmoboards.forum/default", out _));
+        Assert.False(SpaceUri.TryParse("at:space/alice.example.com/com.atmoboards.forum/default", out _));
     }
 
     [Fact]
     public void TryParse_RejectsASpaceKeyOverTheLengthLimit()
     {
-        Assert.False(SpaceUri.TryParse($"at://{Authority}/space/com.atmoboards.forum/{new string('a', 513)}", out _));
+        Assert.False(SpaceUri.TryParse($"at:space/{Authority}/com.atmoboards.forum/{new string('a', 513)}", out _));
     }
 
     [Fact]
@@ -138,9 +138,9 @@ public class SpaceUriTests
     }
 
     [Fact]
-    public void HostAudience_NamesTheAuthoritysSpaceHostServiceEntry()
+    public void HostAudience_NamesTheAuthoritysPds()
     {
-        Assert.Equal($"{Authority}#atproto_space_host", SpaceUri.Parse(SpaceRef).HostAudience);
+        Assert.Equal($"{Authority}#atproto_pds", SpaceUri.Parse(SpaceRef).HostAudience);
     }
 
     [Fact]

@@ -134,60 +134,30 @@ ATProtoNet.Server.Services.AtProtoClientFactory.AtProtoClientFactory(ATProtoNet.
 ATProtoNet.Server.Services.AtProtoClientFactory.CreateClientForUserAsync(System.Security.Claims.ClaimsPrincipal! user, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.AtProtoClient?>!
 ATProtoNet.Server.Services.IAtProtoClientFactory
 ATProtoNet.Server.Services.IAtProtoClientFactory.CreateClientForUserAsync(System.Security.Claims.ClaimsPrincipal! user, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.AtProtoClient?>!
+ATProtoNet.Server.Spaces.BaselineSpaceAccessPolicy
+ATProtoNet.Server.Spaces.BaselineSpaceAccessPolicy.BaselineSpaceAccessPolicy(ATProtoNet.Server.Spaces.ISpaceManagementStore! store, ATProtoNet.Server.Spaces.ISpaceManagingAppClient! managingApp) -> void
+ATProtoNet.Server.Spaces.BaselineSpaceAccessPolicy.EvaluateAsync(ATProtoNet.Server.Spaces.SpaceAccessRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessDecision!>!
 ATProtoNet.Server.Spaces.ClaimsSpaceCallerResolver
 ATProtoNet.Server.Spaces.ClaimsSpaceCallerResolver.ClaimsSpaceCallerResolver() -> void
 ATProtoNet.Server.Spaces.ClaimsSpaceCallerResolver.GetCallerDid(Microsoft.AspNetCore.Http.HttpContext! context) -> ATProtoNet.Identity.Did?
 ATProtoNet.Server.Spaces.HttpSpaceClientMetadataResolver
 ATProtoNet.Server.Spaces.HttpSpaceClientMetadataResolver.HttpSpaceClientMetadataResolver(System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.SpaceServerOptions? options = null) -> void
 ATProtoNet.Server.Spaces.HttpSpaceClientMetadataResolver.ResolveKeysAsync(string! clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Auth.OAuth.JsonWebKey!>!>!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.CreateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember?>!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SimpleSpaceRecord?>!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.InMemorySimpleSpaceStore() -> void
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse!>!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.PutMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, bool read, bool write, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.RemoveMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySimpleSpaceStore.UpdateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.DeclareSpace(ATProtoNet.Spaces.SpaceUri! space) -> void
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.InMemorySpaceAuthorityStore() -> void
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.ListReposAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!>!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.ListSubscribersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifySubscriber!>!>!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.MarkDeleted(ATProtoNet.Spaces.SpaceUri! space) -> void
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.RegisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.UnregisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.Count.get -> int
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.InMemorySpaceCredentialRevocationStore() -> void
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.InMemorySpaceCredentialRevocationStore(System.TimeProvider! timeProvider) -> void
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.IsRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, string! credentialId, System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
-ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.RevokeAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.DateTimeOffset retainUntil, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.ISimpleSpaceManagingAppClient
-ATProtoNet.Server.Spaces.ISimpleSpaceManagingAppClient.CheckUserAccessAsync(string! managingApp, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! userDid, ATProtoNet.Server.Spaces.SpaceAccessKind access, string? clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.CreateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember?>!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SimpleSpaceRecord?>!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse!>!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.PutMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, bool read, bool write, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.RemoveMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.ISimpleSpaceStore.UpdateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.Spaces.ISpaceAccessPolicy
 ATProtoNet.Server.Spaces.ISpaceAccessPolicy.EvaluateAsync(ATProtoNet.Server.Spaces.SpaceAccessRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessDecision!>!
 ATProtoNet.Server.Spaces.ISpaceAccountSigner
 ATProtoNet.Server.Spaces.ISpaceAccountSigner.GetSignerAsync(ATProtoNet.Identity.Did! account, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<ATProtoNet.Auth.ServiceAuthGenerator?>
 ATProtoNet.Server.Spaces.ISpaceAuthorityStore
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.ClearSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.GetSpaceRevAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Identity.Tid?>!
 ATProtoNet.Server.Spaces.ISpaceAuthorityStore.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
-ATProtoNet.Server.Spaces.ISpaceAuthorityStore.ListReposAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!>!
-ATProtoNet.Server.Spaces.ISpaceAuthorityStore.ListSubscribersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifySubscriber!>!>!
-ATProtoNet.Server.Spaces.ISpaceAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
-ATProtoNet.Server.Spaces.ISpaceAuthorityStore.RegisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.ISpaceAuthorityStore.UnregisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.ListRegistrationsAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifyRegistration!>!>!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.ListWritersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!>!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.MarkExpiryNotifiedAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Server.Spaces.SpaceNotifyRegistration! registration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.PutRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset expiresAt, string? credentialId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.RemoveRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset? expiresAt = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceAuthorityStore.RemoveWriterAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
 ATProtoNet.Server.Spaces.ISpaceCallerResolver
 ATProtoNet.Server.Spaces.ISpaceCallerResolver.GetCallerDid(Microsoft.AspNetCore.Http.HttpContext! context) -> ATProtoNet.Identity.Did?
 ATProtoNet.Server.Spaces.ISpaceClientMetadataResolver
@@ -195,46 +165,60 @@ ATProtoNet.Server.Spaces.ISpaceClientMetadataResolver.ResolveKeysAsync(string! c
 ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore
 ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore.IsRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, string! credentialId, System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore.RevokeAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.DateTimeOffset retainUntil, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceManagementStore
+ATProtoNet.Server.Spaces.ISpaceManagementStore.CreateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember?>!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceConfiguration?>!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse!>!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.PutMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>! members, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.RemoveMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Identity.Did!>! dids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Did!>!>!
+ATProtoNet.Server.Spaces.ISpaceManagementStore.UpdateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.ISpaceManagingAppClient
+ATProtoNet.Server.Spaces.ISpaceManagingAppClient.CheckAccessAsync(string! managingApp, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did? account, string? clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse!>!
+ATProtoNet.Server.Spaces.ISpaceNotificationHandler
+ATProtoNet.Server.Spaces.ISpaceNotificationHandler.GetTokenAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask<string?>
+ATProtoNet.Server.Spaces.ISpaceNotificationHandler.HandleAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate! update, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.Spaces.ISpaceRepoHost
 ATProtoNet.Server.Spaces.ISpaceRepoHost.GetBlobAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Cid! cid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceBlobContent?>!
-ATProtoNet.Server.Spaces.ISpaceRepoHost.GetLatestCommitAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SignedSpaceCommit?>!
+ATProtoNet.Server.Spaces.ISpaceRepoHost.GetKemKeyAsync(ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<ATProtoNet.Crypto.AtProtoKey?>
+ATProtoNet.Server.Spaces.ISpaceRepoHost.GetLatestCommitAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SpaceCommit?>!
 ATProtoNet.Server.Spaces.ISpaceRepoHost.GetRecordAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse?>!
-ATProtoNet.Server.Spaces.ISpaceRepoHost.GetRepoAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, bool excludeValues, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream?>!
+ATProtoNet.Server.Spaces.ISpaceRepoHost.GetRepoAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceRepoContent?>!
 ATProtoNet.Server.Spaces.ISpaceRepoHost.HostsAccountAsync(ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.ISpaceRepoHost.ListBlobsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid? since, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse!>!
-ATProtoNet.Server.Spaces.ISpaceRepoHost.ListRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Nsid? collection, bool reverse, bool excludeValues, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse!>!
+ATProtoNet.Server.Spaces.ISpaceRepoHost.ListBlobsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse!>!
+ATProtoNet.Server.Spaces.ISpaceRepoHost.ListRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Nsid? collection, bool excludeValues, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse!>!
 ATProtoNet.Server.Spaces.ISpaceRepoHost.ListRepoOpsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid? since, bool excludeValues, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse?>!
-ATProtoNet.Server.Spaces.SimpleSpaceAccessPolicy
-ATProtoNet.Server.Spaces.SimpleSpaceAccessPolicy.EvaluateAsync(ATProtoNet.Server.Spaces.SpaceAccessRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessDecision!>!
-ATProtoNet.Server.Spaces.SimpleSpaceAccessPolicy.SimpleSpaceAccessPolicy(ATProtoNet.Server.Spaces.ISimpleSpaceStore! store, ATProtoNet.Server.Spaces.ISimpleSpaceManagingAppClient! managingApp, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SimpleSpaceAccessPolicy!>? logger = null) -> void
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.ListReposAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!>!
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.ListSubscribersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifySubscriber!>!>!
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.RegisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.SimpleSpaceAuthorityStore(ATProtoNet.Server.Spaces.ISpaceAuthorityStore! inner, ATProtoNet.Server.Spaces.ISimpleSpaceStore! spaces) -> void
-ATProtoNet.Server.Spaces.SimpleSpaceAuthorityStore.UnregisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.Spaces.SimpleSpaceManagingAppClient
-ATProtoNet.Server.Spaces.SimpleSpaceManagingAppClient.CheckUserAccessAsync(string! managingApp, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! userDid, ATProtoNet.Server.Spaces.SpaceAccessKind access, string? clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.SimpleSpaceManagingAppClient.SimpleSpaceManagingAppClient(ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Auth.ServiceAuthGenerator! serviceAuth, System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.ISpaceAccountSigner? accountSigner = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SimpleSpaceManagingAppClient!>? logger = null) -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.<Clone>$() -> ATProtoNet.Server.Spaces.SimpleSpaceRecord!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.AppAccess.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.AppAccess.init -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Uri, out ATProtoNet.Identity.Did! Owner, out ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy! ReadPolicy, out ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy! WritePolicy, out ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess! AppAccess, out bool Deleted) -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Deleted.get -> bool
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Deleted.init -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Equals(ATProtoNet.Server.Spaces.SimpleSpaceRecord? other) -> bool
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Owner.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Owner.init -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.ReadPolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.ReadPolicy.init -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.SimpleSpaceRecord(ATProtoNet.Spaces.SpaceUri! Uri, ATProtoNet.Identity.Did! Owner, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy! ReadPolicy, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy! WritePolicy, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess! AppAccess, bool Deleted = false) -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Uri.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.Uri.init -> void
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.WritePolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Server.Spaces.SimpleSpaceRecord.WritePolicy.init -> void
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.ClearSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.DeclareSpace(ATProtoNet.Spaces.SpaceUri! space) -> void
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.GetSpaceRevAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Identity.Tid?>!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.InMemorySpaceAuthorityStore() -> void
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.ListRegistrationsAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifyRegistration!>!>!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.ListWritersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!>!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.MarkDeleted(ATProtoNet.Spaces.SpaceUri! space) -> void
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.MarkExpiryNotifiedAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Server.Spaces.SpaceNotifyRegistration! registration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.PutRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset expiresAt, string? credentialId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.RemoveRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset? expiresAt = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceAuthorityStore.RemoveWriterAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.Count.get -> int
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.InMemorySpaceCredentialRevocationStore() -> void
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.InMemorySpaceCredentialRevocationStore(System.TimeProvider! timeProvider) -> void
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.IsRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, string! credentialId, System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
+ATProtoNet.Server.Spaces.InMemorySpaceCredentialRevocationStore.RevokeAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.DateTimeOffset retainUntil, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.CreateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember?>!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceConfiguration?>!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.InMemorySpaceManagementStore() -> void
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse!>!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.PutMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>! members, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.RemoveMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Identity.Did!>! dids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Did!>!>!
+ATProtoNet.Server.Spaces.InMemorySpaceManagementStore.UpdateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.Spaces.SpaceAccessDecision
 ATProtoNet.Server.Spaces.SpaceAccessDecision.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceAccessDecision!
 ATProtoNet.Server.Spaces.SpaceAccessDecision.Deconstruct(out ATProtoNet.Server.Spaces.SpaceAccessOutcome Outcome, out string? Reason) -> void
@@ -250,25 +234,25 @@ ATProtoNet.Server.Spaces.SpaceAccessKind
 ATProtoNet.Server.Spaces.SpaceAccessKind.Read = 0 -> ATProtoNet.Server.Spaces.SpaceAccessKind
 ATProtoNet.Server.Spaces.SpaceAccessKind.Write = 1 -> ATProtoNet.Server.Spaces.SpaceAccessKind
 ATProtoNet.Server.Spaces.SpaceAccessOutcome
+ATProtoNet.Server.Spaces.SpaceAccessOutcome.AccountNotAuthorized = 3 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessOutcome.AppNotAuthorized = 4 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessOutcome.Granted = 0 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessOutcome.NotAuthorized = 5 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessOutcome.SpaceDeleted = 2 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessOutcome.SpaceNotFound = 1 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
-ATProtoNet.Server.Spaces.SpaceAccessOutcome.UserNotAuthorized = 3 -> ATProtoNet.Server.Spaces.SpaceAccessOutcome
 ATProtoNet.Server.Spaces.SpaceAccessRequest
 ATProtoNet.Server.Spaces.SpaceAccessRequest.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceAccessRequest!
 ATProtoNet.Server.Spaces.SpaceAccessRequest.Access.get -> ATProtoNet.Server.Spaces.SpaceAccessKind
 ATProtoNet.Server.Spaces.SpaceAccessRequest.Access.init -> void
+ATProtoNet.Server.Spaces.SpaceAccessRequest.Account.get -> ATProtoNet.Identity.Did?
+ATProtoNet.Server.Spaces.SpaceAccessRequest.Account.init -> void
 ATProtoNet.Server.Spaces.SpaceAccessRequest.AttestedClientId.get -> string?
 ATProtoNet.Server.Spaces.SpaceAccessRequest.AttestedClientId.init -> void
-ATProtoNet.Server.Spaces.SpaceAccessRequest.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Space, out ATProtoNet.Identity.Did! UserDid, out string? AttestedClientId, out ATProtoNet.Server.Spaces.SpaceAccessKind Access) -> void
+ATProtoNet.Server.Spaces.SpaceAccessRequest.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Space, out ATProtoNet.Identity.Did? Account, out string? AttestedClientId, out ATProtoNet.Server.Spaces.SpaceAccessKind Access) -> void
 ATProtoNet.Server.Spaces.SpaceAccessRequest.Equals(ATProtoNet.Server.Spaces.SpaceAccessRequest? other) -> bool
 ATProtoNet.Server.Spaces.SpaceAccessRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
 ATProtoNet.Server.Spaces.SpaceAccessRequest.Space.init -> void
-ATProtoNet.Server.Spaces.SpaceAccessRequest.SpaceAccessRequest(ATProtoNet.Spaces.SpaceUri! Space, ATProtoNet.Identity.Did! UserDid, string? AttestedClientId, ATProtoNet.Server.Spaces.SpaceAccessKind Access = ATProtoNet.Server.Spaces.SpaceAccessKind.Read) -> void
-ATProtoNet.Server.Spaces.SpaceAccessRequest.UserDid.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Server.Spaces.SpaceAccessRequest.UserDid.init -> void
+ATProtoNet.Server.Spaces.SpaceAccessRequest.SpaceAccessRequest(ATProtoNet.Spaces.SpaceUri! Space, ATProtoNet.Identity.Did? Account, string? AttestedClientId, ATProtoNet.Server.Spaces.SpaceAccessKind Access = ATProtoNet.Server.Spaces.SpaceAccessKind.Read) -> void
 ATProtoNet.Server.Spaces.SpaceBlobContent
 ATProtoNet.Server.Spaces.SpaceBlobContent.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceBlobContent!
 ATProtoNet.Server.Spaces.SpaceBlobContent.Content.get -> System.IO.Stream!
@@ -283,77 +267,114 @@ ATProtoNet.Server.Spaces.SpaceBlobContent.SpaceBlobContent(System.IO.Stream! Con
 ATProtoNet.Server.Spaces.SpaceClientAttestationVerifier
 ATProtoNet.Server.Spaces.SpaceClientAttestationVerifier.SpaceClientAttestationVerifier(ATProtoNet.Server.Spaces.ISpaceClientMetadataResolver! metadataResolver, ATProtoNet.Server.Authentication.IJtiReplayStore! replayStore, ATProtoNet.Server.Spaces.SpaceServerOptions? options = null, System.TimeProvider? timeProvider = null) -> void
 ATProtoNet.Server.Spaces.SpaceClientAttestationVerifier.VerifyAsync(string! jwt, string! expectedAudience, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.VerifiedClientAttestation!>!
+ATProtoNet.Server.Spaces.SpaceConfiguration
+ATProtoNet.Server.Spaces.SpaceConfiguration.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceConfiguration!
+ATProtoNet.Server.Spaces.SpaceConfiguration.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Space, out ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! Policy, out bool Deleted) -> void
+ATProtoNet.Server.Spaces.SpaceConfiguration.Deleted.get -> bool
+ATProtoNet.Server.Spaces.SpaceConfiguration.Deleted.init -> void
+ATProtoNet.Server.Spaces.SpaceConfiguration.Equals(ATProtoNet.Server.Spaces.SpaceConfiguration? other) -> bool
+ATProtoNet.Server.Spaces.SpaceConfiguration.Policy.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy!
+ATProtoNet.Server.Spaces.SpaceConfiguration.Policy.init -> void
+ATProtoNet.Server.Spaces.SpaceConfiguration.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Server.Spaces.SpaceConfiguration.Space.init -> void
+ATProtoNet.Server.Spaces.SpaceConfiguration.SpaceConfiguration(ATProtoNet.Spaces.SpaceUri! Space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! Policy, bool Deleted = false) -> void
 ATProtoNet.Server.Spaces.SpaceCredentialIssuer
 ATProtoNet.Server.Spaces.SpaceCredentialIssuer.IssueAsync(ATProtoNet.Spaces.SpaceUri! space, string! keyId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
 ATProtoNet.Server.Spaces.SpaceCredentialIssuer.SpaceCredentialIssuer(ATProtoNet.Crypto.AtProtoKey! signingKey, ATProtoNet.Server.Spaces.SpaceServerOptions! options) -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth!
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Attestation.get -> ATProtoNet.Server.Spaces.VerifiedClientAttestation?
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Attestation.init -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.AttestedClientId.get -> string?
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Deconstruct(out ATProtoNet.Server.Spaces.VerifiedDelegationToken! Delegation, out string! KeyId, out ATProtoNet.Server.Spaces.VerifiedClientAttestation? Attestation) -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Delegation.get -> ATProtoNet.Server.Spaces.VerifiedDelegationToken!
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Delegation.init -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Equals(ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth? other) -> bool
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.KeyId.get -> string!
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.KeyId.init -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.SpaceCredentialRequestAuth(ATProtoNet.Server.Spaces.VerifiedDelegationToken! Delegation, string! KeyId, ATProtoNet.Server.Spaces.VerifiedClientAttestation? Attestation) -> void
-ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.UserDid.get -> ATProtoNet.Identity.Did!
 ATProtoNet.Server.Spaces.SpaceCredentialRevoker
 ATProtoNet.Server.Spaces.SpaceCredentialRevoker.RevokeAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-ATProtoNet.Server.Spaces.SpaceCredentialRevoker.SpaceCredentialRevoker(ATProtoNet.Server.Spaces.SpaceWriteNotifier! notifier, ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore! store, ATProtoNet.Server.Spaces.SpaceServerOptions! options, System.TimeProvider? timeProvider = null) -> void
+ATProtoNet.Server.Spaces.SpaceCredentialRevoker.SpaceCredentialRevoker(ATProtoNet.Server.Spaces.ISpaceAuthorityStore! authorityStore, ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore! revocations, ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Auth.ServiceAuthGenerator! serviceAuth, System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.SpaceServerOptions! options, ATProtoNet.Server.Spaces.ISpaceAccountSigner? accountSigner = null, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SpaceCredentialRevoker!>? logger = null) -> void
 ATProtoNet.Server.Spaces.SpaceCredentialVerifier
 ATProtoNet.Server.Spaces.SpaceCredentialVerifier.SpaceCredentialVerifier(ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Server.Spaces.SpaceServerOptions? options = null, System.TimeProvider? timeProvider = null, ATProtoNet.Server.Spaces.ISpaceCredentialRevocationStore? revocations = null) -> void
 ATProtoNet.Server.Spaces.SpaceCredentialVerifier.VerifyAsync(string! credentialJwt, ATProtoNet.Spaces.SpaceUri? expectedSpace = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.VerifiedSpaceCredential!>!
 ATProtoNet.Server.Spaces.SpaceDelegationTokenVerifier
 ATProtoNet.Server.Spaces.SpaceDelegationTokenVerifier.SpaceDelegationTokenVerifier(ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Server.Authentication.IJtiReplayStore! replayStore, ATProtoNet.Server.Spaces.SpaceServerOptions? options = null, System.TimeProvider? timeProvider = null) -> void
 ATProtoNet.Server.Spaces.SpaceDelegationTokenVerifier.VerifyAsync(string! jwt, ATProtoNet.Spaces.SpaceUri? expectedSpace = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.VerifiedDelegationToken!>!
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceNotifySubscriber!
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.Deconstruct(out string! Service, out System.DateTimeOffset ExpiresAt) -> void
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.Equals(ATProtoNet.Server.Spaces.SpaceNotifySubscriber? other) -> bool
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.ExpiresAt.get -> System.DateTimeOffset
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.ExpiresAt.init -> void
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.Service.get -> string!
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.Service.init -> void
-ATProtoNet.Server.Spaces.SpaceNotifySubscriber.SpaceNotifySubscriber(string! Service, System.DateTimeOffset ExpiresAt) -> void
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.ClearSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.GetSpaceRevAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Identity.Tid?>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.ListRegistrationsAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifyRegistration!>!>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.ListWritersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.MarkExpiryNotifiedAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Server.Spaces.SpaceNotifyRegistration! registration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.PutRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset expiresAt, string? credentialId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.RemoveRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset? expiresAt = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.RemoveWriterAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.Spaces.SpaceManagementAuthorityStore.SpaceManagementAuthorityStore(ATProtoNet.Server.Spaces.ISpaceAuthorityStore! inner, ATProtoNet.Server.Spaces.ISpaceManagementStore! spaces) -> void
+ATProtoNet.Server.Spaces.SpaceManagingAppClient
+ATProtoNet.Server.Spaces.SpaceManagingAppClient.CheckAccessAsync(string! managingApp, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did? account, string? clientId, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse!>!
+ATProtoNet.Server.Spaces.SpaceManagingAppClient.SpaceManagingAppClient(ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Auth.ServiceAuthGenerator! serviceAuth, System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.ISpaceAccountSigner? accountSigner = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SpaceManagingAppClient!>? logger = null) -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceNotifyRegistration!
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.CredentialId.get -> string?
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.CredentialId.init -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.Deconstruct(out ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! Endpoint, out System.DateTimeOffset ExpiresAt, out bool ExpiryNotified, out string? CredentialId) -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.Endpoint.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint!
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.Endpoint.init -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.Equals(ATProtoNet.Server.Spaces.SpaceNotifyRegistration? other) -> bool
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.ExpiresAt.get -> System.DateTimeOffset
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.ExpiresAt.init -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.ExpiryNotified.get -> bool
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.ExpiryNotified.init -> void
+ATProtoNet.Server.Spaces.SpaceNotifyRegistration.SpaceNotifyRegistration(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! Endpoint, System.DateTimeOffset ExpiresAt, bool ExpiryNotified = false, string? CredentialId = null) -> void
 ATProtoNet.Server.Spaces.SpaceNsids
+ATProtoNet.Server.Spaces.SpaceRepoContent
+ATProtoNet.Server.Spaces.SpaceRepoContent.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceRepoContent!
+ATProtoNet.Server.Spaces.SpaceRepoContent.Commit.get -> ATProtoNet.Spaces.SpaceCommit!
+ATProtoNet.Server.Spaces.SpaceRepoContent.Commit.init -> void
+ATProtoNet.Server.Spaces.SpaceRepoContent.Content.get -> System.IO.Stream!
+ATProtoNet.Server.Spaces.SpaceRepoContent.Content.init -> void
+ATProtoNet.Server.Spaces.SpaceRepoContent.Deconstruct(out ATProtoNet.Spaces.SpaceCommit! Commit, out System.IO.Stream! Content) -> void
+ATProtoNet.Server.Spaces.SpaceRepoContent.Equals(ATProtoNet.Server.Spaces.SpaceRepoContent? other) -> bool
+ATProtoNet.Server.Spaces.SpaceRepoContent.SpaceRepoContent(ATProtoNet.Spaces.SpaceCommit! Commit, System.IO.Stream! Content) -> void
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.NotifyAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.NotifyInBackground(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data) -> void
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.RetryBaseDelay.get -> System.TimeSpan
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.RetryBaseDelay.set -> void
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.RetryWindow.get -> System.TimeSpan
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.RetryWindow.set -> void
+ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier.SpaceRepoUpdateNotifier(ATProtoNet.Identity.IDidResolver! resolver, System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.ISpaceAccountSigner! accountSigner, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SpaceRepoUpdateNotifier!>? logger = null) -> void
 ATProtoNet.Server.Spaces.SpaceRequestAuthenticator
 ATProtoNet.Server.Spaces.SpaceRequestAuthenticator.AuthenticateCredentialAsync(Microsoft.AspNetCore.Http.HttpContext! context, ATProtoNet.Spaces.SpaceUri? requestedSpace, ATProtoNet.Identity.Did! audience, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.VerifiedSpaceCredential!>!
-ATProtoNet.Server.Spaces.SpaceRequestAuthenticator.AuthenticateCredentialRequestAsync(Microsoft.AspNetCore.Http.HttpContext! context, string? clientAttestation, ATProtoNet.Spaces.SpaceUri! requestedSpace, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth!>!
-ATProtoNet.Server.Spaces.SpaceRequestAuthenticator.SpaceRequestAuthenticator(ATProtoNet.Server.Spaces.SpaceDelegationTokenVerifier! delegationVerifier, ATProtoNet.Server.Spaces.SpaceCredentialVerifier! credentialVerifier, ATProtoNet.Server.Spaces.SpaceClientAttestationVerifier! attestationVerifier, ATProtoNet.Server.Spaces.SpaceServerOptions? options = null) -> void
+ATProtoNet.Server.Spaces.SpaceRequestAuthenticator.AuthenticateSyncRequestAsync(ATProtoNet.Spaces.SpaceUri! space, string? delegationToken, string? clientAttestation, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceSyncRequestAuth!>!
+ATProtoNet.Server.Spaces.SpaceRequestAuthenticator.SpaceRequestAuthenticator(ATProtoNet.Server.Spaces.SpaceDelegationTokenVerifier! delegationVerifier, ATProtoNet.Server.Spaces.SpaceCredentialVerifier! credentialVerifier, ATProtoNet.Server.Spaces.SpaceClientAttestationVerifier! attestationVerifier) -> void
 ATProtoNet.Server.Spaces.SpaceServerExtensions
 ATProtoNet.Server.Spaces.SpaceServerOptions
 ATProtoNet.Server.Spaces.SpaceServerOptions.ClockSkew.get -> System.TimeSpan
 ATProtoNet.Server.Spaces.SpaceServerOptions.ClockSkew.set -> void
-ATProtoNet.Server.Spaces.SpaceServerOptions.CredentialKeyId.get -> string?
-ATProtoNet.Server.Spaces.SpaceServerOptions.CredentialKeyId.set -> void
 ATProtoNet.Server.Spaces.SpaceServerOptions.CredentialLifetime.get -> System.TimeSpan
 ATProtoNet.Server.Spaces.SpaceServerOptions.CredentialLifetime.set -> void
 ATProtoNet.Server.Spaces.SpaceServerOptions.DidCache.get -> ATProtoNet.Identity.DidCacheOptions!
 ATProtoNet.Server.Spaces.SpaceServerOptions.DidCache.set -> void
 ATProtoNet.Server.Spaces.SpaceServerOptions.MaxSingleUseTokenLifetime.get -> System.TimeSpan
 ATProtoNet.Server.Spaces.SpaceServerOptions.MaxSingleUseTokenLifetime.set -> void
-ATProtoNet.Server.Spaces.SpaceServerOptions.NotifyRegistrationLifetime.get -> System.TimeSpan
-ATProtoNet.Server.Spaces.SpaceServerOptions.NotifyRegistrationLifetime.set -> void
 ATProtoNet.Server.Spaces.SpaceServerOptions.ServiceDid.get -> ATProtoNet.Identity.Did?
 ATProtoNet.Server.Spaces.SpaceServerOptions.ServiceDid.set -> void
 ATProtoNet.Server.Spaces.SpaceServerOptions.SpaceServerOptions() -> void
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceSyncRequestAuth!
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Account.get -> ATProtoNet.Identity.Did?
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Attestation.get -> ATProtoNet.Server.Spaces.VerifiedClientAttestation?
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Attestation.init -> void
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.AttestedClientId.get -> string?
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Deconstruct(out ATProtoNet.Server.Spaces.VerifiedDelegationToken? Delegation, out ATProtoNet.Server.Spaces.VerifiedClientAttestation? Attestation) -> void
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Delegation.get -> ATProtoNet.Server.Spaces.VerifiedDelegationToken?
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Delegation.init -> void
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Equals(ATProtoNet.Server.Spaces.SpaceSyncRequestAuth? other) -> bool
+ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.SpaceSyncRequestAuth(ATProtoNet.Server.Spaces.VerifiedDelegationToken? Delegation, ATProtoNet.Server.Spaces.VerifiedClientAttestation? Attestation) -> void
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.NotifyDeletedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IEnumerable<ATProtoNet.Server.Spaces.SpaceNotifyRegistration!>! registrations) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.NotifyUpdateAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate! update) -> System.Threading.Tasks.Task<int>!
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.RetryBaseDelay.get -> System.TimeSpan
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.RetryBaseDelay.set -> void
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.RetryWindow.get -> System.TimeSpan
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.RetryWindow.set -> void
+ATProtoNet.Server.Spaces.SpaceSyncerNotifier.SpaceSyncerNotifier(ATProtoNet.Server.Spaces.ISpaceAuthorityStore! store, System.Net.Http.HttpClient! httpClient, System.TimeProvider? timeProvider = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SpaceSyncerNotifier!>? logger = null) -> void
 ATProtoNet.Server.Spaces.SpaceVerificationException
 ATProtoNet.Server.Spaces.SpaceVerificationException.SpaceVerificationException(string! error, string! message, System.Exception! innerException, System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.Unauthorized) -> void
 ATProtoNet.Server.Spaces.SpaceVerificationException.SpaceVerificationException(string! error, string! message, System.Net.HttpStatusCode statusCode = System.Net.HttpStatusCode.Unauthorized) -> void
-ATProtoNet.Server.Spaces.SpaceWriteNotifier
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.EnsureAuthoritySubscribedAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, System.TimeSpan? lifetime = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.ForwardWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, ATProtoNet.Server.Spaces.SpaceWriteSequence! sequence) -> System.Threading.Tasks.Task<int>!
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.NotifyCredentialRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.NotifySpaceDeletedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.NotifyWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.NotifyWriteInBackground(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash) -> void
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.RetryBaseDelay.get -> System.TimeSpan
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.RetryBaseDelay.set -> void
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.RetryWindow.get -> System.TimeSpan
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.RetryWindow.set -> void
-ATProtoNet.Server.Spaces.SpaceWriteNotifier.SpaceWriteNotifier(ATProtoNet.Server.Spaces.ISpaceAuthorityStore! store, ATProtoNet.Identity.IDidResolver! resolver, ATProtoNet.Auth.ServiceAuthGenerator! serviceAuth, System.Net.Http.HttpClient! httpClient, ATProtoNet.Server.Spaces.ISpaceAccountSigner? accountSigner = null, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.Spaces.SpaceWriteNotifier!>? logger = null) -> void
 ATProtoNet.Server.Spaces.SpaceWriteSequence
 ATProtoNet.Server.Spaces.SpaceWriteSequence.<Clone>$() -> ATProtoNet.Server.Spaces.SpaceWriteSequence!
 ATProtoNet.Server.Spaces.SpaceWriteSequence.Deconstruct(out ATProtoNet.Identity.Tid! SpaceRev, out ATProtoNet.Identity.Tid? PrevSpaceRev) -> void
@@ -475,34 +496,31 @@ const ATProtoNet.Server.Labeling.LabelQuery.MatchAll = "*" -> string!
 const ATProtoNet.Server.Labeling.QueryLabelsEndpoint.DefaultLimit = 50 -> int
 const ATProtoNet.Server.Labeling.QueryLabelsEndpoint.MaxLimit = 250 -> int
 const ATProtoNet.Server.PdsAdminExtensions.DefaultConfigurationSection = "AtProto:Pds" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.CheckUserAccess = "com.atproto.simplespace.checkUserAccess" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.CreateSimpleSpace = "com.atproto.simplespace.createSpace" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.DeleteSimpleSpace = "com.atproto.simplespace.deleteSpace" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.AuthorizeSpaceSync = "com.atproto.space.authorizeSpaceSync" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.CheckAccess = "com.atproto.managedspace.checkAccess" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.ConfirmRegistration = "com.atproto.space.confirmRegistration" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.CreateSpace = "com.atproto.space.createSpace" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.DeleteSpace = "com.atproto.space.deleteSpace" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.GetBlob = "com.atproto.space.getBlob" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.GetLatestCommit = "com.atproto.space.getLatestCommit" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.GetRecord = "com.atproto.space.getRecord" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.GetRepo = "com.atproto.space.getRepo" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.GetSimpleSpace = "com.atproto.simplespace.getSpace" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.GetSpaceCredential = "com.atproto.space.getSpaceCredential" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.GetSpace = "com.atproto.space.getSpace" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.ListBlobs = "com.atproto.space.listBlobs" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.ListMembers = "com.atproto.memberspace.listMembers" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.ListRecords = "com.atproto.space.listRecords" -> string!
 const ATProtoNet.Server.Spaces.SpaceNsids.ListRepoOps = "com.atproto.space.listRepoOps" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.ListRepos = "com.atproto.space.listRepos" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.ListSimpleSpaceMembers = "com.atproto.simplespace.listMembers" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.NotifyCredentialRevoked = "com.atproto.space.notifyCredentialRevoked" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.NotifySpaceDeleted = "com.atproto.space.notifySpaceDeleted" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.NotifyWrite = "com.atproto.space.notifyWrite" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.PutSimpleSpaceMember = "com.atproto.simplespace.putMember" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.RegisterNotify = "com.atproto.space.registerNotify" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.RemoveSimpleSpaceMember = "com.atproto.simplespace.removeMember" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.UnregisterNotify = "com.atproto.space.unregisterNotify" -> string!
-const ATProtoNet.Server.Spaces.SpaceNsids.UpdateSimpleSpace = "com.atproto.simplespace.updateSpace" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.ListWriters = "com.atproto.space.listWriters" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.NotifyCredentialsRevoked = "com.atproto.space.notifyCredentialsRevoked" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.NotifyRepoUpdate = "com.atproto.space.notifyRepoUpdate" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.NotifySpaceUpdate = "com.atproto.space.notifySpaceUpdate" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.PutMembers = "com.atproto.memberspace.putMembers" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.RemoveMembers = "com.atproto.memberspace.removeMembers" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.RemoveWriter = "com.atproto.space.removeWriter" -> string!
+const ATProtoNet.Server.Spaces.SpaceNsids.UpdateSpace = "com.atproto.space.updateSpace" -> string!
 const ATProtoNet.Server.Spaces.SpaceServerExtensions.DidResolverKey = "ATProtoNet.Server.Spaces" -> string!
 const ATProtoNet.Server.Spaces.SpaceServerExtensions.HttpClientName = "AtProtoSpaces" -> string!
 override ATProtoNet.Server.Authentication.AtProtoServiceAuthOptions.Validate() -> void
-override ATProtoNet.Server.Spaces.SimpleSpaceRecord.Equals(object? obj) -> bool
-override ATProtoNet.Server.Spaces.SimpleSpaceRecord.GetHashCode() -> int
-override ATProtoNet.Server.Spaces.SimpleSpaceRecord.ToString() -> string!
 override ATProtoNet.Server.Spaces.SpaceAccessDecision.Equals(object? obj) -> bool
 override ATProtoNet.Server.Spaces.SpaceAccessDecision.GetHashCode() -> int
 override ATProtoNet.Server.Spaces.SpaceAccessDecision.ToString() -> string!
@@ -512,12 +530,18 @@ override ATProtoNet.Server.Spaces.SpaceAccessRequest.ToString() -> string!
 override ATProtoNet.Server.Spaces.SpaceBlobContent.Equals(object? obj) -> bool
 override ATProtoNet.Server.Spaces.SpaceBlobContent.GetHashCode() -> int
 override ATProtoNet.Server.Spaces.SpaceBlobContent.ToString() -> string!
-override ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.Equals(object? obj) -> bool
-override ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.GetHashCode() -> int
-override ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.ToString() -> string!
-override ATProtoNet.Server.Spaces.SpaceNotifySubscriber.Equals(object? obj) -> bool
-override ATProtoNet.Server.Spaces.SpaceNotifySubscriber.GetHashCode() -> int
-override ATProtoNet.Server.Spaces.SpaceNotifySubscriber.ToString() -> string!
+override ATProtoNet.Server.Spaces.SpaceConfiguration.Equals(object? obj) -> bool
+override ATProtoNet.Server.Spaces.SpaceConfiguration.GetHashCode() -> int
+override ATProtoNet.Server.Spaces.SpaceConfiguration.ToString() -> string!
+override ATProtoNet.Server.Spaces.SpaceNotifyRegistration.Equals(object? obj) -> bool
+override ATProtoNet.Server.Spaces.SpaceNotifyRegistration.GetHashCode() -> int
+override ATProtoNet.Server.Spaces.SpaceNotifyRegistration.ToString() -> string!
+override ATProtoNet.Server.Spaces.SpaceRepoContent.Equals(object? obj) -> bool
+override ATProtoNet.Server.Spaces.SpaceRepoContent.GetHashCode() -> int
+override ATProtoNet.Server.Spaces.SpaceRepoContent.ToString() -> string!
+override ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.Equals(object? obj) -> bool
+override ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.GetHashCode() -> int
+override ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.ToString() -> string!
 override ATProtoNet.Server.Spaces.SpaceWriteSequence.Equals(object? obj) -> bool
 override ATProtoNet.Server.Spaces.SpaceWriteSequence.GetHashCode() -> int
 override ATProtoNet.Server.Spaces.SpaceWriteSequence.ToString() -> string!
@@ -549,31 +573,34 @@ static ATProtoNet.Server.AtProtoBuilderExtensions.WithSessionStore<TStore>(this 
 static ATProtoNet.Server.AtProtoServiceCollectionExtensions.AddAtProto(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<ATProtoNet.AtProtoClientOptions!>? configure = null) -> ATProtoNet.Server.IAtProtoBuilder!
 static ATProtoNet.Server.Authentication.AtProtoOAuthExtensions.MapAtProtoOAuth(this Microsoft.AspNetCore.Routing.IEndpointRouteBuilder! endpoints) -> Microsoft.AspNetCore.Routing.IEndpointRouteBuilder!
 static ATProtoNet.Server.Authentication.AtProtoOAuthExtensions.WithOAuth(this ATProtoNet.Server.IAtProtoBuilder! builder, System.Action<ATProtoNet.Server.Authentication.AtProtoOAuthServerOptions!>? configure = null) -> ATProtoNet.Server.IAtProtoBuilder!
-static ATProtoNet.Server.Authentication.AtProtoServiceAuthExtensions.AddAtProtoServiceAuth(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, string! authenticationScheme, System.Action<ATProtoNet.Server.Authentication.AtProtoServiceAuthOptions!>? configure = null) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
 static ATProtoNet.Server.Authentication.AtProtoServiceAuthExtensions.AddAtProtoServiceAuth(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, System.Action<ATProtoNet.Server.Authentication.AtProtoServiceAuthOptions!>? configure = null) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
+static ATProtoNet.Server.Authentication.AtProtoServiceAuthExtensions.AddAtProtoServiceAuth(this Microsoft.AspNetCore.Authentication.AuthenticationBuilder! builder, string! authenticationScheme, System.Action<ATProtoNet.Server.Authentication.AtProtoServiceAuthOptions!>? configure = null) -> Microsoft.AspNetCore.Authentication.AuthenticationBuilder!
 static ATProtoNet.Server.Authentication.AtProtoServiceAuthExtensions.RequireServiceAuth<TBuilder>(this TBuilder builder, string! authenticationScheme = "AtProtoServiceAuth") -> TBuilder
 static ATProtoNet.Server.IdentityServiceCollectionExtensions.AddAtProtoIdentity(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<ATProtoNet.Identity.IdentityResolverOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.Labeling.QueryLabelsEndpoint.Nsid.get -> ATProtoNet.Identity.Nsid!
 static ATProtoNet.Server.PdsAdminExtensions.AddAtProtoPdsAdmin(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string! pdsUrl, string! adminPassword) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.PdsAdminExtensions.AddAtProtoPdsAdmin(this Microsoft.Extensions.Hosting.IHostApplicationBuilder! builder, string! configurationSectionName = "AtProto:Pds", System.Action<ATProtoNet.Admin.PdsAdminOptions!>? configureOptions = null) -> Microsoft.Extensions.Hosting.IHostApplicationBuilder!
-static ATProtoNet.Server.Spaces.SimpleSpaceRecord.operator !=(ATProtoNet.Server.Spaces.SimpleSpaceRecord? left, ATProtoNet.Server.Spaces.SimpleSpaceRecord? right) -> bool
-static ATProtoNet.Server.Spaces.SimpleSpaceRecord.operator ==(ATProtoNet.Server.Spaces.SimpleSpaceRecord? left, ATProtoNet.Server.Spaces.SimpleSpaceRecord? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceAccessDecision.Granted.get -> ATProtoNet.Server.Spaces.SpaceAccessDecision!
+static ATProtoNet.Server.Spaces.SpaceAccessDecision.Refuse(ATProtoNet.Server.Spaces.SpaceAccessOutcome outcome, string? reason = null) -> ATProtoNet.Server.Spaces.SpaceAccessDecision!
 static ATProtoNet.Server.Spaces.SpaceAccessDecision.operator !=(ATProtoNet.Server.Spaces.SpaceAccessDecision? left, ATProtoNet.Server.Spaces.SpaceAccessDecision? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceAccessDecision.operator ==(ATProtoNet.Server.Spaces.SpaceAccessDecision? left, ATProtoNet.Server.Spaces.SpaceAccessDecision? right) -> bool
-static ATProtoNet.Server.Spaces.SpaceAccessDecision.Refuse(ATProtoNet.Server.Spaces.SpaceAccessOutcome outcome, string? reason = null) -> ATProtoNet.Server.Spaces.SpaceAccessDecision!
 static ATProtoNet.Server.Spaces.SpaceAccessRequest.operator !=(ATProtoNet.Server.Spaces.SpaceAccessRequest? left, ATProtoNet.Server.Spaces.SpaceAccessRequest? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceAccessRequest.operator ==(ATProtoNet.Server.Spaces.SpaceAccessRequest? left, ATProtoNet.Server.Spaces.SpaceAccessRequest? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceBlobContent.operator !=(ATProtoNet.Server.Spaces.SpaceBlobContent? left, ATProtoNet.Server.Spaces.SpaceBlobContent? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceBlobContent.operator ==(ATProtoNet.Server.Spaces.SpaceBlobContent? left, ATProtoNet.Server.Spaces.SpaceBlobContent? right) -> bool
-static ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.operator !=(ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth? left, ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth? right) -> bool
-static ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth.operator ==(ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth? left, ATProtoNet.Server.Spaces.SpaceCredentialRequestAuth? right) -> bool
-static ATProtoNet.Server.Spaces.SpaceNotifySubscriber.operator !=(ATProtoNet.Server.Spaces.SpaceNotifySubscriber? left, ATProtoNet.Server.Spaces.SpaceNotifySubscriber? right) -> bool
-static ATProtoNet.Server.Spaces.SpaceNotifySubscriber.operator ==(ATProtoNet.Server.Spaces.SpaceNotifySubscriber? left, ATProtoNet.Server.Spaces.SpaceNotifySubscriber? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceConfiguration.operator !=(ATProtoNet.Server.Spaces.SpaceConfiguration? left, ATProtoNet.Server.Spaces.SpaceConfiguration? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceConfiguration.operator ==(ATProtoNet.Server.Spaces.SpaceConfiguration? left, ATProtoNet.Server.Spaces.SpaceConfiguration? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceNotifyRegistration.operator !=(ATProtoNet.Server.Spaces.SpaceNotifyRegistration? left, ATProtoNet.Server.Spaces.SpaceNotifyRegistration? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceNotifyRegistration.operator ==(ATProtoNet.Server.Spaces.SpaceNotifyRegistration? left, ATProtoNet.Server.Spaces.SpaceNotifyRegistration? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceRepoContent.operator !=(ATProtoNet.Server.Spaces.SpaceRepoContent? left, ATProtoNet.Server.Spaces.SpaceRepoContent? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceRepoContent.operator ==(ATProtoNet.Server.Spaces.SpaceRepoContent? left, ATProtoNet.Server.Spaces.SpaceRepoContent? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddAtProtoSpaces(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<ATProtoNet.Server.Spaces.SpaceServerOptions!>? configure = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSimpleSpace<TStore>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSpaceAuthority<TStore>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, ATProtoNet.Crypto.AtProtoKey! signingKey, ATProtoNet.Crypto.AtProtoKey? serviceAuthKey = null) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSpaceAuthority<TStore>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, ATProtoNet.Crypto.AtProtoKey! signingKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSpaceManagement<TStore>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSpaceNotificationReceiver<THandler>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.Spaces.SpaceServerExtensions.AddSpaceRepoHost<THost>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.operator !=(ATProtoNet.Server.Spaces.SpaceSyncRequestAuth? left, ATProtoNet.Server.Spaces.SpaceSyncRequestAuth? right) -> bool
+static ATProtoNet.Server.Spaces.SpaceSyncRequestAuth.operator ==(ATProtoNet.Server.Spaces.SpaceSyncRequestAuth? left, ATProtoNet.Server.Spaces.SpaceSyncRequestAuth? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceWriteSequence.operator !=(ATProtoNet.Server.Spaces.SpaceWriteSequence? left, ATProtoNet.Server.Spaces.SpaceWriteSequence? right) -> bool
 static ATProtoNet.Server.Spaces.SpaceWriteSequence.operator ==(ATProtoNet.Server.Spaces.SpaceWriteSequence? left, ATProtoNet.Server.Spaces.SpaceWriteSequence? right) -> bool
 static ATProtoNet.Server.Spaces.VerifiedClientAttestation.operator !=(ATProtoNet.Server.Spaces.VerifiedClientAttestation? left, ATProtoNet.Server.Spaces.VerifiedClientAttestation? right) -> bool

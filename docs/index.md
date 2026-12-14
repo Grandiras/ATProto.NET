@@ -25,8 +25,8 @@ Upgrading from 0.7? Read **[Migrating to 0.8](migrating-to-0.8.md)**; from 0.6, 
 - [Custom XRPC Endpoints](custom-xrpc.md) — call your own query / procedure methods, and build sub-clients for other Lexicons
 - [Batch Operations](batch-operations.md) — `ApplyWrites` for atomic multi-record operations
 - [Blob Upload](blob-upload.md) — upload images, files, binary data
-- [Spaces (Permissioned Data)](spaces.md) — the access-controlled data protocol: spaces, permissioned repos, credentials, sync, and [serving a space](spaces.md#serving-a-space)
-- [Testing Against a Real Space Host](testing-spaces.md) — standing up a permissioned-data PDS for the space integration tests
+- [Spaces (Permissioned Data)](spaces.md) — records behind an access perimeter: creating spaces, reading and syncing them, notifications, and [serving a space](spaces.md#serving-a-space)
+- [Testing Against a Real Space Host](testing-spaces.md) — a local PDS and PLC directory for the space integration tests
 
 ### Bluesky Features
 - [Bluesky](bluesky.md) — posting, likes and follows, profiles, feeds, threads, search, bookmarks, notifications
@@ -56,5 +56,6 @@ Upgrading from 0.7? Read **[Migrating to 0.8](migrating-to-0.8.md)**; from 0.6, 
 
 ### Reference
 - [Architecture](architecture.md) — package layering, source tree, conventions
+- [Migrating to 0.8.1](migrating-to-0.8.1.md) — Spaces, from the alpha to the beta
 - [Migrating to 0.8](migrating-to-0.8.md) — every breaking change of 0.8
 - [Migrating to 0.7](migrating-to-0.7.md) — every breaking change of 0.7, with before and after

@@ -1,3 +1,4 @@
+using System.Net;
 using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
 using ATProtoNet.Server.Spaces;
@@ -52,26 +53,26 @@ public class SpaceServerRegistrationTests
     }
 
     [Fact]
-    public async Task AddSpaceAuthority_WithAnAccountSigner_HandsItToTheNotifier()
+    public async Task AddSpaceRepoHost_WithoutAnAuthority_SignsWithTheRegisteredAccountSigner()
     {
-        using var serviceKey = AtProtoCrypto.GenerateP256Key();
-        var signer = new TestAccountSigner { Fail = true };
+        // A host that is no authority itself: every write is another service's to hear about.
+        using var writerKey = AtProtoCrypto.GenerateP256Key();
+        var signer = new TestAccountSigner().Add(SpaceTestServer.Member, writerKey);
+        var authority = new HttpStub().Fallback(_ => HttpStub.Status(HttpStatusCode.OK));
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddKeyedSingleton<IDidResolver>(SpaceServerExtensions.DidResolverKey, new StubDidResolver());
+        services.AddKeyedSingleton<IDidResolver>(
+            SpaceServerExtensions.DidResolverKey,
+            new StubDidResolver().PublishAccount(SpaceTestServer.Authority, writerKey, "https://authority.example.com"));
         services.AddSingleton<ISpaceAccountSigner>(signer);
-        services.AddAtProtoSpaces(o => o.ServiceDid = Did.Parse("did:web:pds.example.com"))
-            .AddSpaceAuthority<InMemorySpaceAuthorityStore>(serviceKey);
+        services.AddAtProtoSpaces().AddSpaceRepoHost<TestRepoHost>();
+        services.AddHttpClient(SpaceServerExtensions.HttpClientName).ConfigurePrimaryHttpMessageHandler(() => authority);
         using var provider = services.BuildServiceProvider();
 
-        var space = ATProtoNet.Spaces.SpaceUri.Parse("at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/space/com.atmoboards.forum/default");
-        var store = provider.GetRequiredService<ISpaceAuthorityStore>();
-        await store.RegisterNotifyAsync(space, "did:web:syncer.example.com#atproto_space_syncer", DateTimeOffset.UtcNow.AddDays(1));
+        Assert.True(await provider.GetRequiredService<SpaceRepoUpdateNotifier>().NotifyAsync(
+            SpaceTestServer.SpaceNamed("default"), SpaceTestServer.Member, SpaceTestServer.Rev1, [1]));
 
-        // Delivery itself fails (nothing resolves), but the signer was asked for the writer first.
-        await provider.GetRequiredService<SpaceWriteNotifier>().NotifyWriteAsync(
-            space, Did.Parse("did:plc:aaaaaaaaaaaaaaaaaaaaaaaa"), Tid.Parse("3l6oveex3ii2l"), [1]);
-
-        Assert.Equal([Did.Parse("did:plc:aaaaaaaaaaaaaaaaaaaaaaaa")], signer.Requests);
+        Assert.Equal([SpaceTestServer.Member], signer.Requests);
+        Assert.Equal("authority.example.com", authority.Last.Uri.Host);
     }
 }

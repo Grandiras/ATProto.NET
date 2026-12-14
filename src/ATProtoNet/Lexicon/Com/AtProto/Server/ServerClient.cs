@@ -173,6 +173,14 @@ public sealed class ServerClient
             new ReserveSigningKeyRequest { Did = did },
             cancellationToken: cancellationToken);
 
+    /// <summary>Reserve a KEM key for an account migrating here, to publish as <c>#atproto_kem</c> in its DID document. The host authenticates the account's space repos with it.</summary>
+    /// <param name="did">The DID to reserve a key for.</param>
+    public Task<ReserveKemKeyResponse> ReserveKemKeyAsync(Did? did = null, CancellationToken cancellationToken = default) =>
+        _xrpc.ProcedureAsync<ReserveKemKeyResponse>(
+            "com.atproto.server.reserveKemKey",
+            new ReserveSigningKeyRequest { Did = did },
+            cancellationToken: cancellationToken);
+
     /// <summary>Activate a deactivated account.</summary>
     public Task ActivateAccountAsync(CancellationToken cancellationToken = default) =>
         _xrpc.ProcedureAsync("com.atproto.server.activateAccount", cancellationToken: cancellationToken);

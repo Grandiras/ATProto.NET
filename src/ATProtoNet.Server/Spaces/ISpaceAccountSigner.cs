@@ -6,29 +6,19 @@ namespace ATProtoNet.Server.Spaces;
 
 /// <summary>Signs the space server's outbound service auth as an account this service hosts, rather than as the service itself.</summary>
 /// <remarks>
-/// <para>Some space calls are only accepted from a particular account. The reference space
-/// authority accepts <c>com.atproto.space.notifyWrite</c> only when its <c>iss</c> is the writer
-/// whose repo advanced (and a syncer accepts a forwarded one from the space's authority), and a
-/// managing app accepts <c>com.atproto.simplespace.checkUserAccess</c> only from the space's
-/// authority. A PDS signs those as the account, with the account's <c>#atproto</c> key, which is
+/// <para>Service auth between space services is accepted only from a particular account. A space
+/// authority accepts <c>com.atproto.space.notifyRepoUpdate</c> only from the writer whose repo advanced,
+/// a repo host accepts <c>com.atproto.space.notifyCredentialsRevoked</c> only from the space's authority,
+/// and a managing app accepts <c>com.atproto.managedspace.checkAccess</c> only from that authority too.
+/// A PDS signs those as the account, with the account's <c>#atproto</c> key, which is
 /// what this seam lets a service built on this SDK do.</para>
-/// <para>Who each call is signed as:</para>
-/// <list type="bullet">
-/// <item><description>a repo host's <c>notifyWrite</c> (<see cref="SpaceWriteNotifier.NotifyWriteAsync"/>):
-/// the writer;</description></item>
-/// <item><description>an authority's forwarded <c>notifyWrite</c> and its
-/// <c>notifySpaceDeleted</c>: the space's authority;</description></item>
-/// <item><description>an authority's <c>checkUserAccess</c> to a managing app: the space's
-/// authority.</description></item>
-/// </list>
-/// <para>The signer is asked for every account, the service's own DID included, so it can also
-/// supply the service's <c>#atproto</c> key when the authority signs credentials with a dedicated
-/// <c>#atproto_space</c> one. When no signer is registered, or it returns <see langword="null"/>
-/// for an account, the call is signed with the service's own key as
-/// <see cref="SpaceServerOptions.ServiceDid"/> — which is enough whenever that DID <em>is</em> the
-/// account, as for a dedicated authority.</para>
+/// <para>A repo host needs one to report its accounts' writes (<see cref="SpaceRepoUpdateNotifier"/>). For
+/// the other two, which speak for the authority, the call is signed with the service's own key as
+/// <see cref="SpaceServerOptions.ServiceDid"/> when no signer is registered, or it returns
+/// <see langword="null"/> for the account — which is enough whenever that DID <em>is</em> the
+/// authority.</para>
 /// <para>Register an implementation as a singleton before <c>AddSpaceAuthority</c> or
-/// <c>AddSimpleSpace</c>.</para>
+/// <c>AddSpaceRepoHost</c>.</para>
 /// </remarks>
 /// <example>
 /// <code>

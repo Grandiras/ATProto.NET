@@ -5,34 +5,30 @@ using ATProtoNet.Serialization;
 
 namespace ATProtoNet.Spaces;
 
-/// <summary>A reference to a permissioned space: <c>at://{authority}/space/{spaceType}/{skey}</c>.</summary>
+/// <summary>A reference to a permissioned space: <c>at:space/{authority}/{spaceType}/{skey}</c>.</summary>
 /// <remarks>
-/// <para>Permissioned data reuses the <c>at://</c> scheme rather than defining its own. The
-/// literal <c>space</c> marker sits where a collection NSID appears in a public AT-URI, and the
-/// two can never be confused: a collection NSID always contains at least two dots, and
-/// <c>space</c> contains none.</para>
+/// <para>Space URIs reuse the <c>at</c> scheme, with a fixed <c>space/</c> prefix where a public
+/// AT-URI has its <c>//</c> authority. There is no <c>at://</c> form of one.</para>
 /// <para>A space is identified by three values — the <see cref="Authority"/> DID at the root of
 /// the space, the <see cref="SpaceType"/> NSID naming its modality, and the
 /// <see cref="Skey"/> distinguishing spaces of the same type under the same authority. Unlike a
 /// public AT-URI, neither the authority nor a record's author may be a handle: a space's
 /// identity and membership are keyed on DIDs.</para>
 /// <para>This is the space-ref form only. Use <see cref="SpaceRecordUri"/> for a URI naming a
-/// record within a space.</para>
+/// record within a space; no other length is valid.</para>
 /// <para>Equality and ordering are ordinal on <see cref="Value"/>.</para>
 /// </remarks>
 /// <example>
 /// <code>
-/// var space = SpaceUri.Parse("at://did:plc:abc123/space/com.atmoboards.forum/default");
+/// var space = SpaceUri.Parse("at:space/did:plc:abc123/com.atmoboards.forum/default");
 /// Console.WriteLine(space.SpaceType); // com.atmoboards.forum
 /// </code>
 /// </example>
 [JsonConverter(typeof(IdentifierJsonConverter<SpaceUri>))]
 public sealed record SpaceUri : IIdentifier<SpaceUri>
 {
-    /// <summary>The fixed path segment marking an AT-URI as addressing permissioned space data.</summary>
-    public const string Marker = "space";
-
-    private const string Scheme = "at://";
+    /// <summary>The fixed prefix of every space URI.</summary>
+    public const string Prefix = "at:space/";
 
     /// <summary>The full URI string.</summary>
     public string Value { get; }
@@ -64,7 +60,7 @@ public sealed record SpaceUri : IIdentifier<SpaceUri>
         ArgumentNullException.ThrowIfNull(spaceType);
         ArgumentNullException.ThrowIfNull(skey);
 
-        return new SpaceUri($"{Scheme}{authority}/{Marker}/{spaceType}/{skey}", authority, spaceType, skey);
+        return new SpaceUri($"{Prefix}{authority}/{spaceType}/{skey}", authority, spaceType, skey);
     }
 
     /// <summary>Parses a space URI.</summary>
@@ -95,20 +91,10 @@ public sealed record SpaceUri : IIdentifier<SpaceUri>
     static bool IIdentifier<SpaceUri>.TryCreate(ReadOnlySpan<char> span, string? text, [NotNullWhen(true)] out SpaceUri? result) =>
         TryParse(text ?? span.ToString(), out result);
 
-    /// <summary>Whether a string carries the <c>space</c> marker, and so addresses permissioned data rather than a public repository record. Checks only for the marker — use <see cref="TryParse"/> to validate the URI itself.</summary>
+    /// <summary>Whether a string addresses permissioned data rather than a public repository record. Checks only for <see cref="Prefix"/> — use <see cref="TryParse"/> to validate the URI itself.</summary>
     /// <param name="value">The candidate URI string.</param>
-    public static bool IsSpaceUri([NotNullWhen(true)] string? value)
-    {
-        if (value is null || !value.StartsWith(Scheme, StringComparison.Ordinal))
-            return false;
-
-        var pathStart = value.IndexOf('/', Scheme.Length);
-        if (pathStart < 0)
-            return false;
-
-        var rest = value.AsSpan(pathStart + 1);
-        return rest.SequenceEqual(Marker) || rest.StartsWith($"{Marker}/", StringComparison.Ordinal);
-    }
+    public static bool IsSpaceUri([NotNullWhen(true)] string? value) =>
+        value is not null && value.StartsWith(Prefix, StringComparison.Ordinal);
 
     /// <summary>Builds the URI of a record within this space.</summary>
     /// <param name="author">The DID of the record's author.</param>
@@ -117,12 +103,7 @@ public sealed record SpaceUri : IIdentifier<SpaceUri>
     public SpaceRecordUri Record(Did author, Nsid collection, RecordKey rkey) =>
         SpaceRecordUri.Create(this, author, collection, rkey);
 
-    /// <summary>The service identifier a delegation token or client attestation names as its audience when addressing this space's authority as the space host.</summary>
-    /// <remarks>
-    /// This is the <em>audience</em>, not necessarily where requests are sent. An authority that
-    /// publishes no <c>#atproto_space_host</c> service entry is still reached at its
-    /// <c>#atproto_pds</c> endpoint — see <see cref="SpaceAuthority"/>.
-    /// </remarks>
+    /// <summary>The service identifier a delegation token or client attestation names as its audience when addressing this space's authority as the space host: <c>{authority}#atproto_pds</c>.</summary>
     public string HostAudience => SpaceAuthority.HostAudience(Authority);
 
     /// <inheritdoc/>
@@ -165,22 +146,20 @@ public sealed record SpaceUri : IIdentifier<SpaceUri>
 
         if (value is null || value.Length > 8192)
             return false;
-        if (!value.StartsWith(Scheme, StringComparison.Ordinal))
+        if (!value.StartsWith(Prefix, StringComparison.Ordinal))
             return false;
         // A space URI carries no query or fragment; both would be ambiguous against an rkey.
         if (value.AsSpan().ContainsAny('?', '#', ' '))
             return false;
 
-        var segments = value[Scheme.Length..].Split('/');
-        if (segments.Length < 4)
-            return false;
-        if (!string.Equals(segments[1], Marker, StringComparison.Ordinal))
+        var segments = value[Prefix.Length..].Split('/');
+        if (segments.Length < 3)
             return false;
 
         // A space key carries the same syntax requirements as a record key.
         if (!Did.TryParse(segments[0], out authority) ||
-            !Nsid.TryParse(segments[2], out spaceType) ||
-            !RecordKey.TryParse(segments[3], out skey))
+            !Nsid.TryParse(segments[1], out spaceType) ||
+            !RecordKey.TryParse(segments[2], out skey))
         {
             authority = null;
             spaceType = null;
@@ -188,18 +167,18 @@ public sealed record SpaceUri : IIdentifier<SpaceUri>
             return false;
         }
 
-        if (segments.Length > 4)
-            rest = string.Join('/', segments[4..]);
+        if (segments.Length > 3)
+            rest = string.Join('/', segments[3..]);
 
         return true;
     }
 }
 
-/// <summary>The URI of a record within a permissioned space: <c>at://{authority}/space/{spaceType}/{skey}/{author}/{collection}/{rkey}</c>.</summary>
+/// <summary>The URI of a record within a permissioned space: <c>at:space/{authority}/{spaceType}/{skey}/{author}/{collection}/{rkey}</c>.</summary>
 /// <remarks>
 /// Authority in permissioned data splits in two. The URI's authority is the space authority —
 /// the DID that gates access — while the record's authority remains the
-/// <see cref="Author"/> DID that wrote and signed it. That is the one structural difference
+/// <see cref="Author"/> DID that wrote it. That is the one structural difference
 /// from a public AT-URI, where the two are the same DID.
 /// <para>Equality and ordering are ordinal on <see cref="Value"/>.</para>
 /// </remarks>

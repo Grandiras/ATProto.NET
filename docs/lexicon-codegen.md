@@ -150,7 +150,7 @@ public sealed class ItemRecord : AtProtoRecord, IAtProtoRecord
 
 A [space type](spaces.md#space-type-declarations) is a Lexicon document whose `main` definition is
 `"type": "space"` rather than `"type": "record"`. Nothing is serialized against it — it names a
-modality and supplies the human-readable name a consent screen shows — so it generates a static
+modality and supplies the title a consent screen shows — so it generates a static
 holder around the SDK's `SpaceTypeDeclaration` instead of a class:
 
 ```json
@@ -161,8 +161,8 @@ holder around the SDK's `SpaceTypeDeclaration` instead of a class:
     "main": {
       "type": "space",
       "key": "any",
-      "name": "AtmoBoards Forum",
-      "name:lang": { "es": "Foro AtmoBoards" },
+      "title": "AtmoBoards Forum",
+      "title:lang": { "es": "Foro AtmoBoards" },
       "collections": ["com.atmoboards.thread", "com.atmoboards.reply"]
     }
   }
@@ -179,8 +179,8 @@ public static class ForumSpace
     public static SpaceTypeDeclaration Declaration { get; } = new()
     {
         Key = "any",
-        Name = "AtmoBoards Forum",
-        LocalizedNames = new Dictionary<string, string> { ["es"] = "Foro AtmoBoards" },
+        Title = "AtmoBoards Forum",
+        LocalizedTitles = new Dictionary<string, string> { ["es"] = "Foro AtmoBoards" },
         Collections =
         [
             ATProtoNet.Identity.Nsid.Parse("com.atmoboards.thread"),
@@ -189,8 +189,8 @@ public static class ForumSpace
     };
 
     public static string Key => Declaration.Key;
-    public static string Name => Declaration.Name;
-    public static IReadOnlyDictionary<string, string>? LocalizedNames => Declaration.LocalizedNames;
+    public static string? Title => Declaration.Title;
+    public static IReadOnlyDictionary<string, string>? LocalizedTitles => Declaration.LocalizedTitles;
     public static IReadOnlyList<ATProtoNet.Identity.Nsid> Collections => Declaration.Collections;
 }
 ```
@@ -199,14 +199,19 @@ public static class ForumSpace
 using ATProtoNet.Auth.OAuth;
 
 var scope = AtProtoScopes.Space(ForumSpace.Nsid, authority: "*");   // space:com.atmoboards.forum?authority=*
-var title = ForumSpace.Declaration.GetName("es");                   // "Foro AtmoBoards"
+var title = ForumSpace.Declaration.GetTitle("es");                  // "Foro AtmoBoards"
 ```
 
-`key`, `name`, and `collections` are `required` on `SpaceTypeDeclaration`, so a declaration that
-omits one still generates code that compiles — `"any"`, the raw NSID, and an empty collection set —
-and a `WARN` line names the field that was substituted for. A `collections` entry that is not an
-NSID — `*` in particular, which the space proposal forbids — is left out of the declaration with a
-`WARN` line. The proposal sets no length limit on `name`, so none is checked.
+`key` and `collections` are `required` on `SpaceTypeDeclaration`, so a declaration that omits one
+still generates code that compiles — `"any"` and an empty collection set — and a `WARN` line names
+the field that was substituted for. A `collections` entry that is not an NSID — `*` in particular,
+which the space proposal forbids — is left out of the declaration with a `WARN` line. `title` and
+`title:lang` are optional: without a `title`, `Title` is `null` and consent screens show the NSID.
+`lint` warns about a `title` longer than the 64 characters the proposal allows.
+
+A field of a record used inside a space that refers to another record there has the format `at-uri`,
+which generates an `AtUri`. That type does not parse `at:space/` addresses, so change the property to
+`SpaceRecordUri`; see [Space addresses inside records](spaces.md#space-addresses-inside-records).
 
 ### Permission sets
 
@@ -294,7 +299,7 @@ atproto-lexgen lint --input ./lexicons
 | primary types (`record`, `query`, `procedure`, `subscription`, `permission-set`, `space`) are the `main` definition | error |
 | no `null` type anywhere (removed from the Lexicon language) | error |
 | a definition type outside the Lexicon vocabulary | warning |
-| a `space` def's `collections` lists NSIDs, never `*` | warning |
+| a `space` def's `collections` lists NSIDs, never `*`, and its `title` has at most 64 characters | warning |
 | permission sets have `permissions`; a set without a `title` or with no permissions | error / warning |
 | permission sets hold only `repo` and `rpc` permissions: `blob`, `account` and `identity` must be requested directly | error |
 | no wildcards in `collection` or `lxm` | error |
@@ -319,7 +324,7 @@ The diff detects:
 - Type changes
 - Required status changes
 - Constraint tightening (breaking changes per AT Protocol evolution rules)
-- Space type declaration changes — the key, the consent-screen name and its localizations, and the
+- Space type declaration changes — the key, the consent-screen title and its localizations, and the
   collection set
 
 A space type's collection list is worth watching. A bare `space:` grant resolves its default

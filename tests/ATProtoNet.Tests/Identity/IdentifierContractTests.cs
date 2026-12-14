@@ -51,16 +51,16 @@ public class IdentifierContractTests
     [Fact]
     public void SpaceUri_ImplementsParsingContract() =>
         AssertContract<SpaceUri>(
-            "at://did:plc:abc123/space/com.example.forum/a",
-            "at://did:plc:abc123/space/com.example.forum/b",
-            "at://alice.bsky.social/space/com.example.forum/a");
+            "at:space/did:plc:abc123/com.example.forum/a",
+            "at:space/did:plc:abc123/com.example.forum/b",
+            "at:space/alice.bsky.social/com.example.forum/a");
 
     [Fact]
     public void SpaceRecordUri_ImplementsParsingContract() =>
         AssertContract<SpaceRecordUri>(
-            "at://did:plc:abc123/space/com.example.forum/a/did:plc:def456/com.example.post/1",
-            "at://did:plc:abc123/space/com.example.forum/a/did:plc:def456/com.example.post/2",
-            "at://did:plc:abc123/space/com.example.forum/a");
+            "at:space/did:plc:abc123/com.example.forum/a/did:plc:def456/com.example.post/1",
+            "at:space/did:plc:abc123/com.example.forum/a/did:plc:def456/com.example.post/2",
+            "at:space/did:plc:abc123/com.example.forum/a");
 
     [Fact]
     public void ImplicitConversionsToString_NullInput_YieldNull()
@@ -98,8 +98,8 @@ public class IdentifierContractTests
             (Cid)"bafkreihdwdcefgh4dqkjv67uzcmw7ojee6xedzdetojuzjevtenxquvyku");
         Assert.Equal(AtUri.Parse("at://did:plc:abc123/app.bsky.feed.post/3k2la"), (AtUri)"at://did:plc:abc123/app.bsky.feed.post/3k2la");
         Assert.Equal(
-            SpaceUri.Parse("at://did:plc:abc123/space/com.example.forum/a"),
-            (SpaceUri)"at://did:plc:abc123/space/com.example.forum/a");
+            SpaceUri.Parse("at:space/did:plc:abc123/com.example.forum/a"),
+            (SpaceUri)"at:space/did:plc:abc123/com.example.forum/a");
 
         Assert.ThrowsAny<ArgumentException>(() => (Nsid)"app.bsky");
         Assert.ThrowsAny<ArgumentException>(() => (RecordKey)"..");
@@ -107,7 +107,7 @@ public class IdentifierContractTests
         Assert.ThrowsAny<ArgumentException>(() => (Cid)"hello");
         Assert.ThrowsAny<ArgumentException>(() => (AtUri)"at://did:plc:abc123/");
         Assert.ThrowsAny<ArgumentException>(() => (AtIdentifier)"@");
-        Assert.ThrowsAny<ArgumentException>(() => (SpaceRecordUri)"at://did:plc:abc123/space/com.example.forum/a");
+        Assert.ThrowsAny<ArgumentException>(() => (SpaceRecordUri)"at:space/did:plc:abc123/com.example.forum/a");
     }
 
     [Fact]

@@ -127,7 +127,7 @@ public class CSharpEmitterCompileTests
           "lexicon": 1,
           "id": "com.example.compile.bookmarks",
           "defs": {
-            "main": { "type": "space", "key": "any", "name": "Bookmarks", "collections": [] }
+            "main": { "type": "space", "key": "any", "title": "Bookmarks", "collections": [] }
           }
         }
         """;

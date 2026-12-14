@@ -1,35 +1,42 @@
 using ATProtoNet.Identity;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
-using ATProtoNet.Server.Authentication;
+using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Server.EntityFrameworkCore;
 using ATProtoNet.Server.Spaces;
 using ATProtoNet.Spaces;
 using ATProtoNet.Tests.TestSupport;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Time.Testing;
 
 namespace ATProtoNet.Tests.Server.EntityFrameworkCore;
 
-/// <summary>The contract every <see cref="ISpaceAuthorityStore"/> must satisfy, over SQLite.</summary>
-public sealed class EfCoreSpaceAuthorityStoreContractTests : SpaceAuthorityStoreContractTests, IAsyncLifetime
+/// <summary>A SQLite database in memory, reached over a connection of its own by every context, as instances of one service reach theirs.</summary>
+internal sealed class SpaceDatabase : IDbContextFactory<SpaceDbContext>, IDisposable
 {
-    private SqliteConnection _connection = null!;
-    private DbContextOptions<SpaceDbContext> _options = null!;
+    private readonly SqliteConnection _keepAlive = new($"Data Source=spaces-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
+    private readonly DbContextOptions<SpaceDbContext> _options;
 
-    public async ValueTask InitializeAsync()
+    public SpaceDatabase()
     {
-        _connection = new SqliteConnection($"Data Source=spaceauthority-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
-        await _connection.OpenAsync();
-        _options = new DbContextOptionsBuilder<SpaceDbContext>().UseSqlite(_connection).Options;
-
-        await using var context = new SpaceDbContext(_options);
-        await context.Database.EnsureCreatedAsync();
+        // The database lives for as long as one connection to it is open.
+        _keepAlive.Open();
+        _options = new DbContextOptionsBuilder<SpaceDbContext>().UseSqlite(_keepAlive.ConnectionString).Options;
+        using var context = CreateDbContext();
+        context.Database.EnsureCreated();
     }
 
-    public async ValueTask DisposeAsync() => await _connection.DisposeAsync();
+    public SpaceDbContext CreateDbContext() => new(_options);
 
-    protected override ISpaceAuthorityStore CreateStore() => new EfCoreSpaceAuthorityStore<SpaceDbContext>(new Factory(_options));
+    public void Dispose() => _keepAlive.Dispose();
+}
+
+/// <summary>The contract every <see cref="ISpaceAuthorityStore"/> must satisfy, over SQLite.</summary>
+public sealed class EfCoreSpaceAuthorityStoreTests : SpaceAuthorityStoreContractTests, IDisposable
+{
+    private readonly SpaceDatabase _database = new();
+
+    public void Dispose() => _database.Dispose();
+
+    protected override ISpaceAuthorityStore CreateStore() => new EfCoreSpaceAuthorityStore<SpaceDbContext>(_database);
 
     protected override Task DeclareSpaceAsync(ISpaceAuthorityStore store, SpaceUri space) =>
         ((EfCoreSpaceAuthorityStore<SpaceDbContext>)store).DeclareSpaceAsync(space);
@@ -37,77 +44,20 @@ public sealed class EfCoreSpaceAuthorityStoreContractTests : SpaceAuthorityStore
     protected override Task MarkDeletedAsync(ISpaceAuthorityStore store, SpaceUri space) =>
         ((EfCoreSpaceAuthorityStore<SpaceDbContext>)store).MarkDeletedAsync(space);
 
-    private sealed class Factory(DbContextOptions<SpaceDbContext> options) : IDbContextFactory<SpaceDbContext>
+    [Fact]
+    public async Task State_SurvivesTheStoreItWasWrittenThrough()
     {
-        public SpaceDbContext CreateDbContext() => new(options);
+        // The point of the whole exercise: state outlives the process that recorded it, and a
+        // second instance reading the same database sees it.
+        var alice = Did.Parse("did:plc:alice");
+        var syncer = new SpaceNotifyEndpoint("https://syncer.example.com", "token");
+        var written = await CreateStore().RecordWriteAsync(Space, alice, Tid.Parse("3kaaaaaaaaaaa"), [7]);
+        await CreateStore().PutRegistrationAsync(Space, syncer, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(alice, Assert.IsType<SpaceRepoWrite>(Assert.Single((await CreateStore().ListWritersAsync(Space, 10, null)).Repos)).Repo);
+        Assert.Equal(written!.SpaceRev, await CreateStore().GetSpaceRevAsync(Space));
+        Assert.Equal(syncer, Assert.Single(await CreateStore().ListRegistrationsAsync(Space)).Endpoint);
     }
-}
-
-/// <summary>The contract every <see cref="ISimpleSpaceStore"/> must satisfy, over SQLite.</summary>
-public sealed class EfCoreSimpleSpaceStoreContractTests : SimpleSpaceStoreContractTests, IAsyncLifetime
-{
-    private SqliteConnection _connection = null!;
-    private DbContextOptions<SpaceDbContext> _options = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        _connection = new SqliteConnection($"Data Source=simplespace-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
-        await _connection.OpenAsync();
-        _options = new DbContextOptionsBuilder<SpaceDbContext>().UseSqlite(_connection).Options;
-
-        await using var context = new SpaceDbContext(_options);
-        await context.Database.EnsureCreatedAsync();
-    }
-
-    public async ValueTask DisposeAsync() => await _connection.DisposeAsync();
-
-    protected override ISimpleSpaceStore CreateStore() => new EfCoreSimpleSpaceStore<SpaceDbContext>(new Factory(_options));
-
-    private sealed class Factory(DbContextOptions<SpaceDbContext> options) : IDbContextFactory<SpaceDbContext>
-    {
-        public SpaceDbContext CreateDbContext() => new(options);
-    }
-}
-
-/// <summary>
-/// What the contracts above cannot exercise: SQL-collation edge cases, and that state written
-/// through one store instance is read back by another over the same database — the whole reason
-/// an EF Core store exists. The plain CRUD behaviour of the authority, simplespace and replay
-/// stores is covered by <see cref="EfCoreSpaceAuthorityStoreContractTests"/>,
-/// <see cref="EfCoreSimpleSpaceStoreContractTests"/> and
-/// <see cref="EfCoreJtiReplayStoreTests"/> (parameterized over <see cref="JtiReplayDbContext"/>,
-/// the same store class this file's <see cref="SpaceDbContext"/> also carries).
-/// </summary>
-public sealed class EfCoreSpaceStoreTests : IAsyncLifetime
-{
-    private static readonly SpaceUri Space =
-        SpaceUri.Parse("at://did:plc:authority/space/com.example.forum/main");
-
-    private SqliteConnection _connection = null!;
-    private DbContextOptions<SpaceDbContext> _options = null!;
-
-    public async ValueTask InitializeAsync()
-    {
-        // A named shared-cache database rather than ":memory:", so every context the factory
-        // opens sees the same one for as long as this connection is held open.
-        _connection = new SqliteConnection($"Data Source=spaces-{Guid.NewGuid():N};Mode=Memory;Cache=Shared");
-        await _connection.OpenAsync();
-
-        _options = new DbContextOptionsBuilder<SpaceDbContext>()
-            .UseSqlite(_connection)
-            .Options;
-
-        await using var context = new SpaceDbContext(_options);
-        await context.Database.EnsureCreatedAsync();
-    }
-
-    public async ValueTask DisposeAsync() => await _connection.DisposeAsync();
-
-    private EfCoreSpaceAuthorityStore<SpaceDbContext> Authority() => new(new Factory(_options), TimeProvider.System);
-
-    private EfCoreSimpleSpaceStore<SpaceDbContext> SimpleSpace() => new(new Factory(_options));
-
-    private EfCoreJtiReplayStore<SpaceDbContext> Replay() => new(new Factory(_options), TimeProvider.System);
 
     [Fact]
     public async Task RecordWriteAsync_UnderACollationThatIsNotOrdinal_StillOrdersRevisionsByTheirBytes()
@@ -121,81 +71,12 @@ public sealed class EfCoreSpaceStoreTests : IAsyncLifetime
         await using (var context = new ReversedRevisionContext(options))
             await context.Database.EnsureCreatedAsync();
 
-        var store = new EfCoreSpaceAuthorityStore<ReversedRevisionContext>(
-            new ReversedRevisionFactory(options), TimeProvider.System);
+        var store = new EfCoreSpaceAuthorityStore<ReversedRevisionContext>(new ReversedRevisionFactory(options));
         var alice = Did.Parse("did:plc:alice");
 
-        await store.RecordWriteAsync(Space, alice, Tid.Parse("3kbbbbbbbbbbb"), [2]);
-        await store.RecordWriteAsync(Space, alice, Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        Assert.Equal("3kbbbbbbbbbbb", Assert.Single((await store.ListReposAsync(Space, 10, null)).Repos).RepoRev);
-
-        await store.RecordWriteAsync(Space, alice, Tid.Parse("3kccccccccccc"), [3]);
-        var repo = Assert.Single((await store.ListReposAsync(Space, 10, null)).Repos);
-        Assert.Equal("3kccccccccccc", repo.RepoRev);
-        Assert.Equal([3], repo.Hash);
-    }
-
-    [Fact]
-    public async Task ListSubscribersAsync_ReturnsRenewedRegistrations_AndDropsLapsedOnes()
-    {
-        // The contract only checks that an already-lapsed registration is excluded; this exercises
-        // the EF store's own clock injection to show one that lapses while it is being watched.
-        var clock = new FakeTimeProvider(DateTimeOffset.Parse("2026-08-21T12:00:00Z", null));
-        var store = new EfCoreSpaceAuthorityStore<SpaceDbContext>(new Factory(_options), clock);
-
-        await store.RegisterNotifyAsync(Space, "did:web:syncer#s", clock.GetUtcNow().AddDays(7));
-        await store.RegisterNotifyAsync(Space, "did:web:lapsing#s", clock.GetUtcNow().AddMinutes(5));
-
-        Assert.Equal(2, (await store.ListSubscribersAsync(Space)).Count);
-
-        clock.Advance(TimeSpan.FromHours(1));
-        var live = await store.ListSubscribersAsync(Space);
-
-        Assert.Equal("did:web:syncer#s", Assert.Single(live).Service);
-    }
-
-    [Fact]
-    public async Task WriterSet_SurvivesTheStoreItWasWrittenThrough()
-    {
-        // The point of the whole exercise: state outlives the process that recorded it, and a
-        // second instance reading the same database sees it.
-        await Authority().RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [7]);
-
-        var repos = await Authority().ListReposAsync(Space, 10, null);
-
-        Assert.Equal("did:plc:alice", Assert.Single(repos.Repos).Did);
-    }
-
-    [Fact]
-    public async Task MemberList_SurvivesTheStoreItWasWrittenThrough()
-    {
-        // A member list is never published to the network, so a restart that loses it loses the
-        // space's access control with nothing to rebuild it from.
-        await SimpleSpace().CreateSpaceAsync(
-            new SimpleSpaceRecord(Space, Did.Parse("did:plc:authority"), new MemberListPolicy(), new MemberListPolicy(), new OpenAppAccess()));
-        await SimpleSpace().PutMemberAsync(Space, Did.Parse("did:plc:alice"), read: true, write: false);
-
-        var member = await SimpleSpace().GetMemberAsync(Space, Did.Parse("did:plc:alice"));
-        Assert.NotNull(member);
-        Assert.True(member.Read);
-        Assert.False(member.Write);
-    }
-
-    [Fact]
-    public async Task ReplayStore_CarriedBySpaceDbContext_SpendsAnIdentifierExactlyOnce()
-    {
-        // The replay store's own behaviour (collision handling, concurrency, sweeping) is proven
-        // once by EfCoreJtiReplayStoreTests over JtiReplayDbContext; this only shows the same store
-        // class works correctly when SpaceDbContext carries the table instead.
-        var expiry = DateTimeOffset.UtcNow.AddMinutes(1);
-
-        Assert.True(await Replay().TryConsumeAsync("did:plc:a", "nonce", expiry));
-        Assert.False(await Replay().TryConsumeAsync("did:plc:a", "nonce", expiry));
-    }
-
-    private sealed class Factory(DbContextOptions<SpaceDbContext> options) : IDbContextFactory<SpaceDbContext>
-    {
-        public SpaceDbContext CreateDbContext() => new(options);
+        Assert.NotNull(await store.RecordWriteAsync(Space, alice, Tid.Parse("3kbbbbbbbbbbb"), [2]));
+        Assert.Null(await store.RecordWriteAsync(Space, alice, Tid.Parse("3kaaaaaaaaaaa"), [1]));
+        Assert.NotNull(await store.RecordWriteAsync(Space, alice, Tid.Parse("3kccccccccccc"), [3]));
     }
 
     /// <summary>The authority model with its revision column under a collation that reverses the byte order.</summary>
@@ -212,5 +93,29 @@ public sealed class EfCoreSpaceStoreTests : IAsyncLifetime
         : IDbContextFactory<ReversedRevisionContext>
     {
         public ReversedRevisionContext CreateDbContext() => new(options);
+    }
+}
+
+/// <summary>The contract every <see cref="ISpaceManagementStore"/> must satisfy, over SQLite.</summary>
+public sealed class EfCoreSpaceManagementStoreTests : SpaceManagementStoreContractTests, IDisposable
+{
+    private readonly SpaceDatabase _database = new();
+
+    public void Dispose() => _database.Dispose();
+
+    protected override ISpaceManagementStore CreateStore() => new EfCoreSpaceManagementStore<SpaceDbContext>(_database);
+
+    [Fact]
+    public async Task MemberList_SurvivesTheStoreItWasWrittenThrough()
+    {
+        // A member list is never published to the network, so a restart that loses it loses the
+        // space's access control with nothing to rebuild it from.
+        var alice = Did.Parse("did:plc:alice");
+        await CreateStore().CreateSpaceAsync(Space, new MemberspacePolicy());
+        await CreateStore().PutMembersAsync(Space, [Member(alice, read: true, write: false)]);
+
+        var member = await CreateStore().GetMemberAsync(Space, alice);
+
+        Assert.Equal((true, false), (member!.Read, member.Write));
     }
 }

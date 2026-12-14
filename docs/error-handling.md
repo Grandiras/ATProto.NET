@@ -106,7 +106,7 @@ catch (XrpcException ex) when (ex.Is(XrpcErrors.RecordNotFound))
 | `RateLimitExceeded` | 429 | A rate limit was exceeded |
 | `MethodNotImplemented` | 501 | The service does not implement the method |
 
-Permissioned-space methods have their own names in `SpaceErrors` and `SimpleSpaceErrors`. For your own Lexicons, match the literal names they declare: `ex.Is("TodoListFull")`.
+Spaces methods have their own names in `SpaceErrors`. For your own Lexicons, match the literal names they declare: `ex.Is("TodoListFull")`.
 
 ## Authentication errors
 

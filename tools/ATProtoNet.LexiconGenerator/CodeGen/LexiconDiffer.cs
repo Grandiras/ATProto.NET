@@ -171,16 +171,16 @@ public sealed class LexiconDiffer
                 IsBreaking: true));
         }
 
-        if (baseline.Name != current.Name)
+        if (baseline.Title != current.Title)
         {
             changes.Add(new SchemaChange(
-                nsid, $"{path}.name", ChangeKind.SpaceNameChanged,
-                $"Space name changed from '{baseline.Name ?? "none"}' to '{current.Name ?? "none"}' " +
+                nsid, $"{path}.title", ChangeKind.SpaceTitleChanged,
+                $"Space title changed from '{baseline.Title ?? "none"}' to '{current.Title ?? "none"}' " +
                 "(shown on OAuth consent screens)",
                 IsBreaking: false));
         }
 
-        CompareLocalizedNames(nsid, path, baseline, current, changes);
+        CompareLocalizedTitles(nsid, path, baseline, current, changes);
 
         var baseCollections = baseline.Collections ?? [];
         var curCollections = current.Collections ?? [];
@@ -204,37 +204,37 @@ public sealed class LexiconDiffer
         }
     }
 
-    private void CompareLocalizedNames(
+    private void CompareLocalizedTitles(
         string nsid, string path,
         LexiconSchema baseline, LexiconSchema current,
         List<SchemaChange> changes)
     {
-        var baseNames = baseline.LocalizedNames ?? new();
-        var curNames = current.LocalizedNames ?? new();
+        var baseTitles = baseline.LocalizedTitles ?? new();
+        var curTitles = current.LocalizedTitles ?? new();
 
-        foreach (var (language, name) in curNames)
+        foreach (var (language, title) in curTitles)
         {
-            if (!baseNames.ContainsKey(language))
+            if (!baseTitles.ContainsKey(language))
             {
                 changes.Add(new SchemaChange(
-                    nsid, $"{path}.name:lang.{language}", ChangeKind.SpaceNameChanged,
-                    $"Localized name added for '{language}': '{name}'",
+                    nsid, $"{path}.title:lang.{language}", ChangeKind.SpaceTitleChanged,
+                    $"Localized title added for '{language}': '{title}'",
                     IsBreaking: false));
             }
-            else if (baseNames[language] != name)
+            else if (baseTitles[language] != title)
             {
                 changes.Add(new SchemaChange(
-                    nsid, $"{path}.name:lang.{language}", ChangeKind.SpaceNameChanged,
-                    $"Localized name for '{language}' changed from '{baseNames[language]}' to '{name}'",
+                    nsid, $"{path}.title:lang.{language}", ChangeKind.SpaceTitleChanged,
+                    $"Localized title for '{language}' changed from '{baseTitles[language]}' to '{title}'",
                     IsBreaking: false));
             }
         }
 
-        foreach (var language in baseNames.Keys.Where(l => !curNames.ContainsKey(l)))
+        foreach (var language in baseTitles.Keys.Where(l => !curTitles.ContainsKey(l)))
         {
             changes.Add(new SchemaChange(
-                nsid, $"{path}.name:lang.{language}", ChangeKind.SpaceNameChanged,
-                $"Localized name for '{language}' removed — consent screens fall back to '{current.Name ?? "the raw NSID"}'",
+                nsid, $"{path}.title:lang.{language}", ChangeKind.SpaceTitleChanged,
+                $"Localized title for '{language}' removed — consent screens fall back to '{current.Title ?? "the raw NSID"}'",
                 IsBreaking: false));
         }
     }
@@ -385,7 +385,7 @@ public enum ChangeKind
     PropertyBecameOptional,
     ConstraintChanged,
     SpaceKeyChanged,
-    SpaceNameChanged,
+    SpaceTitleChanged,
     SpaceCollectionAdded,
     SpaceCollectionRemoved,
 }

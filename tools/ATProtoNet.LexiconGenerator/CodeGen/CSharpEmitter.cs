@@ -252,7 +252,7 @@ public sealed class CSharpEmitter
     /// Emits a space type declaration (<c>"type": "space"</c>) as a static holder around the
     /// SDK's <c>SpaceTypeDeclaration</c>. A space type is not a record — nothing is serialized
     /// against it — so what a consumer needs from it is the NSID it grants on, the consent
-    /// name, and the collection set a bare <c>space:</c> scope resolves to.
+    /// title, and the collection set a bare <c>space:</c> scope resolves to.
     /// </summary>
     private void EmitSpaceType(StringBuilder sb, FileContext ctx, string defName, LexiconSchema def)
     {
@@ -261,22 +261,13 @@ public sealed class CSharpEmitter
 
         ctx.NeedsSdkSpaces = true;
 
-        // Key, name, and collections are all required on the declaration. A schema that omits
+        // Key and collections are required on the declaration. A schema that omits
         // one still has to produce code that compiles, so substitute and say what was missing.
         var key = def.Key;
         if (string.IsNullOrEmpty(key))
         {
             _warnings.Add($"{ctx.Nsid}#{defName}: space declaration has no 'key' — emitted as \"any\"");
             key = "any";
-        }
-
-        var name = def.Name;
-        if (string.IsNullOrEmpty(name))
-        {
-            _warnings.Add(
-                $"{ctx.Nsid}#{defName}: space declaration has no 'name' — emitted as the raw NSID, " +
-                "which is what a consent screen will show");
-            name = typeValue;
         }
 
         // An entry that is not an NSID would make the declaration's initializer throw, so it is
@@ -320,13 +311,14 @@ public sealed class CSharpEmitter
             sb.AppendLine($"        Description = {Quote(def.Description)},");
 
         sb.AppendLine($"        Key = {Quote(key)},");
-        sb.AppendLine($"        Name = {Quote(name)},");
+        if (!string.IsNullOrEmpty(def.Title))
+            sb.AppendLine($"        Title = {Quote(def.Title)},");
 
-        if (def.LocalizedNames is { Count: > 0 })
+        if (def.LocalizedTitles is { Count: > 0 })
         {
-            sb.AppendLine("        LocalizedNames = new Dictionary<string, string>");
+            sb.AppendLine("        LocalizedTitles = new Dictionary<string, string>");
             sb.AppendLine("        {");
-            foreach (var (language, localized) in def.LocalizedNames)
+            foreach (var (language, localized) in def.LocalizedTitles)
                 sb.AppendLine($"            [{Quote(language)}] = {Quote(localized)},");
             sb.AppendLine("        },");
         }
@@ -349,11 +341,11 @@ public sealed class CSharpEmitter
         sb.AppendLine("    /// <summary>The recommended space key type (e.g. <c>tid</c>, <c>any</c>, <c>literal:self</c>).</summary>");
         sb.AppendLine("    public static string Key => Declaration.Key;");
         sb.AppendLine();
-        sb.AppendLine("    /// <summary>The human-readable name shown to users on OAuth consent screens.</summary>");
-        sb.AppendLine("    public static string Name => Declaration.Name;");
+        sb.AppendLine("    /// <summary>The short name shown to users on OAuth consent screens, which fall back to the NSID without one.</summary>");
+        sb.AppendLine("    public static string? Title => Declaration.Title;");
         sb.AppendLine();
-        sb.AppendLine("    /// <summary>Localized <see cref=\"Name\"/> values, keyed by language code.</summary>");
-        sb.AppendLine("    public static IReadOnlyDictionary<string, string>? LocalizedNames => Declaration.LocalizedNames;");
+        sb.AppendLine("    /// <summary>Localized <see cref=\"Title\"/> values, keyed by language code.</summary>");
+        sb.AppendLine("    public static IReadOnlyDictionary<string, string>? LocalizedTitles => Declaration.LocalizedTitles;");
         sb.AppendLine();
         sb.AppendLine("    /// <summary>The default collection set for a bare <c>space:</c> grant of this type.</summary>");
         sb.AppendLine("    public static IReadOnlyList<ATProtoNet.Identity.Nsid> Collections => Declaration.Collections;");
@@ -394,7 +386,7 @@ public sealed class CSharpEmitter
         sb.AppendLine();
     }
 
-    /// <summary>Renders a string as a C# literal. Space names are free text, unlike an NSID.</summary>
+    /// <summary>Renders a string as a C# literal. Space titles are free text, unlike an NSID.</summary>
     private static string Quote(string? value)
     {
         if (value is null)

@@ -72,7 +72,7 @@ skipped when the environment does not provide it:
 | `PdsAdmin` | `ATPROTO_PDS_ADMIN_PASSWORD`; the tests provision their own accounts |
 | `Jetstream` | `ATPROTO_TEST_JETSTREAM=true` and outbound internet (`ATPROTO_JETSTREAM_URL` overrides the host) |
 | `JetstreamArchive` | the above, plus `ATPROTO_JETSTREAM_API_KEY` |
-| `Spaces` | `ATPROTO_TEST_SPACES=true`, `ATPROTO_PDS_ADMIN_PASSWORD` and `ATPROTO_PLC_URL`, against a PDS serving the permissioned-data alpha (`ATPROTO_SPACES_PDS_URL`); see [Testing against a real space host](docs/testing-spaces.md) |
+| `Spaces` | `ATPROTO_TEST_SPACES=true`, `ATPROTO_PDS_ADMIN_PASSWORD` and `ATPROTO_PLC_URL`, against a PDS that serves Spaces, `@atproto/pds` 0.6.0 or later (`ATPROTO_SPACES_PDS_URL`); see [Testing against a real space host](docs/testing-spaces.md) |
 
 ## How to Contribute
 
@@ -298,7 +298,7 @@ ATProto.NET/
 │   │   ├── Identity/                            # Did, Handle, AtUri, …; DID and handle resolution
 │   │   ├── Lexicon/                             # AT Proto Lexicon clients and models
 │   │   ├── Repo/                                # CAR, MST, DAG-CBOR, commits
-│   │   ├── Spaces/                              # Permissioned data
+│   │   ├── Spaces/                              # Spaces: credentials, commits, sync
 │   │   └── Streaming/                           # Firehose, Jetstream, label streams
 │   ├── ATProtoNet.Server/                       # ASP.NET Core integration
 │   ├── ATProtoNet.Server.EntityFrameworkCore/   # EF Core stores

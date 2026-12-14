@@ -63,43 +63,43 @@ public class SpaceStoreRegistrationTests : IDisposable
     }
 
     [Fact]
-    public void AddAtProtoEfCoreSimpleSpace_RegistersTheStoreAndTheBaselinePolicy()
+    public void AddAtProtoEfCoreSpaceManagement_RegistersTheStoreAndTheBaselinePolicy()
     {
         var services = Services();
         services.AddAtProtoSpaces(options => options.ServiceDid = Did.Parse("did:web:pds.example.com"));
         services.AddAtProtoEfCoreSpaceAuthority<SpaceDbContext>(AtProtoCrypto.GenerateP256Key());
-        services.AddAtProtoEfCoreSimpleSpace<SpaceDbContext>();
+        services.AddAtProtoEfCoreSpaceManagement<SpaceDbContext>();
 
         using var provider = services.BuildServiceProvider();
 
-        Assert.IsType<EfCoreSimpleSpaceStore<SpaceDbContext>>(provider.GetRequiredService<ISimpleSpaceStore>());
-        Assert.IsType<SimpleSpaceAccessPolicy>(provider.GetRequiredService<ISpaceAccessPolicy>());
+        Assert.IsType<EfCoreSpaceManagementStore<SpaceDbContext>>(provider.GetRequiredService<ISpaceManagementStore>());
+        Assert.IsType<BaselineSpaceAccessPolicy>(provider.GetRequiredService<ISpaceAccessPolicy>());
 
         // Bridged, so a space created through createSpace is one the authority answers for.
-        var authority = Assert.IsType<SimpleSpaceAuthorityStore>(
+        var authority = Assert.IsType<SpaceManagementAuthorityStore>(
             provider.GetRequiredService<ISpaceAuthorityStore>());
         Assert.IsType<EfCoreSpaceAuthorityStore<SpaceDbContext>>(authority.Inner);
     }
 
     [Fact]
-    public void AddSimpleSpace_BeforeAddSpaceAuthority_StillBridgesTheAuthorityStore()
+    public void AddSpaceManagement_BeforeAddSpaceAuthority_StillBridgesTheAuthorityStore()
     {
         // The order the two calls appear in is not something a deployment should have to get
         // right, so which store answers "does this space exist" is decided when it is resolved.
         var services = Services();
         services.AddAtProtoSpaces(options => options.ServiceDid = Did.Parse("did:web:pds.example.com"));
-        services.AddSimpleSpace<InMemorySimpleSpaceStore>();
+        services.AddSpaceManagement<InMemorySpaceManagementStore>();
         services.AddSpaceAuthority<InMemorySpaceAuthorityStore>(AtProtoCrypto.GenerateP256Key());
 
         using var provider = services.BuildServiceProvider();
 
-        var authority = Assert.IsType<SimpleSpaceAuthorityStore>(
+        var authority = Assert.IsType<SpaceManagementAuthorityStore>(
             provider.GetRequiredService<ISpaceAuthorityStore>());
         Assert.IsType<InMemorySpaceAuthorityStore>(authority.Inner);
     }
 
     [Fact]
-    public void AddSpaceAuthority_WithoutSimpleSpace_LeavesTheStoreUnwrapped()
+    public void AddSpaceAuthority_WithoutSpaceManagement_LeavesTheStoreUnwrapped()
     {
         // A service running a bespoke space type declares its spaces to the authority store
         // itself; there is no second store to read existence from.

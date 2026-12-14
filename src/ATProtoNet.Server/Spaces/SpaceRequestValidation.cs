@@ -1,4 +1,7 @@
+using System.Net;
+using System.Text;
 using ATProtoNet.Http;
+using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 
 namespace ATProtoNet.Server.Spaces;
@@ -50,19 +53,29 @@ internal static class SpaceRequestValidation
             : Math.Min(value.Value, maxLimit);
     }
 
-    // Parses a service identifier — a DID with an optional service fragment, as registerNotify carries.
-    public static string RequireServiceIdentifier(string? value, string name)
+    // Requires a notification endpoint a space host can call: a base HTTPS URL, and a token within the
+    // Lexicon's bound.
+    //
+    // allowInsecure: Accept plain HTTP, which the identity development opt-out allows.
+    public static SpaceNotifyEndpoint RequireNotifyEndpoint(SpaceNotifyEndpoint value, bool allowInsecure)
     {
-        var identifier = RequireString(value, name);
-
-        try
-        {
-            SpaceAuthority.ParseServiceIdentifier(identifier);
-            return identifier;
-        }
-        catch (ArgumentException ex)
-        {
-            throw new XrpcException(XrpcErrors.InvalidRequest, ex.Message, ex);
-        }
+        if (Encoding.UTF8.GetByteCount(RequireString(value.Token, "notify.token")) > 512)
+            throw new XrpcException(XrpcErrors.InvalidRequest, "The \"notify.token\" field is longer than 512 bytes.");
+        if (!AtProtoHttp.TryNormalizeBaseUrl(value.Endpoint, out var url) || (url.Scheme != Uri.UriSchemeHttps && !allowInsecure))
+            throw new XrpcException(XrpcErrors.InvalidRequest, "The \"notify.endpoint\" field must be an HTTPS URL without a query or fragment.");
+        return value;
     }
+
+    // Refuses a request for a space this authority does not host, or has deleted: the methods this guards
+    // declare SpaceNotFound only, and SpaceDeleted is authorizeSpaceSync's to say.
+    public static async Task RequireLiveSpaceAsync(this ISpaceAuthorityStore store, SpaceUri space, CancellationToken cancellationToken)
+    {
+        if (await store.GetSpaceStateAsync(space, cancellationToken).ConfigureAwait(false) != SpaceAccessOutcome.Granted)
+            throw SpaceStateError(space, SpaceAccessOutcome.SpaceNotFound);
+    }
+
+    public static XrpcException SpaceStateError(SpaceUri space, SpaceAccessOutcome state) =>
+        state == SpaceAccessOutcome.SpaceDeleted
+            ? new XrpcException(SpaceErrors.SpaceDeleted, $"{space} was deleted.", HttpStatusCode.NotFound)
+            : new XrpcException(SpaceErrors.SpaceNotFound, $"{space} does not exist.", HttpStatusCode.NotFound);
 }

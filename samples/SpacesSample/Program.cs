@@ -1,27 +1,27 @@
-// Spaces (permissioned data) sample — the alpha access-controlled data protocol.
-// See docs/spaces.md for full documentation.
+// Spaces (permissioned data) sample. See docs/spaces.md for full documentation.
 //
-//   ATPROTO_PDS_URL=http://localhost:2583 \
-//   ATPROTO_TEST_HANDLE=alice.test ATPROTO_TEST_PASSWORD=... dotnet run
+//   ATPROTO_PDS_URL=https://pds.example.com \
+//   ATPROTO_TEST_HANDLE=alice.example.com ATPROTO_TEST_PASSWORD=... dotnet run
 //
-// This needs a PDS running the permissioned-data implementation (bluesky-social/atproto#5187,
-// published as ghcr.io/bluesky-social/atproto:pds-spaces-alpha — see docs/testing-spaces.md);
-// an ordinary PDS answers 404 on every com.atproto.space.* method.
+// The password must be the account's main one: a PDS refuses an app password on these methods. The PDS must
+// support Spaces (@atproto/pds 0.6.0 or later). For one on a network of its own, also set ATPROTO_PLC_URL to
+// its PLC directory; see docs/testing-spaces.md.
 //
 // It walks three things in order:
-//   1. Personal data — a space anchored on the user's own DID, reachable with OAuth alone.
+//   1. Personal data — a space anchored on the user's own DID, reachable with a session alone.
 //   2. Sync — the set-hash comparison that tells a syncer whether its copy is current.
 //   3. Shared reads — the credential exchange that reaches another member's repo.
 
 using ATProtoNet;
+using ATProtoNet.Http;
 using ATProtoNet.Identity;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 
 var pdsUrl = Environment.GetEnvironmentVariable("ATPROTO_PDS_URL") ?? "http://localhost:2583";
 var handle = Environment.GetEnvironmentVariable("ATPROTO_TEST_HANDLE");
 var password = Environment.GetEnvironmentVariable("ATPROTO_TEST_PASSWORD");
+var plcUrl = Environment.GetEnvironmentVariable("ATPROTO_PLC_URL");
 
 Console.WriteLine("ATProto.NET Spaces Sample");
 Console.WriteLine("=========================");
@@ -42,21 +42,23 @@ Console.WriteLine($"Signed in as {did}\n");
 // ── 1. Personal data ──────────────────────────────────────────────────────
 //
 // A space anchored on the user's own DID needs no credential machinery: their PDS is both the
-// space host and the repo host, so OAuth (or, here, an app password session) is enough.
+// space host and the repo host, so OAuth (or, here, a password session) is enough.
 
 Console.WriteLine("── Creating a personal space ──");
 
-// Reading and writing are governed separately: the read policy decides who the authority mints
-// credentials for, the write policy whose writes it tracks and forwards to syncers. A personal
-// space keeps both to the (empty) member list — the owner is always admitted.
-var created = await client.SimpleSpace.CreateSpaceAsync(
-    Nsid.Parse("com.example.bookmarks"),
-    skey: RecordKey.Parse("self"),
-    readPolicy: new MemberListPolicy(),
-    writePolicy: new MemberListPolicy(),
-    appAccess: new OpenAppAccess());
+// The policy decides who the authority gives credentials to and whose writes are part of the space. A
+// personal space is its owner's alone; a memberspace has a member list, managed with client.Memberspace.
+var type = Nsid.Parse("com.example.bookmarks");
+var space = SpaceUri.Create(did, type, RecordKey.Parse("self"));
+try
+{
+    await client.Space.CreateSpaceAsync(type, new PersonalspacePolicy(), space.Skey);
+}
+catch (XrpcException ex) when (ex.Is(SpaceErrors.SpaceAlreadyExists))
+{
+    Console.WriteLine("(it already exists)");
+}
 
-var space = created.Uri;
 Console.WriteLine($"space:     {space}");
 Console.WriteLine($"authority: {space.Authority}");
 Console.WriteLine($"type:      {space.SpaceType}");
@@ -64,13 +66,13 @@ Console.WriteLine($"skey:      {space.Skey}\n");
 
 var write = await client.Space.CreateRecordAsync(
     space, did, Nsid.Parse("com.example.bookmark"),
-    new
+    new Dictionary<string, object>
     {
         // Records in a space are ordinary Lexicon-typed records; only the perimeter differs.
-        type = "com.example.bookmark",
-        url = "https://atproto.com/blog/atproto-spaces-alpha",
-        title = "AT Protocol Spaces",
-        createdAt = AtDatetime.Now(),
+        ["$type"] = "com.example.bookmark",
+        ["url"] = "https://atproto.com/guides/spaces",
+        ["title"] = "Atproto Spaces",
+        ["createdAt"] = AtDatetime.Now(),
     });
 
 Console.WriteLine($"wrote {write.Uri.Path}  ({write.Cid})\n");
@@ -79,22 +81,21 @@ Console.WriteLine("── Reading it back ──");
 await foreach (var record in client.Space.EnumerateRecordsAsync(space, did))
     Console.WriteLine($"  {record.Path}");
 
-// listSpaces is "spaces I have written to", not "spaces I am a member of" — a PDS only tracks
+// listSpaces is "spaces I have written to or own", not "spaces I am a member of" — a PDS only tracks
 // the former, since membership is the authority's business.
-var spaces = await client.Space.ListSpacesAsync(spaceType: Nsid.Parse("com.example.bookmarks"));
+var spaces = await client.Space.ListSpacesAsync(spaceType: type);
 Console.WriteLine($"\n{spaces.Spaces.Count} space(s) of this type hold data for this account.\n");
 
 // ── 2. Sync ───────────────────────────────────────────────────────────────
 //
-// A syncer keeps a running set hash over its own copy. When it matches the repo's signed
+// A syncer keeps a running set hash over its own copy. When it matches the repo's
 // commit, the copy is exactly current — and that comparison, not having received every
 // individual operation, is what makes the protocol self-healing.
 
 Console.WriteLine("── Syncing ──");
 
 var store = new ConsoleStore();
-using var didResolver = new CachingDidResolver();
-var syncer = new SpaceSyncer(space, store, didResolver);
+var syncer = new SpaceSyncer(space, store);
 var cursor = new SpaceRepoCursor(did);
 
 var result = await syncer.SyncRepoAsync(client.Space, cursor);
@@ -105,10 +106,8 @@ Console.WriteLine($"digest:  {Convert.ToHexStringLower(cursor.Commit.Digest())[.
 
 if (result.Commit is not null)
 {
-    // The signature covers only (space, author, rev, ikm) — never the digest, which is bound
-    // by a symmetric MAC instead. A leaked commit therefore proves nothing about its contents.
     Console.WriteLine($"commit:  ver={result.Commit.Ver} rev={result.Commit.Rev} " +
-                      $"hash={Convert.ToHexStringLower(result.Commit.Hash)[..16]}…");
+                      $"data={Convert.ToHexStringLower(result.Commit.Data)[..16]}…");
     Console.WriteLine($"matches: {cursor.Commit.Matches(result.Commit)}");
 }
 
@@ -119,16 +118,16 @@ Console.WriteLine($"persisted {savedState.Length}-byte set-hash state at rev {sa
 // ── 3. Shared reads ───────────────────────────────────────────────────────
 //
 // Reading another member's repo needs a space credential: the application asks the user's PDS
-// for a delegation token, presents it to the space authority signed with a fresh key, and gets
-// back a credential bound to that key.
+// for a delegation token, presents it to the space authority together with a fresh key, and gets
+// back a credential bound to that key. Every repo it then reads is authenticated against the
+// #atproto_kem key in its author's DID document.
 
 Console.WriteLine("── Reading the space as a syncer would ──");
 
-await using var provider = new SpaceCredentialProvider(
-    client,
-    // A local PDS is not resolvable through the PLC directory, so point the provider at it
-    // directly. Against the real network this is resolved from the authority's DID document.
-    new SpaceCredentialOptions { HostResolver = (_, _) => Task.FromResult(pdsUrl) });
+using var didResolver = new CachingDidResolver(plcUrl is null
+    ? new IdentityResolverOptions()
+    : new IdentityResolverOptions { PlcDirectoryUrl = new Uri(plcUrl), AllowPrivateNetworks = true });
+await using var provider = new SpaceCredentialProvider(client, didResolver: didResolver);
 
 try
 {
@@ -136,20 +135,25 @@ try
     Console.WriteLine($"credential expires {credential.ExpiresAt:u}, bound to key {credential.Token.ConfirmationKeyId}");
 
     // The writer set: accounts that have written at least one record into the space and that its
-    // write policy admits. It is the sync boundary, not an access-control list — readers are
+    // policy admits. It is the sync boundary, not an access-control list — readers are
     // never enumerated.
-    await foreach (var writer in client.Space.EnumerateReposAsync(space))
+    using var host = await provider.CreateReaderForRepoAsync(space, space.Authority);
+    await foreach (var update in host.Space.EnumerateWritersAsync(space))
     {
-        Console.WriteLine($"\nwriter {writer.Did} @ repoRev {writer.RepoRev}, spaceRev {writer.SpaceRev}");
+        if (update is not SpaceRepoWrite writer)
+            continue;
 
-        using var reader = await provider.CreateReaderForRepoAsync(space, writer.Did);
-        await foreach (var record in reader.Space.EnumerateRecordsAsync(space, writer.Did))
+        Console.WriteLine($"\nwriter {writer.Repo} @ repoRev {writer.RepoRev}, spaceRev {writer.SpaceRev}");
+
+        using var reader = await provider.CreateReaderForRepoAsync(space, writer.Repo);
+        await using var download = await reader.Space.GetRepoAsync(space, writer.Repo);
+        foreach (var record in (await download.ReadAsync()).Records)
             Console.WriteLine($"  {record.Path}");
     }
 }
 catch (SpaceCredentialException ex) when (ex.Error == SpaceErrors.SpaceDeleted)
 {
-    // The durable signal that a space is gone: a syncer that missed notifySpaceDeleted learns
+    // The durable signal that a space is gone: a syncer that missed the deletion notice learns
     // it here, on its next renewal, and should drop every copy it holds.
     Console.WriteLine("The space was deleted — dropping every local copy.");
 }

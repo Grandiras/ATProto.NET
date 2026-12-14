@@ -23,7 +23,7 @@ namespace ATProtoNet.Server.EntityFrameworkCore;
 ///     .AddAtProtoSpaces(options => { /* … */ })
 ///     .AddAtProtoEfCoreJtiReplayStore&lt;SpaceDbContext&gt;()
 ///     .AddAtProtoEfCoreSpaceAuthority&lt;SpaceDbContext&gt;(credentialSigningKey)
-///     .AddAtProtoEfCoreSimpleSpace&lt;SpaceDbContext&gt;();
+///     .AddAtProtoEfCoreSpaceManagement&lt;SpaceDbContext&gt;();
 /// </code>
 /// </example>
 public static class SpaceStoreExtensions
@@ -69,12 +69,12 @@ public static class SpaceStoreExtensions
     }
 
     /// <summary>
-    /// Registers the <c>com.atproto.simplespace</c> endpoints over an EF Core-backed
-    /// <see cref="ISimpleSpaceStore"/>.
+    /// Registers the space management endpoints over an EF Core-backed
+    /// <see cref="ISpaceManagementStore"/>.
     /// </summary>
     /// <typeparam name="TContext">
     /// A <see cref="DbContext"/> configured with
-    /// <see cref="SpaceDbContext.ConfigureSimpleSpaceModel"/>.
+    /// <see cref="SpaceDbContext.ConfigureSpaceManagementModel"/>.
     /// </typeparam>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
@@ -82,11 +82,11 @@ public static class SpaceStoreExtensions
     /// A member list is never published to the network, so this — or another durable store — is
     /// what keeps a space's access control across a restart.
     /// </remarks>
-    public static IServiceCollection AddAtProtoEfCoreSimpleSpace<TContext>(this IServiceCollection services)
+    public static IServiceCollection AddAtProtoEfCoreSpaceManagement<TContext>(this IServiceCollection services)
         where TContext : DbContext
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        return services.AddSimpleSpace<EfCoreSimpleSpaceStore<TContext>>();
+        return services.AddSpaceManagement<EfCoreSpaceManagementStore<TContext>>();
     }
 }

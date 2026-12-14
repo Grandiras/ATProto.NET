@@ -7,17 +7,17 @@ using ATProtoNet.Spaces;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace ATProtoNet.Server.Spaces;
 
-/// <summary>Registers the space server: the credential verifiers, and the XRPC endpoints for a space authority, a repo host, or both.</summary>
+/// <summary>Registers the space server: the credential verifiers, and the XRPC endpoints for a space authority, a repo host, and a syncer.</summary>
 /// <remarks>
-/// <para>The two halves are registered separately because they are separate services in
-/// practice. A PDS is a repo host for its accounts and — through
-/// <c>com.atproto.simplespace</c> — an authority for the personal-data spaces anchored on them.
-/// A dedicated space service is an authority and nothing else. Register only the half a service
-/// actually implements: a route that answers is a route that has to be secured.</para>
+/// <para>The parts are registered separately because they are separate services in
+/// practice. A PDS is a repo host for its accounts and an authority for the spaces anchored on them,
+/// a dedicated space service is an authority and nothing else, and an application that syncs spaces is
+/// neither and needs only <see cref="AddSpaceNotificationReceiver{THandler}"/>. Register only what a
+/// service actually implements: a route that answers is a route that has to be secured.</para>
 /// <para>Endpoints are registered through the ordinary XRPC handler routing, so
 /// <c>MapXrpcEndpoints()</c> maps them alongside an application's own.</para>
 /// </remarks>
@@ -29,7 +29,7 @@ namespace ATProtoNet.Server.Spaces;
 ///         options.ServiceDid = Did.Parse("did:web:pds.example.com");
 ///     })
 ///     .AddSpaceAuthority&lt;MyAuthorityStore&gt;(signingKey)
-///     .AddSimpleSpace&lt;MySimpleSpaceStore&gt;()
+///     .AddSpaceManagement&lt;MyManagementStore&gt;()
 ///     .AddSpaceRepoHost&lt;MyRepoHost&gt;();
 ///
 /// app.MapXrpcEndpoints();
@@ -66,13 +66,14 @@ public static class SpaceServerExtensions
 
         services.AddHttpClient(HttpClientName, client =>
         {
-            // Both outbound paths here — fetching a client's metadata, asking a managing app —
+            // Fetching a client's metadata, asking a managing app and confirming a registration all
             // sit on the critical path of a credential request, so they fail fast rather than
-            // holding the exchange open.
+            // holding it open, and no answer to any of them is large.
             client.Timeout = TimeSpan.FromSeconds(10);
+            client.MaxResponseContentBufferSize = 256 * 1024;
         })
             // Every URL this client reaches comes from a party the service does not control: a
-            // subscriber's or managing app's DID document, a client ID. So it connects only to
+            // syncer's registration, a managing app's DID document, a client ID. So it connects only to
             // public addresses, follows no redirects, and honours the identity development opt-out.
             .ConfigurePrimaryHttpMessageHandler(sp =>
                 IdentityNetworkPolicy.CreateHandler(sp.GetRequiredService<IdentityResolverOptions>().AllowPrivateNetworks));
@@ -92,7 +93,7 @@ public static class SpaceServerExtensions
                 cache,
                 cache.UseDistributedCache ? sp.GetRequiredService<IDistributedCache>() : null,
                 sp.GetService<TimeProvider>(),
-                sp.GetService<Microsoft.Extensions.Logging.ILogger<CachingDidResolver>>(),
+                sp.GetService<ILogger<CachingDidResolver>>(),
                 ownsInner: true);
         });
         services.TryAddSingleton<ISpaceCallerResolver, ClaimsSpaceCallerResolver>();
@@ -119,7 +120,6 @@ public static class SpaceServerExtensions
         RequirePositive(options.CredentialLifetime, nameof(options.CredentialLifetime));
         ArgumentOutOfRangeException.ThrowIfGreaterThan(
             options.CredentialLifetime, SpaceTokens.MaxCredentialLifetime, nameof(options.CredentialLifetime));
-        RequirePositive(options.NotifyRegistrationLifetime, nameof(options.NotifyRegistrationLifetime));
         ArgumentOutOfRangeException.ThrowIfLessThan(options.ClockSkew, TimeSpan.Zero, nameof(options.ClockSkew));
         ArgumentNullException.ThrowIfNull(options.DidCache, nameof(options.DidCache));
         options.DidCache.Validate();
@@ -128,43 +128,26 @@ public static class SpaceServerExtensions
             ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(value, TimeSpan.Zero, name);
     }
 
-    /// <summary>Registers the space-authority endpoints: <c>getSpaceCredential</c>, <c>listRepos</c>, <c>registerNotify</c>, <c>unregisterNotify</c>, and <c>notifyWrite</c>, and the <see cref="SpaceCredentialRevoker"/>.</summary>
+    /// <summary>Registers the space-authority endpoints: <c>authorizeSpaceSync</c>, <c>listWriters</c> and <c>notifyRepoUpdate</c>, with the <see cref="SpaceSyncerNotifier"/> and the <see cref="SpaceCredentialRevoker"/>.</summary>
     /// <typeparam name="TStore">The authority's state store.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <param name="signingKey">
-    /// The key credentials are signed with. It must be the one published in the authority's DID
-    /// document at the entry <see cref="SpaceServerOptions.CredentialKeyId"/> names:
-    /// <c>#atproto</c> by default, or <c>#atproto_space</c> for a dedicated key.
-    /// </param>
-    /// <param name="serviceAuthKey">
-    /// The service's <c>#atproto</c> key, which signs outbound service auth (forwarded
-    /// notifications, deletion notices, managing-app checks) as
-    /// <see cref="SpaceServerOptions.ServiceDid"/>. Defaults to <paramref name="signingKey"/>,
-    /// which is that key unless credentials are signed with a dedicated <c>#atproto_space</c>
-    /// key. With a dedicated key, pass this or register an <see cref="ISpaceAccountSigner"/> that
-    /// signs as the service's DID; the host refuses to start with neither, since service auth is
-    /// only ever accepted from an <c>#atproto</c> key.
+    /// The authority's <c>#atproto</c> key, as its DID document publishes it. It signs the credentials, and
+    /// outbound service auth as <see cref="SpaceServerOptions.ServiceDid"/>.
     /// </param>
     /// <returns>The service collection for chaining.</returns>
     /// <remarks>
-    /// <para>An access policy must also be registered — <see cref="AddSimpleSpace{TStore}"/>
-    /// supplies the baseline one, or register your own <see cref="ISpaceAccessPolicy"/> before
-    /// calling this.</para>
-    /// <para>When an <see cref="ISimpleSpaceStore"/> is also registered — in either order — the
-    /// authority store is wrapped in a <see cref="SimpleSpaceAuthorityStore"/>, so a space
-    /// created through <c>com.atproto.simplespace.createSpace</c> is one this authority answers
-    /// <c>listRepos</c>, <c>registerNotify</c>, and <c>notifyWrite</c> for, and one deleted
-    /// through <c>deleteSpace</c> answers <c>SpaceDeleted</c>. A store registered as
+    /// <para>An access policy must also be registered — <see cref="AddSpaceManagement{TStore}"/>
+    /// supplies the baseline one, or register your own <see cref="ISpaceAccessPolicy"/> as a singleton.</para>
+    /// <para>When an <see cref="ISpaceManagementStore"/> is also registered — in either order — the
+    /// authority store is wrapped in a <see cref="SpaceManagementAuthorityStore"/>, so which spaces exist
+    /// is read from there. A store registered as
     /// <see cref="ISpaceAuthorityStore"/> before this call is left exactly as registered; wrap it
     /// yourself if it needs the same bridge.</para>
     /// <para><see cref="SpaceServerOptions.ServiceDid"/> is required: without it the host fails to
     /// start with an <see cref="Microsoft.Extensions.Options.OptionsValidationException"/>.</para>
-    /// <para>An <see cref="ISpaceAccountSigner"/>, when registered, signs outbound calls as the
-    /// account they speak for, which a service hosting its users' repos needs: the reference
-    /// authority accepts a write notification only from its writer.</para>
     /// </remarks>
-    public static IServiceCollection AddSpaceAuthority<TStore>(
-        this IServiceCollection services, AtProtoKey signingKey, AtProtoKey? serviceAuthKey = null)
+    public static IServiceCollection AddSpaceAuthority<TStore>(this IServiceCollection services, AtProtoKey signingKey)
         where TStore : class, ISpaceAuthorityStore
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -180,130 +163,133 @@ public static class SpaceServerExtensions
 
         services.TryAddSingleton<TStore>();
 
-        // Which spaces exist is space-management state, and when com.atproto.simplespace is the
-        // space management in use it is the one holding it — so the authority reads existence and
-        // deletion from there rather than keeping a second copy that createSpace never writes to.
         // Resolved rather than decided here, so the two registrations can be made in either order.
         services.TryAddSingleton<ISpaceAuthorityStore>(sp =>
         {
             var store = sp.GetRequiredService<TStore>();
 
-            return sp.GetService<ISimpleSpaceStore>() is { } spaces
-                ? new SimpleSpaceAuthorityStore(store, spaces)
+            return sp.GetService<ISpaceManagementStore>() is { } spaces
+                ? new SpaceManagementAuthorityStore(store, spaces)
                 : store;
         });
 
         services.TryAddSingleton(sp => new SpaceCredentialIssuer(signingKey, sp.GetRequiredService<SpaceServerOptions>()));
+        services.TryAddSingleton(sp => new ServiceAuthGenerator(
+            sp.GetRequiredService<SpaceServerOptions>().ServiceDid
+                ?? throw new InvalidOperationException(SpaceServerOptions.ServiceDidRequired),
+            signingKey));
 
-        services.TryAddSingleton(sp => CreateServiceAuth(
-            sp.GetRequiredService<SpaceServerOptions>(),
-            signingKey,
-            serviceAuthKey,
-            hasAccountSigner: sp.GetService<ISpaceAccountSigner>() is not null));
-
-        // Resolved at startup rather than at the first notification, so a key configuration that
-        // can only produce refused service auth stops the host instead of dropping every forward.
-        services.TryAddEnumerable(ServiceDescriptor.Singleton<IHostedService, SpaceAuthorityStartupCheck>());
-
-        services.TryAddSingleton(sp => new SpaceWriteNotifier(
+        services.TryAddSingleton(sp => new SpaceSyncerNotifier(
             sp.GetRequiredService<ISpaceAuthorityStore>(),
+            CreateHttpClient(sp),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<SpaceSyncerNotifier>>()));
+        services.TryAddSingleton<SpaceRepoUpdateProcessor>();
+
+        services.TryAddSingleton(sp => new SpaceCredentialRevoker(
+            sp.GetRequiredService<ISpaceAuthorityStore>(),
+            sp.GetRequiredService<ISpaceCredentialRevocationStore>(),
             sp.GetRequiredKeyedService<IDidResolver>(DidResolverKey),
             sp.GetRequiredService<ServiceAuthGenerator>(),
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName),
+            CreateHttpClient(sp),
+            sp.GetRequiredService<SpaceServerOptions>(),
             sp.GetService<ISpaceAccountSigner>(),
-            sp.GetService<Microsoft.Extensions.Logging.ILogger<SpaceWriteNotifier>>()));
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<SpaceCredentialRevoker>>()));
 
-        services.TryAddSingleton<SpaceCredentialRevoker>();
-
-        services.AddXrpcEndpoint<GetSpaceCredentialEndpoint>();
-        services.AddXrpcEndpoint<ListSpaceReposEndpoint>();
-        services.AddXrpcEndpoint<RegisterNotifyEndpoint>();
-        services.AddXrpcEndpoint<UnregisterNotifyEndpoint>();
-        services.AddXrpcEndpoint<NotifyWriteEndpoint>();
+        services.AddXrpcEndpoint<AuthorizeSpaceSyncEndpoint>();
+        services.AddXrpcEndpoint<ListSpaceWritersEndpoint>();
+        services.AddXrpcEndpoint<NotifyRepoUpdateEndpoint>();
 
         return services;
     }
 
-    // Builds the generator outbound service auth falls back to: signed as the service DID with its
-    // #atproto key.
-    //
-    // Throws InvalidOperationException: No service DID is configured, or credentials use a dedicated
-    // #atproto_space key and neither a service auth key nor an account signer was supplied.
-    internal static ServiceAuthGenerator CreateServiceAuth(
-        SpaceServerOptions options, AtProtoKey signingKey, AtProtoKey? serviceAuthKey, bool hasAccountSigner)
-    {
-        if (options.ServiceDid is null)
-            throw new InvalidOperationException(SpaceServerOptions.ServiceDidRequired);
+    private static HttpClient CreateHttpClient(IServiceProvider services) =>
+        services.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName);
 
-        if (serviceAuthKey is not null)
-            return new ServiceAuthGenerator(options.ServiceDid, serviceAuthKey);
-
-        if (!UsesDedicatedCredentialKey(options))
-            return new ServiceAuthGenerator(options.ServiceDid, signingKey);
-
-        if (!hasAccountSigner)
-            throw new InvalidOperationException(
-                $"Credentials are signed with the dedicated {SpaceAuthority.SigningKeyId} key, but service auth is only " +
-                $"accepted from an #atproto key. Pass the service's #atproto key to {nameof(AddSpaceAuthority)} as " +
-                $"serviceAuthKey, or register an {nameof(ISpaceAccountSigner)} that signs as {options.ServiceDid}.");
-
-        // The signer answers for the service's own DID. This generator is reached only for an
-        // account the signer holds no key for, and says truthfully which key it signs with; a
-        // receiver refuses it, as it would any service auth not signed by the account.
-        return new ServiceAuthGenerator(options.ServiceDid, signingKey, SpaceAuthority.SigningKeyId);
-    }
-
-    private static bool UsesDedicatedCredentialKey(SpaceServerOptions options) =>
-        options.CredentialKeyId is { } keyId &&
-        string.Equals(keyId.TrimStart('#'), SpaceAuthority.SigningKeyId.TrimStart('#'), StringComparison.Ordinal);
-
-    /// <summary>Registers the <c>com.atproto.simplespace</c> endpoints and its access policy — the space-management baseline every PDS must support.</summary>
+    /// <summary>Registers the methods a space's authority manages it with, and the access rules of the three baseline policies every PDS must support.</summary>
     /// <typeparam name="TStore">The store holding the spaces and their member lists.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
     /// <remarks>
-    /// Registering this also supplies the <see cref="ISpaceAccessPolicy"/> the authority's
-    /// credential exchange consults, so a service using <c>simplespace</c> needs no policy of its
-    /// own. A service running a bespoke space type registers its own policy instead and skips
-    /// this entirely.
+    /// <para>The methods are <c>com.atproto.space.createSpace</c>, <c>getSpace</c>, <c>updateSpace</c>,
+    /// <c>deleteSpace</c> and <c>removeWriter</c>, and <c>com.atproto.memberspace.putMembers</c>,
+    /// <c>removeMembers</c> and <c>listMembers</c>. They need <see cref="AddSpaceAuthority{TStore}"/> as
+    /// well, in either order.</para>
+    /// <para>Registering this also supplies the <see cref="ISpaceAccessPolicy"/> the authority consults. A
+    /// service with a policy of its own registers that instead and skips this entirely.</para>
+    /// <para>A policy that asks for itself or its member list to be published to readers is refused with
+    /// <c>UnsupportedPolicy</c>: that takes writing records into the authority's repo.</para>
     /// </remarks>
-    public static IServiceCollection AddSimpleSpace<TStore>(this IServiceCollection services)
-        where TStore : class, ISimpleSpaceStore
+    public static IServiceCollection AddSpaceManagement<TStore>(this IServiceCollection services)
+        where TStore : class, ISpaceManagementStore
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.TryAddSingleton<ISimpleSpaceStore, TStore>();
+        services.TryAddSingleton<ISpaceManagementStore, TStore>();
 
-        services.TryAddSingleton<ISimpleSpaceManagingAppClient>(sp => new SimpleSpaceManagingAppClient(
+        services.TryAddSingleton<ISpaceManagingAppClient>(sp => new SpaceManagingAppClient(
             sp.GetRequiredKeyedService<IDidResolver>(DidResolverKey),
             sp.GetRequiredService<ServiceAuthGenerator>(),
-            sp.GetRequiredService<IHttpClientFactory>().CreateClient(HttpClientName),
+            CreateHttpClient(sp),
             sp.GetService<ISpaceAccountSigner>(),
-            sp.GetService<Microsoft.Extensions.Logging.ILogger<SimpleSpaceManagingAppClient>>()));
+            sp.GetService<ILogger<SpaceManagingAppClient>>()));
 
-        services.TryAddSingleton<ISpaceAccessPolicy, SimpleSpaceAccessPolicy>();
+        services.TryAddSingleton<ISpaceAccessPolicy, BaselineSpaceAccessPolicy>();
+        services.TryAddSingleton<SpaceAdministration>();
+        services.TryAddSingleton<SpaceWriterRemover>();
 
-        services.AddXrpcEndpoint<CreateSimpleSpaceEndpoint>();
-        services.AddXrpcEndpoint<UpdateSimpleSpaceEndpoint>();
-        services.AddXrpcEndpoint<DeleteSimpleSpaceEndpoint>();
-        services.AddXrpcEndpoint<GetSimpleSpaceEndpoint>();
-        services.AddXrpcEndpoint<PutSimpleSpaceMemberEndpoint>();
-        services.AddXrpcEndpoint<RemoveSimpleSpaceMemberEndpoint>();
-        services.AddXrpcEndpoint<ListSimpleSpaceMembersEndpoint>();
+        services.AddXrpcEndpoint<CreateSpaceEndpoint>();
+        services.AddXrpcEndpoint<GetSpaceEndpoint>();
+        services.AddXrpcEndpoint<UpdateSpaceEndpoint>();
+        services.AddXrpcEndpoint<DeleteSpaceEndpoint>();
+        services.AddXrpcEndpoint<RemoveSpaceWriterEndpoint>();
+        services.AddXrpcEndpoint<PutSpaceMembersEndpoint>();
+        services.AddXrpcEndpoint<RemoveSpaceMembersEndpoint>();
+        services.AddXrpcEndpoint<ListSpaceMembersEndpoint>();
 
         return services;
     }
 
-    /// <summary>Registers the repo-host endpoints: <c>getRecord</c>, <c>listRecords</c>, <c>getLatestCommit</c>, <c>getRepo</c>, <c>listRepoOps</c>, <c>getBlob</c>, <c>listBlobs</c>, and <c>notifyCredentialRevoked</c>.</summary>
+    /// <summary>Registers the methods a space host calls on a syncer: <c>confirmRegistration</c> and <c>notifySpaceUpdate</c>.</summary>
+    /// <typeparam name="THandler">What knows the tokens this service registered with, and handles the updates.</typeparam>
+    /// <param name="services">The service collection.</param>
+    /// <returns>The service collection for chaining.</returns>
+    /// <remarks>It stands on its own: an application that only syncs spaces calls neither <see cref="AddAtProtoSpaces"/> nor anything else here.</remarks>
+    public static IServiceCollection AddSpaceNotificationReceiver<THandler>(this IServiceCollection services)
+        where THandler : class, ISpaceNotificationHandler
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.TryAddScoped<ISpaceNotificationHandler, THandler>();
+        services.AddXrpcEndpoint<ConfirmSpaceRegistrationEndpoint>();
+        services.AddXrpcEndpoint<NotifySpaceUpdateEndpoint>();
+
+        return services;
+    }
+
+    /// <summary>Registers the repo-host endpoints: <c>getRecord</c>, <c>listRecords</c>, <c>getLatestCommit</c>, <c>getRepo</c>, <c>listRepoOps</c>, <c>getBlob</c>, <c>listBlobs</c>, and <c>notifyCredentialsRevoked</c>, with the <see cref="SpaceRepoUpdateNotifier"/>.</summary>
     /// <typeparam name="THost">The implementation serving this host's permissioned repos.</typeparam>
     /// <param name="services">The service collection.</param>
     /// <returns>The service collection for chaining.</returns>
+    /// <remarks>
+    /// Call <see cref="SpaceRepoUpdateNotifier.NotifyInBackground"/> after each write into a space. For a
+    /// space under another authority that takes an <see cref="ISpaceAccountSigner"/>, which is also to be
+    /// registered.
+    /// </remarks>
     public static IServiceCollection AddSpaceRepoHost<THost>(this IServiceCollection services)
         where THost : class, ISpaceRepoHost
     {
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddScoped<ISpaceRepoHost, THost>();
+        services.TryAddSingleton(sp => new SpaceRepoUpdateNotifier(
+            sp.GetRequiredKeyedService<IDidResolver>(DidResolverKey),
+            CreateHttpClient(sp),
+            sp.GetService<ISpaceAccountSigner>(),
+            sp.GetService<SpaceRepoUpdateProcessor>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<SpaceRepoUpdateNotifier>>()));
 
         services.AddXrpcEndpoint<GetSpaceRecordEndpoint>();
         services.AddXrpcEndpoint<ListSpaceRecordsEndpoint>();
@@ -312,7 +298,7 @@ public static class SpaceServerExtensions
         services.AddXrpcEndpoint<ListSpaceRepoOpsEndpoint>();
         services.AddXrpcEndpoint<GetSpaceBlobEndpoint>();
         services.AddXrpcEndpoint<ListSpaceBlobsEndpoint>();
-        services.AddXrpcEndpoint<NotifyCredentialRevokedEndpoint>();
+        services.AddXrpcEndpoint<NotifyCredentialsRevokedEndpoint>();
 
         return services;
     }

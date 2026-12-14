@@ -1,6 +1,6 @@
 using System.Text.Json;
 using ATProtoNet.Identity;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
+using ATProtoNet.Lexicon.Com.AtProto.Memberspace;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Serialization;
 using ATProtoNet.Spaces;
@@ -10,7 +10,7 @@ namespace ATProtoNet.Tests.Spaces;
 
 public sealed class SpaceClientTests : IDisposable
 {
-    private static readonly SpaceUri Space = SpaceUri.Parse("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/space/com.atmoboards.forum/default");
+    private static readonly SpaceUri Space = SpaceUri.Parse("at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default");
     private static readonly Did Repo = Did.Parse("did:plc:z72i7hdynmk6r22z27h6tvur");
 
     // Distinct, well-formed CIDs for the payloads below.
@@ -20,7 +20,10 @@ public sealed class SpaceClientTests : IDisposable
     private readonly XrpcTestClient _fixture = new();
 
     private SpaceClient Space_ => _fixture.Client.Space;
-    private SimpleSpaceClient SimpleSpace => _fixture.Client.SimpleSpace;
+
+    // A commit as the Lexicon writes it: bytes are { "$bytes": "<base64>" }, unpadded.
+    private static readonly string CommitJson =
+        $$"""{"ver":1,"repo":"{{Repo}}","space":"{{Space}}","rev":"3l6oveex3ii2l","data":{"$bytes":"AQIDBA"} }""";
 
     public void Dispose() => _fixture.Dispose();
 
@@ -29,7 +32,7 @@ public sealed class SpaceClientTests : IDisposable
     [Fact]
     public async Task ListRepoOpsAsync_SendsEveryParameterItWasGiven()
     {
-        _fixture.On("com.atproto.space.listRepoOps", """{"ops":[]}""");
+        _fixture.On("com.atproto.space.listRepoOps", $$"""{"ops":[],"commit":{{CommitJson}}}""");
 
         await Space_.ListRepoOpsAsync(
             Space, Repo, since: Tid.Parse("3l6oveex3ii2l"), excludeValues: true, limit: 25, cursor: "c");
@@ -46,7 +49,7 @@ public sealed class SpaceClientTests : IDisposable
     [Fact]
     public async Task ListRepoOpsAsync_OmitsParametersLeftUnset()
     {
-        _fixture.On("com.atproto.space.listRepoOps", """{"ops":[]}""");
+        _fixture.On("com.atproto.space.listRepoOps", $$"""{"ops":[],"commit":{{CommitJson}}}""");
 
         await Space_.ListRepoOpsAsync(Space, Repo);
 
@@ -71,42 +74,66 @@ public sealed class SpaceClientTests : IDisposable
     // ── Response binding ─────────────────────────────────────────
 
     [Fact]
-    public async Task GetLatestCommitAsync_DecodesTheLexiconBytesFields()
+    public async Task GetLatestCommitAsync_WithASession_ReadsTheCommitAndAsksForNoMac()
     {
-        // Lexicon `bytes` arrives as { "$bytes": "<base64>" }, unpadded on the wire.
-        _fixture.On("com.atproto.space.getLatestCommit", """
-        {"commit":{"ver":1,
-          "hash":{"$bytes":"AQID"},
-          "ikm":{"$bytes":"BAUG"},
-          "sig":{"$bytes":"BwgJ"},
-          "mac":{"$bytes":"CgsM"},
-          "rev":"3l6oveex3ii2l"}}
-        """);
+        _fixture.On("com.atproto.space.getLatestCommit", $$"""{"commit":{{CommitJson}}}""");
 
-        var response = await Space_.GetLatestCommitAsync(Space, Repo);
+        var commit = (await Space_.GetLatestCommitAsync(Space, Repo)).Commit;
 
-        Assert.Equal(1, response.Commit.Ver);
-        Assert.Equal([1, 2, 3], response.Commit.Hash);
-        Assert.Equal([4, 5, 6], response.Commit.Ikm);
-        Assert.Equal([7, 8, 9], response.Commit.Sig);
-        Assert.Equal([10, 11, 12], response.Commit.Mac);
-        Assert.Equal("3l6oveex3ii2l", response.Commit.Rev);
+        Assert.Equal((1, Repo, Space, Tid.Parse("3l6oveex3ii2l")), (commit.Ver, commit.Repo, commit.Space, commit.Rev));
+        Assert.Equal([1, 2, 3, 4], commit.Data);
+        Assert.Null(_fixture.To("com.atproto.space.getLatestCommit").Single().HeaderOrDefault("Accept-Signature"));
+    }
+
+    private static readonly string WritersJson = $$"""
+        {"repos":[
+          {"$type":"com.atproto.space.defs#repoWrite","repo":"{{Repo}}","repoRev":"3l6oveex3ii2l","data":{"$bytes":"AQID"},"spaceRev":"3l6oveex3ii2m"},
+          {"$type":"com.atproto.space.defs#repoRemoved","repo":"{{Space.Authority}}","spaceRev":"3l6oveex3ii2n"},
+          {"$type":"com.example.later#kind","spaceRev":"3l6oveex3ii2o"}],
+         "cursor":"3l6oveex3ii2o"}
+        """;
+
+    [Fact]
+    public async Task ListWritersAsync_DecodesEveryKindOfEntry()
+    {
+        _fixture.On("com.atproto.space.listWriters", WritersJson);
+
+        var page = await Space_.ListWritersAsync(Space);
+
+        Assert.Equal("3l6oveex3ii2o", page.Cursor);
+        var write = Assert.IsType<SpaceRepoWrite>(page.Repos[0]);
+        Assert.Equal((Repo, Tid.Parse("3l6oveex3ii2l"), Tid.Parse("3l6oveex3ii2m")), (write.Repo, write.RepoRev, write.SpaceRev));
+        Assert.Equal([1, 2, 3], write.Data);
+        Assert.Equal(Space.Authority, Assert.IsType<SpaceRepoRemoved>(page.Repos[1]).Repo);
+        Assert.Equal("com.example.later#kind", Assert.IsType<UnknownSpaceUpdate>(page.Repos[2]).Type);
     }
 
     [Fact]
-    public async Task ListReposAsync_DecodesTheWriterSet()
+    public async Task EnumerateWritersAsync_StartsAfterTheCheckpointAndSkipsUnknownKinds()
     {
-        _fixture.On("com.atproto.space.listRepos", """
-        {"repos":[{"did":"did:plc:z72i7hdynmk6r22z27h6tvur","repoRev":"3l6oveex3ii2l","hash":{"$bytes":"AQID"},"spaceRev":"3l6oveex3ii2m"}],
-         "cursor":"next"}
-        """);
+        _fixture.On("com.atproto.space.listWriters", WritersJson);
 
-        var response = await Space_.ListReposAsync(Space);
+        var updates = await Space_.EnumerateWritersAsync(Space, after: Tid.Parse("3l6oveex3ii2a")).Take(2).ToListAsync();
 
-        Assert.Equal("next", response.Cursor);
-        var repo = Assert.Single(response.Repos);
-        Assert.Equal(Repo, repo.Did);
-        Assert.Equal([1, 2, 3], repo.Hash);
+        Assert.Equal([Repo, Space.Authority], updates.Select(update => update.Repo));
+        Assert.Contains("cursor=3l6oveex3ii2a", _fixture.To("com.atproto.space.listWriters").First().Uri.Query, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListSpacesAsync_FiltersByAuthorityAndReadsTheRevisions()
+    {
+        _fixture.On("com.atproto.space.listSpaces", $$"""
+            {"spaces":[{"space":"{{Space}}","spaceRev":"3l6oveex3ii2m"},{"space":"{{Space}}","repoRev":"3l6oveex3ii2l","data":{"$bytes":"AQID"} }]}
+            """);
+
+        var spaces = (await Space_.ListSpacesAsync(Space.SpaceType, Space.Authority)).Spaces;
+
+        var query = _fixture.To("com.atproto.space.listSpaces").Single().Uri.Query;
+        Assert.Contains($"spaceDid={Uri.EscapeDataString(Space.Authority.Value)}", query, StringComparison.Ordinal);
+        Assert.Contains("spaceType=com.atmoboards.forum", query, StringComparison.Ordinal);
+        Assert.Equal((null, "3l6oveex3ii2m"), (spaces[0].RepoRev?.Value, spaces[0].SpaceRev?.Value));
+        Assert.Equal((Space, "3l6oveex3ii2l"), (spaces[1].Space, spaces[1].RepoRev?.Value));
+        Assert.Equal([1, 2, 3], spaces[1].Data!);
     }
 
     [Fact]
@@ -116,7 +143,8 @@ public sealed class SpaceClientTests : IDisposable
         {"ops":[
           {"rev":"3l6oveex3ii2a","collection":"com.example.n","rkey":"a","cid":"{{Cid1}}","prev":null,"value":{"text":"hi"} },
           {"rev":"3l6oveex3ii2b","collection":"com.example.n","rkey":"a","cid":"{{Cid2}}","prev":"{{Cid1}}"},
-          {"rev":"3l6oveex3ii2c","collection":"com.example.n","rkey":"a","cid":null,"prev":"{{Cid2}}"}]}
+          {"rev":"3l6oveex3ii2c","collection":"com.example.n","rkey":"a","cid":null,"prev":"{{Cid2}}"}],
+         "commit":{{CommitJson}}}
         """);
 
         var response = await Space_.ListRepoOpsAsync(Space, Repo);
@@ -135,19 +163,6 @@ public sealed class SpaceClientTests : IDisposable
         Assert.Null(delete.Cid);
     }
 
-    [Fact]
-    public async Task ListRepoOpsAsync_OmitsTheCommitOnABackfillResponse()
-    {
-        // A commit arrives only at the head of the oplog; a paginated response carries a cursor
-        // and no commit, which is what tells a syncer it has not caught up yet.
-        _fixture.On("com.atproto.space.listRepoOps", """{"ops":[],"cursor":"more"}""");
-
-        var response = await Space_.ListRepoOpsAsync(Space, Repo);
-
-        Assert.Null(response.Commit);
-        Assert.Equal("more", response.Cursor);
-    }
-
     // Every Enumerate* helper's cursor, items and repeated-cursor stop: PaginationTests' enumerator theory.
 
     [Fact]
@@ -160,7 +175,7 @@ public sealed class SpaceClientTests : IDisposable
     [Fact]
     public async Task CreateRecordAsync_PostsTheRecordAndOmitsUnsetOptions()
     {
-        _fixture.On("com.atproto.space.createRecord", $$"""{"uri":"at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/space/com.atmoboards.forum/default/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.n/a","cid":"{{Cid1}}"}""");
+        _fixture.On("com.atproto.space.createRecord", $$"""{"uri":"at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.n/a","cid":"{{Cid1}}"}""");
 
         var result = await Space_.CreateRecordAsync(
             Space, Repo, Nsid.Parse("com.example.n"), new { text = "hi" });
@@ -193,128 +208,89 @@ public sealed class SpaceClientTests : IDisposable
         Assert.Equal("com.atproto.space.applyWrites#delete", writes[2].GetProperty("$type").GetString());
     }
 
-    // ── simplespace ──────────────────────────────────────────────
+    // ── Managing spaces ──────────────────────────────────────────
 
     [Fact]
-    public async Task CreateSpaceAsync_DefaultsBothPoliciesToAMemberListAndAppAccessToOpen()
+    public async Task CreateSpaceAsync_SendsThePolicyAndReturnsTheSpace()
     {
-        // readPolicy, writePolicy, and appAccess are all required on the wire, so the defaults are
-        // always sent rather than left for the server to assume.
-        _fixture.On("com.atproto.simplespace.createSpace", $$"""{"uri":"{{Space}}"}""");
+        _fixture.On("com.atproto.space.createSpace", $$"""{"space":"{{Space}}"}""");
 
-        await SimpleSpace.CreateSpaceAsync(Nsid.Parse("com.atmoboards.forum"));
+        var space = await Space_.CreateSpaceAsync(
+            Space.SpaceType, new MemberspacePolicy { PublicRead = true, AllowedApps = ["https://app.example.com/cm.json"] });
 
-        var body = _fixture.To("com.atproto.simplespace.createSpace").Single().JsonBody;
-        Assert.Equal(
-            SimpleSpaceTypes.MemberListPolicy, body.GetProperty("readPolicy").GetProperty("$type").GetString());
-        Assert.Equal(
-            SimpleSpaceTypes.MemberListPolicy, body.GetProperty("writePolicy").GetProperty("$type").GetString());
-        Assert.Equal(
-            SimpleSpaceTypes.Open, body.GetProperty("appAccess").GetProperty("$type").GetString());
-        Assert.False(body.TryGetProperty("skey", out _));
-        Assert.False(body.TryGetProperty("policy", out _));
-    }
-
-    [Fact]
-    public async Task CreateSpaceAsync_SerializesEachPolicyUnderItsOwnName()
-    {
-        _fixture.On("com.atproto.simplespace.createSpace", $$"""{"uri":"{{Space}}"}""");
-
-        await SimpleSpace.CreateSpaceAsync(
-            Nsid.Parse("com.atmoboards.forum"),
-            skey: RecordKey.Parse("default"),
-            readPolicy: new ManagingAppPolicy { ManagingApp = "did:web:example.com#forum" },
-            writePolicy: new PublicPolicy(),
-            appAccess: new AllowListAppAccess { Allowed = ["https://app.example.com/client-metadata.json"] });
-
-        var body = _fixture.To("com.atproto.simplespace.createSpace").Single().JsonBody;
-        var readPolicy = body.GetProperty("readPolicy");
-        Assert.Equal(SimpleSpaceTypes.ManagingAppPolicy, readPolicy.GetProperty("$type").GetString());
-        Assert.Equal("did:web:example.com#forum", readPolicy.GetProperty("managingApp").GetString());
-        Assert.Equal(SimpleSpaceTypes.PublicPolicy, body.GetProperty("writePolicy").GetProperty("$type").GetString());
-
-        var appAccess = body.GetProperty("appAccess");
-        Assert.Equal(SimpleSpaceTypes.AllowList, appAccess.GetProperty("$type").GetString());
-        Assert.Equal(
-            "https://app.example.com/client-metadata.json", appAccess.GetProperty("allowed")[0].GetString());
-    }
-
-    [Fact]
-    public async Task GetSpaceAsync_DeserializesThePolicyUnions()
-    {
-        // The shape the reference getSpace serves since the read/write split.
-        _fixture.On(
-            "com.atproto.simplespace.getSpace",
-            $$"""
-            {"uri":"{{Space}}",
-             "readPolicy":{"$type":"{{SimpleSpaceTypes.ManagingAppPolicy}}","managingApp":"did:web:example.com#forum"},
-             "writePolicy":{"$type":"{{SimpleSpaceTypes.PublicPolicy}}"},
-             "appAccess":{"$type":"{{SimpleSpaceTypes.AllowList}}",
-                          "allowed":["https://app.example.com/client-metadata.json"]}
-            }
+        Assert.Equal(Space, space);
+        AssertBody("com.atproto.space.createSpace", """
+            {"spaceType":"com.atmoboards.forum",
+             "policy":{"$type":"com.atproto.memberspace.policy","publicRead":true,"publicWrite":false,
+                       "allowedApps":["https://app.example.com/cm.json"],"publishPolicy":false,"publishMembers":false}}
             """);
+    }
 
-        var response = await SimpleSpace.GetSpaceAsync(Space);
+    public static TheoryData<string, Func<AtProtoClient, Task>, string> Management => new()
+    {
+        {
+            "com.atproto.space.updateSpace",
+            c => c.Space.UpdateSpaceAsync(Space, new ManagedspacePolicy { ManagingApp = "did:web:example.com#forum" }),
+            $$"""{"space":"{{Space}}","policy":{"$type":"com.atproto.managedspace.policy","managingApp":"did:web:example.com#forum","publishPolicy":false} }"""
+        },
+        { "com.atproto.space.deleteSpace", c => c.Space.DeleteSpaceAsync(Space), $$"""{"space":"{{Space}}"}""" },
+        { "com.atproto.space.removeWriter", c => c.Space.RemoveWriterAsync(Space, Repo), $$"""{"space":"{{Space}}","repo":"{{Repo}}"}""" },
+        { "com.atproto.space.clearRecords", c => c.Space.ClearRecordsAsync(Space, Repo), $$"""{"space":"{{Space}}","repo":"{{Repo}}"}""" },
+        {
+            "com.atproto.memberspace.putMembers",
+            c => c.Memberspace.PutMembersAsync(Space, [new SpaceMember { Did = Repo, Read = true, Write = false }]),
+            $$"""{"space":"{{Space}}","members":[{"did":"{{Repo}}","read":true,"write":false}]}"""
+        },
+        {
+            "com.atproto.memberspace.removeMembers", c => c.Memberspace.RemoveMembersAsync(Space, [Repo]),
+            $$"""{"space":"{{Space}}","dids":["{{Repo}}"]}"""
+        },
+    };
 
-        var readPolicy = Assert.IsType<ManagingAppPolicy>(response.ReadPolicy);
-        Assert.Equal("did:web:example.com#forum", readPolicy.ManagingApp);
-        Assert.IsType<PublicPolicy>(response.WritePolicy);
-        var appAccess = Assert.IsType<AllowListAppAccess>(response.AppAccess);
-        Assert.Single(appAccess.Allowed);
+    [Theory]
+    [MemberData(nameof(Management), DisableDiscoveryEnumeration = true)]
+    public async Task ManagementMethod_SendsTheLexiconsBody(string nsid, Func<AtProtoClient, Task> call, string body)
+    {
+        _fixture.On(nsid, "{}");
+
+        await call(_fixture.Client);
+
+        AssertBody(nsid, body);
     }
 
     [Fact]
-    public async Task UpdateSpaceAsync_OmitsWhicheverPolicyWasLeftAlone()
+    public async Task GetSpaceAsync_ReadsThePolicy()
     {
-        _fixture.On("com.atproto.simplespace.updateSpace", "{}");
+        _fixture.On("com.atproto.space.getSpace", $$"""{"space":"{{Space}}","policy":{"$type":"com.atproto.personalspace.policy"} }""");
 
-        await SimpleSpace.UpdateSpaceAsync(Space, writePolicy: new PublicPolicy());
-
-        var body = _fixture.To("com.atproto.simplespace.updateSpace").Single().JsonBody;
-        Assert.Equal(SimpleSpaceTypes.PublicPolicy, body.GetProperty("writePolicy").GetProperty("$type").GetString());
-        Assert.False(body.TryGetProperty("readPolicy", out _));
-        Assert.False(body.TryGetProperty("appAccess", out _));
-        Assert.False(body.TryGetProperty("policy", out _));
-    }
-
-    [Fact]
-    public async Task PutMemberAsync_SendsBothAccessFlags()
-    {
-        _fixture.On("com.atproto.simplespace.putMember", "{}");
-
-        await SimpleSpace.PutMemberAsync(Space, Repo, read: true, write: false);
-
-        var sent = _fixture.To("com.atproto.simplespace.putMember").Single();
-        Assert.EndsWith("/xrpc/com.atproto.simplespace.putMember", sent.Path);
-        var body = sent.JsonBody;
-        Assert.Equal(Space.Value, body.GetProperty("space").GetString());
-        Assert.Equal(Repo.Value, body.GetProperty("did").GetString());
-        Assert.True(body.GetProperty("read").GetBoolean());
-        Assert.False(body.GetProperty("write").GetBoolean());
+        Assert.IsType<PersonalspacePolicy>((await Space_.GetSpaceAsync(Space)).Policy);
     }
 
     [Fact]
     public async Task ListMembersAsync_ReadsEachMembersAccess()
     {
-        _fixture.On("com.atproto.simplespace.listMembers", $$"""{"members":[{"did":"{{Repo}}","read":false,"write":true}]}""");
+        _fixture.On("com.atproto.memberspace.listMembers", $$"""{"members":[{"did":"{{Repo}}","read":false,"write":true}]}""");
 
-        var member = Assert.Single((await SimpleSpace.ListMembersAsync(Space)).Members);
+        var member = Assert.Single((await _fixture.Client.Memberspace.ListMembersAsync(Space)).Members);
 
-        Assert.Equal(Repo, member.Did);
-        Assert.False(member.Read);
-        Assert.True(member.Write);
+        Assert.Equal((Repo, false, true), (member.Did, member.Read, member.Write));
     }
 
     [Fact]
-    public async Task CheckUserAccessAsync_SendsTheAccessKind()
+    public async Task CheckAccessAsync_LeavesOutWhatItIsNotGiven()
     {
-        _fixture.On("com.atproto.simplespace.checkUserAccess", """{"authorized":true}""");
+        _fixture.On("com.atproto.managedspace.checkAccess", """{"read":true,"write":false}""");
 
-        await SimpleSpace.CheckUserAccessAsync(Space, Repo, SimpleSpaceAccess.Write);
+        var access = await _fixture.Client.Managedspace.CheckAccessAsync(Space, Repo);
 
-        var query = _fixture.To("com.atproto.simplespace.checkUserAccess").Single().Uri.Query;
-        Assert.Contains($"user={Uri.EscapeDataString(Repo.Value)}", query, StringComparison.Ordinal);
-        Assert.Contains("access=write", query, StringComparison.Ordinal);
+        var query = _fixture.To("com.atproto.managedspace.checkAccess").Single().Uri.Query;
+        Assert.Contains($"repo={Uri.EscapeDataString(Repo.Value)}", query, StringComparison.Ordinal);
         Assert.DoesNotContain("clientId", query, StringComparison.Ordinal);
+        Assert.Equal((true, false), (access.Read, access.Write));
     }
+
+    private void AssertBody(string nsid, string expected) =>
+        Assert.True(
+            JsonElement.DeepEquals(JsonDocument.Parse(expected).RootElement, _fixture.To(nsid).Single().JsonBody),
+            _fixture.To(nsid).Single().JsonBody.GetRawText());
 }

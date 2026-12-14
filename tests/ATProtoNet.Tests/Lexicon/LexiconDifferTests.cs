@@ -38,7 +38,7 @@ public sealed class LexiconDifferTests
         new() { Id = id, Defs = new Dictionary<string, LexiconSchema> { ["main"] = new() { Type = type } } };
 
     private static LexiconDocument Space(
-        string key = "any", string name = "AtmoBoards Forum", List<string>? collections = null, Dictionary<string, string>? localizedNames = null) =>
+        string key = "any", string title = "AtmoBoards Forum", List<string>? collections = null, Dictionary<string, string>? localizedTitles = null) =>
         new()
         {
             Id = "com.atmoboards.forum",
@@ -48,8 +48,8 @@ public sealed class LexiconDifferTests
                 {
                     Type = "space",
                     Key = key,
-                    Name = name,
-                    LocalizedNames = localizedNames,
+                    Title = title,
+                    LocalizedTitles = localizedTitles,
                     Collections = collections ?? ["com.atmoboards.thread"],
                 },
             },
@@ -99,10 +99,10 @@ public sealed class LexiconDifferTests
             ChangeKind.SpaceCollectionRemoved, true, "com.atmoboards.reply"
         },
         { "space key changed", [Space()], [Space(key: "tid")], ChangeKind.SpaceKeyChanged, true, null },
-        { "space name changed", [Space()], [Space(name: "AtmoBoards Forums")], ChangeKind.SpaceNameChanged, false, "consent" },
+        { "space title changed", [Space()], [Space(title: "AtmoBoards Forums")], ChangeKind.SpaceTitleChanged, false, "consent" },
         {
-            "space localized name added", [Space()], [Space(localizedNames: new Dictionary<string, string> { ["es"] = "Foro" })],
-            ChangeKind.SpaceNameChanged, false, "main.name:lang.es"
+            "space localized title added", [Space()], [Space(localizedTitles: new Dictionary<string, string> { ["es"] = "Foro" })],
+            ChangeKind.SpaceTitleChanged, false, "main.title:lang.es"
         },
         { "space replaced by a record", [Space()], [Record("com.atmoboards.forum")], ChangeKind.TypeChanged, true, null },
     };

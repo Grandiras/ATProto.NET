@@ -7,19 +7,10 @@ namespace ATProtoNet.Server.Spaces;
 // How the space server reads DID documents: resolution failures become the space error contract's
 // SpaceVerificationException, and each kind of token has its key picked out of the document.
 //
-// Every signature check in the space flow ends at a key published in a DID document: a delegation
-// token's at the user's #atproto entry, and a space credential's at the authority's #atproto_space or
-// #atproto entry, whichever its kid names.
+// Every signature check in the space flow ends at the #atproto key of a DID document: the user's for a
+// delegation token, and the space authority's for a space credential.
 internal static class SpaceDidResolution
 {
-    // The kid values a delegation token may carry. Proposal 0016 requires #atproto: the user's PDS signs
-    // it with the account's own key.
-    public static readonly string[] DelegationKeyIds = [DidDocument.SigningKeyId];
-
-    // The kid values a space credential may carry: the authority's dedicated #atproto_space key, or its
-    // #atproto key.
-    public static readonly string[] CredentialKeyIds = [SpaceAuthority.SigningKeyId, DidDocument.SigningKeyId];
-
     // Resolves a DID, or refreshes it past any cached copy, reporting failure as a refusal.
     //
     // Throws SpaceVerificationException: The DID cannot be resolved.
@@ -41,49 +32,12 @@ internal static class SpaceDidResolution
         }
     }
 
-    // Checks a space token's kid against the fragments its kind may name, returning the fragment with
-    // its leading #.
+    // Verifies a space token against its issuer's #atproto key, through
+    // DidResolverExtensions.VerifyWithRefreshAsync: only a failure on the signature refetches the document.
     //
-    // A missing kid is refused rather than read as "try the usual keys": the reference implementation
-    // refuses it too, every conforming issuer (this SDK's SpaceTokens.Create included) sends one, and a
-    // verifier that guesses which key a token meant can be steered onto a key the issuer never used for
-    // it.
-    //
-    // The fragment is accepted with or without its #, as the reference accepts it, but never
-    // DID-qualified: the key always belongs to the token's own issuer.
-    //
-    // keyId: The token's kid.
-    //
-    // allowed: The fragments accepted, each with its leading #.
-    //
-    // error: The XRPC error name to report a refusal under.
-    //
-    // Throws SpaceVerificationException: Thrown when the token names no kid, or one outside allowed.
-    public static string RequireKeyId(string? keyId, IReadOnlyList<string> allowed, string error)
-    {
-        if (string.IsNullOrEmpty(keyId))
-            throw new SpaceVerificationException(error, "The token names no \"kid\"; a space token must.");
-
-        var fragment = keyId.StartsWith('#') ? keyId : "#" + keyId;
-        foreach (var candidate in allowed)
-            if (string.Equals(fragment, candidate, StringComparison.Ordinal))
-                return candidate;
-
-        throw new SpaceVerificationException(
-            error, $"The token's \"kid\" must be {string.Join(" or ", allowed)}; got '{keyId}'.");
-    }
-
-    // Verifies a space token against the key its issuer publishes under one verification-method
-    // fragment, with no fallback to any other, through DidResolverExtensions.VerifyWithRefreshAsync:
-    // only a failure on the signature refetches the document.
-    //
-    // The token named its key, so that key is the only one it verifies against. The #atproto_space to
-    // #atproto fallback of SpaceAuthority.GetSigningKey decides which key an authority signs with; a
-    // credential signed with the #atproto key says so in its kid.
+    // token: The token. Its kid must name #atproto; a missing one is refused rather than guessed at.
     //
     // issuer: The token issuer's DID.
-    //
-    // fragment: The fragment the token's kid named, from RequireKeyId.
     //
     // error: The XRPC error name to report a failed verification, or a missing or malformed key, under.
     //
@@ -97,12 +51,16 @@ internal static class SpaceDidResolution
     // fault here.
     public static async Task<(SpaceToken Token, string Key, DidDocument Document)> VerifyTokenAsync(
         this IDidResolver resolver,
+        SpaceToken token,
         Did issuer,
-        string fragment,
         string error,
         Func<string, SpaceToken> verify,
         CancellationToken cancellationToken)
     {
+        const string fragment = DidDocument.SigningKeyId;
+        if (token.KeyId != fragment)
+            throw new SpaceVerificationException(error, $"The token's \"kid\" must be {fragment}; got '{token.KeyId}'.");
+
         SpaceToken? verified = null;
         SpaceTokenException? failure = null;
         DidDocument? document = null;

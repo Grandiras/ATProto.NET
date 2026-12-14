@@ -1,7 +1,11 @@
+using System.Net;
+using System.Net.Sockets;
 using ATProtoNet.Admin;
+using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
 using ATProtoNet.Lexicon.Com.AtProto.Server;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
+using ATProtoNet.Lexicon.Com.AtProto.Memberspace;
+using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 
 namespace ATProtoNet.IntegrationTests;
@@ -18,7 +22,7 @@ public sealed record SpaceActor(AtProtoClient Client, Did Did, string Handle)
 }
 
 /// <summary>
-/// Provisions the accounts and spaces the permissioned-data tests run against, and tears them
+/// Provisions the accounts and spaces the space tests run against, and tears them
 /// down again.
 /// </summary>
 /// <remarks>
@@ -117,34 +121,30 @@ public sealed class SpaceNetworkFixture : IAsyncLifetime
     /// Creates a space owned by <see cref="Authority"/>, with a key derived from the calling test.
     /// </summary>
     /// <param name="skey">The space key. Give each test its own so they stay order-independent.</param>
-    /// <param name="readPolicy">Who the authority mints credentials for. Defaults to a member list.</param>
-    /// <param name="writePolicy">Whose writes the authority tracks. Defaults to a member list.</param>
-    /// <param name="appAccess">How the authority authorizes requesting apps. Defaults to open.</param>
+    /// <param name="policy">The space's policy. Defaults to a member list with no options set.</param>
     /// <param name="members">
     /// Accounts to put on the member list with read and write access. The owner is never one of
     /// them.
     /// </param>
-    public async Task<SpaceUri> CreateSpaceAsync(
-        string skey,
-        SimpleSpaceUserPolicy? readPolicy = null,
-        SimpleSpaceUserPolicy? writePolicy = null,
-        SimpleSpaceAppAccess? appAccess = null,
-        SpaceActor[]? members = null)
+    public async Task<SpaceUri> CreateSpaceAsync(string skey, SpacePolicy? policy = null, SpaceActor[]? members = null)
     {
-        var created = await Authority.Client.SimpleSpace.CreateSpaceAsync(
-            SpaceType, RecordKey.Parse(skey), readPolicy, writePolicy, appAccess);
-
-        var space = created.Uri;
+        var space = await Authority.Client.Space.CreateSpaceAsync(
+            SpaceType, policy ?? new MemberspacePolicy(), RecordKey.Parse(skey));
         _spaces.Add((Authority, space));
 
-        foreach (var member in members ?? [])
-            await Authority.Client.SimpleSpace.PutMemberAsync(space, member.Did, read: true, write: true);
+        if (members is not null)
+            await PutMembersAsync(space, members.Select(member => (member, true, true)).ToArray());
 
         return space;
     }
 
+    /// <summary>Puts accounts on the member list of a space of <see cref="Authority"/>'s.</summary>
+    public Task PutMembersAsync(SpaceUri space, params (SpaceActor Actor, bool Read, bool Write)[] members) =>
+        Authority.Client.Memberspace.PutMembersAsync(
+            space, members.Select(m => new SpaceMember { Did = m.Actor.Did, Read = m.Read, Write = m.Write }));
+
     /// <summary>Writes one record to an actor's own repo in a space.</summary>
-    public Task<Lexicon.Com.AtProto.Space.SpaceWriteResult> WriteAsync(
+    public Task<SpaceWriteResult> WriteAsync(
         SpaceActor actor,
         SpaceUri space,
         string text,
@@ -166,31 +166,67 @@ public sealed class SpaceNetworkFixture : IAsyncLifetime
     /// A credential provider acting as <paramref name="actor"/>, resolving hosts through the test
     /// network's PLC.
     /// </summary>
-    /// <param name="actor">The account whose session the delegation token is minted on.</param>
-    /// <param name="clientAttestationFactory">
-    /// Supplied when the test exercises the retry an <c>AppNotAuthorized</c> refusal triggers.
-    /// </param>
+    /// <param name="actor">The account whose session the delegation token is minted on, or <see langword="null"/> for none.</param>
+    /// <param name="options">The provider's options.</param>
+    /// <param name="httpClient">The client to reach hosts with, when a test tampers with what they answer.</param>
+    /// <param name="didResolver">A resolver other than <see cref="DidResolver"/>.</param>
     public SpaceCredentialProvider CreateProvider(
-        SpaceActor actor,
-        Func<string, CancellationToken, Task<string>>? clientAttestationFactory = null)
-        => new(
-            actor.Client,
-            new SpaceCredentialOptions { ClientAttestationFactory = clientAttestationFactory },
-            httpClient: null,
-            DidResolver);
+        SpaceActor? actor, SpaceCredentialOptions? options = null, HttpClient? httpClient = null, IDidResolver? didResolver = null) =>
+        new(actor?.Client, options, httpClient, didResolver ?? DidResolver);
 
     /// <summary>
-    /// Resolves an account's repo-signing key to a <c>did:key</c>, for verifying its commits.
+    /// Reads a space's writer set as its authority would, until <paramref name="until"/> holds or ten seconds
+    /// pass. A PDS reports its accounts' writes without making the write wait, so the set lags them.
     /// </summary>
-    /// <remarks>
-    /// This reads the key the way <see cref="SpaceSyncer"/> does, so the tests assert against
-    /// what an application would actually resolve. The PLC pinned by the reference dev network
-    /// publishes the legacy <c>EcdsaSecp256k1VerificationKey2019</c> form rather than the
-    /// <c>Multikey</c> that plc.directory serves; both are read since #98.
-    /// </remarks>
-    public async Task<string> ResolveSigningKeyAsync(Did did, CancellationToken cancellationToken = default)
-        => (await DidResolver.ResolveAsync(did, cancellationToken)).GetSigningKey()
-            ?? throw new InvalidOperationException($"'{did}' publishes no AT Protocol signing key.");
+    public async Task<IReadOnlyList<SpaceWriterUpdate>> ReadWritersAsync(
+        SpaceUri space, Func<IReadOnlyList<SpaceWriterUpdate>, bool> until, SpaceActor? reader = null)
+    {
+        await using var provider = CreateProvider(reader ?? Authority);
+        using var host = await provider.CreateReaderForRepoAsync(space, space.Authority);
+
+        List<SpaceWriterUpdate> writers;
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        do
+        {
+            writers = [];
+            await foreach (var writer in host.Space.EnumerateWritersAsync(space))
+                writers.Add(writer);
+            if (until(writers))
+                break;
+            await Task.Delay(100);
+        }
+        while (DateTimeOffset.UtcNow < deadline);
+
+        return writers;
+    }
+
+    /// <summary>Registers a fresh did:plc with the test network's PLC directory: an account whose keys the test holds, hosted at <paramref name="pdsUrl"/>.</summary>
+    /// <param name="signingKey">The account's <c>#atproto</c> key.</param>
+    /// <param name="kemKey">The account's <c>#atproto_kem</c> key, if it is to have one.</param>
+    /// <param name="services">Further service entries, by ID without the <c>#</c>.</param>
+    public async Task<Did> RegisterDidAsync(
+        AtProtoKey signingKey, string pdsUrl, AtProtoKey? kemKey = null, params (string Id, string Type, string Url)[] services)
+    {
+        using var rotationKey = AtProtoCrypto.GenerateK256Key();
+        var genesis = PlcOperationBuilder.CreateGenesisOperation(
+            [rotationKey.ToDidKey()], signingKey.ToDidKey(), Handle.Parse($"w{Guid.NewGuid():N}"[..12] + ".test"), pdsUrl);
+        if (kemKey is not null)
+            genesis["verificationMethods"]!["atproto_kem"] = kemKey.ToDidKey();
+        foreach (var (id, type, url) in services)
+            genesis["services"]![id] = new System.Text.Json.Nodes.JsonObject { ["type"] = type, ["endpoint"] = url };
+
+        using var http = new HttpClient();
+        var plc = new PlcClient(http, new Uri(TestConfig.PlcUrl), new IdentityResolverOptions { AllowPrivateNetworks = true });
+        return await plc.SubmitOperationAsync(PlcOperationBuilder.Sign(genesis, rotationKey));
+    }
+
+    /// <summary>A localhost URL nothing listens on yet, for a service the test hosts. A dev-mode PDS calls http on localhost.</summary>
+    public static string NextLocalUrl()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return $"http://localhost:{((IPEndPoint)listener.LocalEndpoint).Port}";
+    }
 
     public async ValueTask DisposeAsync()
     {
@@ -198,7 +234,7 @@ public sealed class SpaceNetworkFixture : IAsyncLifetime
         {
             try
             {
-                await owner.Client.SimpleSpace.DeleteSpaceAsync(space);
+                await owner.Client.Space.DeleteSpaceAsync(space);
             }
             catch
             {

@@ -9,8 +9,8 @@ public class SpaceTokensTests
 {
     private const string UserDid = "did:plc:z72i7hdynmk6r22z27h6tvur";
     private const string AuthorityDid = "did:plc:ewvi7nxzyoun6zhxrhs64oiz";
-    private const string Space = $"at://{AuthorityDid}/space/com.atmoboards.forum/default";
-    private const string HostAudience = $"{AuthorityDid}#atproto_space_host";
+    private const string Space = $"at:space/{AuthorityDid}/com.atmoboards.forum/default";
+    private const string HostAudience = $"{AuthorityDid}#atproto_pds";
     private const string ClientId = "https://app.example.com/client-metadata.json";
     private const string HolderKeyId = "did:key:zDnaehpewypegZXBqk8rh1EGpfU5c2vmdP6bXvg7sE2B2XiCW";
 
@@ -90,6 +90,15 @@ public class SpaceTokensTests
             SpaceTokens.Create(SpaceTokenType.Delegation, UserDid, Space, key, audience: HostAudience));
 
         Assert.Equal(60, (token.ExpiresAt - token.IssuedAt).TotalSeconds, 1);
+    }
+
+    [Fact]
+    public void Create_CredentialWithAnAudience_Throws()
+    {
+        using var key = AtProtoCrypto.GenerateP256Key();
+
+        Assert.Throws<ArgumentException>(() => SpaceTokens.Create(
+            SpaceTokenType.Credential, AuthorityDid, Space, key, audience: HostAudience, confirmationKeyId: HolderKeyId));
     }
 
     [Fact]
@@ -175,15 +184,16 @@ public class SpaceTokensTests
     }
 
     [Fact]
-    public void Create_CredentialWithADedicatedSpaceKey_NamesItInTheKid()
+    public void Create_KeyId_IsTheAttestationsAloneToChoose()
     {
         using var key = AtProtoCrypto.GenerateP256Key();
+        const string client = "https://app.example.com/client-metadata.json";
 
-        var jwt = SpaceTokens.Create(
-            SpaceTokenType.Credential, AuthorityDid, Space, key,
-            confirmationKeyId: HolderKeyId, keyId: SpaceAuthority.SigningKeyId);
+        var credential = SpaceTokens.Create(SpaceTokenType.Credential, AuthorityDid, Space, key, confirmationKeyId: HolderKeyId, keyId: "#other");
+        var attestation = SpaceTokens.Create(SpaceTokenType.ClientAttestation, client, client, key, audience: $"{AuthorityDid}#atproto_pds", keyId: "key-1");
 
-        Assert.Equal("#atproto_space", DecodePart(jwt, 0).GetProperty("kid").GetString());
+        Assert.Equal("#atproto", DecodePart(credential, 0).GetProperty("kid").GetString());
+        Assert.Equal("key-1", DecodePart(attestation, 0).GetProperty("kid").GetString());
     }
 
     /// <summary>Mints a credential with claims a test chooses, signed by <paramref name="key"/>.</summary>
@@ -488,7 +498,7 @@ public class SpaceTokensTests
         using var key = AtProtoCrypto.GenerateP256Key();
 
         Assert.Throws<SpaceTokenException>(() => SpaceTokens.Verify(
-            Parsed(key), key.ToDidKey(), expectedAudience: "did:plc:z72i7hdynmk6r22z27h6tvur#atproto_space_host"));
+            Parsed(key), key.ToDidKey(), expectedAudience: "did:plc:z72i7hdynmk6r22z27h6tvur#atproto_pds"));
     }
 
     [Fact]
@@ -498,7 +508,7 @@ public class SpaceTokensTests
 
         Assert.Throws<SpaceTokenException>(() => SpaceTokens.Verify(
             Parsed(key), key.ToDidKey(),
-            expectedSubject: SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/other")));
+            expectedSubject: SpaceUri.Parse($"at:space/{AuthorityDid}/com.atmoboards.forum/other")));
     }
 
     [Fact]

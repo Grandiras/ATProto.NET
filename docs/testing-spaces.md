@@ -1,94 +1,56 @@
 # Testing against a real space host
 
-The unit tests for [spaces](spaces.md) stub the HTTP layer: the cryptographic constructions are pinned against the reference implementation's own outputs, and the wire shape against hand-written JSON. That proves the SDK agrees with a *reading* of the specification. It cannot prove a server accepts what the SDK sends — whether the audience the SDK signs is the one the host expects for the request, whether the delegation token it presents as a bearer grant is honoured as one, whether the LtHash the SDK folds from an oplog lands on the digest the host independently signed.
+The unit tests for [spaces](spaces.md) stub the HTTP layer. They show that the SDK agrees with a reading of
+the specification, not that a PDS accepts what it sends, or that the two compute the same digests and MACs.
 
-`tests/ATProtoNet.IntegrationTests/` carries that second set, behind `[RequiresFact(IntegrationRequirement.Spaces)]`. They skip unless the environment says a space host is there, so CI is unaffected — unless `ATPROTO_REQUIRE_INTEGRATION=1` is also set, in which case a missing prerequisite fails the test instead of skipping it.
+`tests/ATProtoNet.IntegrationTests/` has the tests that do, marked `[RequiresFact(IntegrationRequirement.Spaces)]`.
+They need a PDS that serves Spaces, and skip without one.
 
-## Where the alpha is published
+## What you need
 
-No stable PDS release serves `com.atproto.space.*`. The implementation lives on [bluesky-social/atproto#5187](https://github.com/bluesky-social/atproto/pull/5187) (branch `permissioned-data`), still an open draft whose endpoints may change. The SDK targets the 2026-10-01 alpha: implementation commit `679724ad`, proposal [`0c9c2e88`](https://github.com/bluesky-social/proposals/blob/0c9c2e88ba385809fc9ecba92f362389d9338e16/0016-permissioned-data/README.md). Bluesky does publish an alpha of it, announced in [AT Protocol Spaces (alpha)](https://atproto.com/blog/atproto-spaces-alpha):
-
-| Artifact | What it is |
-| --- | --- |
-| `ghcr.io/bluesky-social/atproto:pds-spaces-alpha` | The PDS as a container image, built from the `permissioned-data-alpha` branch. The tag moves, so pin the digest: `ghcr.io/bluesky-social/atproto@sha256:1cf9349e9f0e89789784569fed376cd647742ea7c368948625f44779ba03f150` is the 2026-10-01 alpha, built from `79d6307e` (the head of `permissioned-data-alpha`; the reference implementation is `679724ad`), which renames `type` to `spaceType`, signs space requests with HTTP Message Signatures instead of DPoP, and shortens credentials to ten minutes. It listens on port 3000 and is configured with the same `PDS_*` variables as the reference PDS image. |
-| `@atproto/pds@alpha`, `@atproto/dev-env@alpha` on npm | The same code as packages. `0.0.0-spaces-alpha-20261001173819` matches the image above. |
-| `https://spaces-alpha.host.bsky.network` | A hosted PDS running the alpha. Invite-only, updated weekly, and its data is not kept. |
-
-The tests provision and delete their own accounts, so they need admin access to the PDS. They also need the PLC directory it registers those accounts with. That rules out the hosted PDS, and the container image needs a PLC directory alongside it. The simplest host is the in-process dev network, which brings its own.
+- **A PDS.** `@atproto/pds` serves Spaces from version 0.6.0. The image `ghcr.io/bluesky-social/pds:latest` has
+  it, and reports version `0.4.6000` at `/xrpc/_health`. These tests were written against
+  `ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2`.
+- **A PLC directory of its own.** The tests create accounts, and test accounts do not belong in the public
+  directory. The npm package `@did-plc/server` has an in-memory one.
+- **The PDS's admin password.** The tests provision their own accounts and delete them afterwards, so run them
+  against a PDS kept for testing, never one with real accounts.
 
 ## Standing one up
 
-### From npm
-
-Requires Node 22+. The alpha dev network installs with pnpm. Several `@atproto/lex*` packages also have a plain `0.0.0` release on npm that still carries unresolved `workspace:*` dependencies, and the alpha's `^0.0.0-spaces-alpha-…` ranges resolve to it. The overrides pin them back to the alpha snapshot:
-
-```json
-{
-  "name": "space-net",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "@atproto/dev-env": "0.0.0-spaces-alpha-20261001173819"
-  },
-  "pnpm": {
-    "overrides": {
-      "@atproto/bsync": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-builder": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-cbor": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-client": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-data": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-document": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-installer": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-json": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-password-session": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-resolver": "0.0.0-spaces-alpha-20261001173819",
-      "@atproto/lex-schema": "0.0.0-spaces-alpha-20261001173819"
-    }
-  }
-}
-```
+With Node.js, in an empty directory, start the PLC directory and leave it running:
 
 ```bash
-npx pnpm@9 install
+npm install @did-plc/server@0.0.1
+cat > plc.cjs <<'EOF'
+const plc = require('@did-plc/server')
+plc.PlcServer.create({ db: plc.Database.mock(), port: 2582 }).start().then(() => console.log('plc up'))
+EOF
+node plc.cjs
 ```
 
-Then run a network — a PLC directory and a PDS, both in-process:
-
-```js
-// space-net.mjs
-import { TestNetworkNoAppView } from '@atproto/dev-env'
-
-const network = await TestNetworkNoAppView.create({
-  plc: { port: 2582 },
-  pds: { port: 2583 },
-})
-
-console.log('ready', network.pds.url, network.plc.url)
-process.on('SIGTERM', () => network.close().then(() => process.exit(0)))
-setInterval(() => {}, 1 << 30)
-```
+Then the PDS, on the host's network so that both reach each other on `localhost`:
 
 ```bash
-node space-net.mjs
+podman run -d --name spaces-pds --network host --tmpfs /pds \
+  -e PDS_HOSTNAME=localhost -e PDS_PORT=2583 -e PDS_DEV_MODE=true \
+  -e PDS_DATA_DIRECTORY=/pds -e PDS_BLOBSTORE_DISK_LOCATION=/pds/blocks \
+  -e PDS_DID_PLC_URL=http://localhost:2582 \
+  -e PDS_SERVICE_HANDLE_DOMAINS=.test -e PDS_INVITE_REQUIRED=false \
+  -e PDS_ADMIN_PASSWORD=admin-pass \
+  -e PDS_JWT_SECRET=$(openssl rand -hex 16) \
+  -e PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$(openssl rand -hex 32) \
+  ghcr.io/bluesky-social/pds:latest
+
+curl http://localhost:2583/xrpc/_health
 ```
 
-The dev PDS requires no invite codes and its admin password is `admin-pass`.
+`PDS_DEV_MODE` matters: it lets the PDS call services on `http://localhost`, which the notification tests and
+the managing app in the policy tests are. Both servers keep everything in memory. Restart them together, since
+a PDS whose PLC directory forgot its accounts cannot use them.
 
-### From source
-
-To test against a revision that has not been published yet, build the branch. Requires Node 22+ and pnpm. Pin the commit, since the branch moves:
-
-```bash
-git clone -b permissioned-data https://github.com/bluesky-social/atproto.git
-cd atproto
-git checkout 679724ad62eb9a02f7f40429c3c4fdd65d3e4c79   # the 2026-10-01 alpha's reference implementation
-pnpm install
-pnpm build                                              # test files fail to type-check; dist/ is still emitted
-pnpm --filter @atproto/oauth-provider-ui run build       # the PDS refuses to boot without this bundle
-```
-
-Run the same `space-net.mjs` from the repository root.
+With Docker, the command is the same. On macOS and Windows the host network is the virtual machine's, so the
+PDS cannot reach services on your `localhost` there without further setup.
 
 ## Running the tests
 
@@ -97,35 +59,63 @@ ATPROTO_TEST_SPACES=true \
 ATPROTO_PDS_URL=http://localhost:2583 \
 ATPROTO_PLC_URL=http://localhost:2582 \
 ATPROTO_PDS_ADMIN_PASSWORD=admin-pass \
-dotnet test tests/ATProtoNet.IntegrationTests/ -p:EnableSourceControlManagerQueries=false \
-  --filter "FullyQualifiedName~Space"
+dotnet test tests/ATProtoNet.IntegrationTests/ --filter "FullyQualifiedName~Space"
 ```
 
 | Variable | Meaning |
 | --- | --- |
-| `ATPROTO_TEST_SPACES` | `true` enables the space tests. Without it they skip. |
-| `ATPROTO_SPACES_PDS_URL` | The PDS serving `com.atproto.space.*`. Falls back to `ATPROTO_PDS_URL`, then `http://localhost:2583`. |
-| `ATPROTO_PLC_URL` | The PLC directory that PDS registers accounts with. Defaults to `http://localhost:2582`. |
-| `ATPROTO_PDS_ADMIN_PASSWORD` | Used to provision and delete the test accounts. |
+| `ATPROTO_TEST_SPACES` | `true` enables the space tests |
+| `ATPROTO_SPACES_PDS_URL` | The PDS, when it is another than `ATPROTO_PDS_URL`. Default `http://localhost:2583` |
+| `ATPROTO_PLC_URL` | The PLC directory that PDS registers accounts with. Default `http://localhost:2582` |
+| `ATPROTO_PDS_ADMIN_PASSWORD` | Provisions and deletes the test accounts |
+| `ATPROTO_REQUIRE_INTEGRATION` | `1` makes a missing prerequisite a failure instead of a skip. `dotnet test --filter` succeeds when every matched test skips, so set it in a job that is meant to run them |
 
-`ATPROTO_PLC_URL` matters more than it looks. A space credential is exchanged with, and a commit verified against, whatever the DID document says — so the tests have to resolve DIDs through the test network's own directory rather than the public one. `SpaceNetworkFixture` builds a `CachingDidResolver` over it, with the development opt-out (`AllowPrivateNetworks`) because the directory is on a private network, and hands that to `SpaceCredentialProvider` and `SpaceSyncer`; nothing else about the SDK is special-cased for the test network.
+[`samples/SpacesSample`](../samples/SpacesSample/Program.cs) runs against the same network, with
+`ATPROTO_PDS_URL`, `ATPROTO_PLC_URL` and an account of your own.
 
-Set `ATPROTO_REQUIRE_INTEGRATION=1` to make a missing prerequisite a failure rather than a skip — `dotnet test --filter` exits 0 when every matched test skips, so a job whose environment drifted would otherwise pass while verifying nothing.
+### In your own tests
+
+Point the SDK at the local directory with one resolver, and give it to everything that reads a space:
+
+```csharp
+using ATProtoNet.Spaces;
+
+using var didResolver = new CachingDidResolver(new IdentityResolverOptions
+{
+    PlcDirectoryUrl = new Uri("http://localhost:2582"),
+    AllowPrivateNetworks = true,   // for tests only: it lifts the SSRF policy
+});
+await using var provider = new SpaceCredentialProvider(client, didResolver: didResolver);
+```
+
+A server takes the same options through `builder.Services.AddAtProtoIdentity(options => …)`.
 
 ## What the tests cover
 
-`SpaceNetworkFixture` provisions three accounts, because a space is a three-party arrangement a stub cannot tell apart: an **authority** that owns the space and mints credentials, a **member** whose repo is read across the repo boundary, and an **outsider** the authority must refuse. Every test creates its own space, so the suite is order-independent.
+`SpaceNetworkFixture` provisions three accounts: an **authority** that owns the spaces, a **member** whose repo
+others read, and an **outsider** the authority must refuse. Every test creates its own space.
 
-| Suite | What only a real host can answer |
+| Suite | What it checks |
 | --- | --- |
-| `SpaceCredentialTests` | The two-hop exchange end to end, and the refusals that make it worth something: a replayed delegation token, a token for another space, a request signed by another key, a request signed for another audience, a credential presented as a bearer token. |
-| `SpaceRepoSyncTests` | The CAR round trip — write records, fetch `getRepo`, and verify the server's commit and index with `SpaceRepoCar.Verify`. This is the highest-value one: it checks the SDK's LtHash, commit-context encoding, MAC, and canonical DAG-CBOR ordering against a real implementation rather than against a reimplementation of the same spec. Then incremental sync over a real oplog, divergence detection, and the fallback to full recovery. |
-| `SimpleSpacePolicyTests` | Who a real authority admits: a non-member refused under `member-list`, an app refused under `#allowList`, revocation taking effect at the next renewal, and the repo boundary holding between two accounts on the same host. Then the read/write split: `putMember` replacing both flags, `updateSpace` replacing only the policy it names, a read-only member getting a credential while staying out of the writer set, a write-only member being tracked while refused a credential, and a `public` write policy tracking a non-member. |
-| `SpaceAccountSigningTests` | An SDK repo host notifying the reference authority of a write, as `ISpaceAccountSigner` makes it: signed as the writer (a DID the test registers in the network's PLC with a key it holds), the writer joins the authority's writer set; signed as the host's own service DID, the reference refuses it. |
+| `SpaceCredentialTests` | The exchange from delegation token to credential, and its refusals: a token used twice or for another space, an app password, a request signed by another key or for another audience, a credential sent as a bearer token |
+| `SpacePolicyTests` | Who each of the three policies admits, and whose writes it counts; member lists, published policies, a managing app served by the SDK |
+| `SpaceRepoSyncTests` | Whole repos, incremental sync page by page, recovery after a divergence, cleared repos, blobs, and the writer set's checkpoints |
+| `SpaceMacTests` | That a reader refuses commits, records and repos altered on the way, and refreshes a rotated key once |
+| `SpaceNotificationTests` | A receiver hosted with `AddSpaceNotificationReceiver`: registration, the sequence of updates, a gap and its catch-up, removal and deletion |
+| `SpaceDeletionTests` | What a deleted space leaves, clearing it, creating it again, and importing exported archives |
+| `SpaceRepoUpdateNotifierTests` | An SDK repo host reporting writes to the reference authority, and what that refuses |
+| `SpaceServerTests` | An SDK authority with a member on the reference PDS, revocation included, and an SDK repo host in a space of the reference authority |
 
-The reference implementation's own suite, `packages/pds/tests/space/`, is a good map of what else is worth asserting.
+Not covered, because it takes a credential's ten minutes: the notice that a registration expired.
 
-## Two things to know about the dev network
+## Good to know
 
-- **Its PLC is older than production's.** It publishes `EcdsaSecp256k1VerificationKey2019` verification methods, whose `publicKeyMultibase` is a bare uncompressed point; plc.directory publishes `Multikey`, whose value is multicodec-tagged. The SDK reads both (`DidDocument.GetSigningKey()`), so `SpaceSyncer` works against either network, and the fixture's `ResolveSigningKeyAsync` reads the key the same way.
-- **The writer set is eventually consistent.** `listRepos` is maintained from write notifications the writing PDS sends without awaiting, so a test that has just written polls for its own entry rather than expecting it on the next request. A test that asserts a writer is *absent* first waits for one that must be present — the authority, which is always admitted — so the absence means something.
+- **The writer set lags behind writes.** A PDS reports a write without making it wait, so a test that has just
+  written waits for the entry (`SpaceNetworkFixture.ReadWritersAsync`). To assert that a writer is *absent*, wait
+  for one that must appear first.
+- **The local directory publishes keys in an older form.** It serves `EcdsaSecp256k1VerificationKey2019` and
+  `EcdsaSecp256r1VerificationKey2019` entries, where plc.directory serves `Multikey`. The SDK reads both
+  (`DidDocument.TryGetVerificationKey`).
+
+The reference implementation's own tests, in `packages/pds/tests/space/` of
+[bluesky-social/atproto](https://github.com/bluesky-social/atproto), are a good map of what else to check.

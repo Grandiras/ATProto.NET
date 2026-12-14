@@ -94,10 +94,10 @@ public enum SpaceAction
 /// <remarks>
 /// <para>Omitted by default, so an ordinary record-access grant confers no administrative
 /// capability at all.</para>
-/// <para>The protocol does not enumerate what each verb permits, because space management is
-/// implementation-defined; each implementation maps the verbs onto its own administrative
-/// surface. In <c>com.atproto.simplespace</c>, for instance, <see cref="Update"/> authorizes
-/// <c>updateSpace</c> as well as <c>putMember</c> and <c>removeMember</c>.</para>
+/// <para>The verbs map onto <c>com.atproto.space.createSpace</c>, <c>updateSpace</c> and
+/// <c>deleteSpace</c>, and onto the administrative methods of the space's policy:
+/// <see cref="Update"/> authorizes <c>updateSpace</c> and <c>removeWriter</c>, and in a memberspace
+/// <c>putMembers</c> and <c>removeMembers</c> too.</para>
 /// </remarks>
 [Flags]
 public enum SpaceManage

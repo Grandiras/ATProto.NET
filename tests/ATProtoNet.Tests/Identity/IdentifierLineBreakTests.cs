@@ -25,7 +25,7 @@ public class IdentifierLineBreakTests
         { nameof(AtUri), "at://did:plc:z72i7hdynmk6r22z27h6tvur/app.bsky.feed.post/3jzfcijpj2z2a" },
         { nameof(Cid), "bafyreie5737gdxlw5i64vzichcalba3z2v5n6icifvx5xytvske7mr3hpm" },
         { nameof(AtDatetime), "1985-04-12T23:20:50.123Z" },
-        { nameof(SpaceUri), "at://did:plc:z72i7hdynmk6r22z27h6tvur/space/com.example.forum/main" },
+        { nameof(SpaceUri), "at:space/did:plc:z72i7hdynmk6r22z27h6tvur/com.example.forum/main" },
     };
 
     [Theory]

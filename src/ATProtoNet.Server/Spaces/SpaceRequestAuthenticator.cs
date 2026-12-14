@@ -6,21 +6,19 @@ using Microsoft.AspNetCore.Http;
 
 namespace ATProtoNet.Server.Spaces;
 
-/// <summary>What a verified credential-mint request establishes: which user, which app, and which key the credential about to be minted must be bound to.</summary>
-/// <param name="Delegation">The verified delegation token.</param>
-/// <param name="KeyId">
-/// The <c>did:key</c> of the P-256 key that signed the request, from its <c>keyid</c>. It becomes
-/// the issued credential's <c>cnf.kid</c>.
+/// <summary>What a verified request for a space credential establishes: which account, and which app.</summary>
+/// <param name="Delegation">
+/// The verified delegation token, or <see langword="null"/> when the request carried none. Only a space
+/// anyone may read does without one.
 /// </param>
 /// <param name="Attestation">
 /// The verified client attestation, or <see langword="null"/> when the request carried none.
-/// A space with open app access does not need one.
+/// Only a space that gates on app identity needs one.
 /// </param>
-public sealed record SpaceCredentialRequestAuth(
-    VerifiedDelegationToken Delegation, string KeyId, VerifiedClientAttestation? Attestation)
+public sealed record SpaceSyncRequestAuth(VerifiedDelegationToken? Delegation, VerifiedClientAttestation? Attestation)
 {
-    /// <summary>The user the requesting application is acting for.</summary>
-    public Did UserDid => Delegation.UserDid;
+    /// <summary>The account the requesting application is acting for, or <see langword="null"/> when it named none.</summary>
+    public Did? Account => Delegation?.UserDid;
 
     /// <summary>The attested client ID, or <see langword="null"/> when the app did not attest.</summary>
     /// <remarks>
@@ -31,19 +29,17 @@ public sealed record SpaceCredentialRequestAuth(
     public string? AttestedClientId => Attestation?.ClientId;
 }
 
-/// <summary>Pulls the space flow's credentials off an ASP.NET Core request and verifies them.</summary>
+/// <summary>Verifies what a request to a space server authenticates itself with.</summary>
 /// <remarks>
-/// <para>Two authentication shapes reach a space server, and they are not interchangeable. Both carry an
-/// <see cref="SpaceHttpSignature">HTTP message signature</see>, and both refuse a request whose
-/// <c>Authorization</c> header appears more than once.</para>
 /// <list type="bullet">
-/// <item><description><b>The credential exchange</b> (<c>getSpaceCredential</c>) carries a
-/// delegation token as <c>Authorization: Bearer</c> — it is an authorization grant, not an
-/// access token — signed by the key the credential will be bound to.</description></item>
-/// <item><description><b>Every subsequent read</b> carries the credential as
-/// <c>Authorization: Atproto-Space</c> and the DID it is addressed to, signed by the bound
-/// key. The caller says which DID that must be: the repo owner for a repo operation, the space
-/// authority for a space-host operation.</description></item>
+/// <item><description><b>A request for a credential</b> (<c>authorizeSpaceSync</c>) carries a
+/// delegation token and a client attestation in its body, either, both or neither.</description></item>
+/// <item><description><b>Every read</b> carries the credential as
+/// <c>Authorization: Atproto-Space-Credential</c> and the DID it is addressed to, with an
+/// <see cref="SpaceHttpSignature">HTTP message signature</see> over both by the key the credential is
+/// bound to. The caller says which DID that must be: the repo owner for a repo operation, the space
+/// authority for a space-host operation. A request whose <c>Authorization</c> header appears more than
+/// once is refused.</description></item>
 /// </list>
 /// </remarks>
 public sealed class SpaceRequestAuthenticator
@@ -51,18 +47,15 @@ public sealed class SpaceRequestAuthenticator
     private readonly SpaceDelegationTokenVerifier _delegationVerifier;
     private readonly SpaceCredentialVerifier _credentialVerifier;
     private readonly SpaceClientAttestationVerifier _attestationVerifier;
-    private readonly SpaceServerOptions _options;
 
     /// <summary>Creates an authenticator.</summary>
     /// <param name="delegationVerifier">Verifies delegation tokens.</param>
     /// <param name="credentialVerifier">Verifies space credentials.</param>
     /// <param name="attestationVerifier">Verifies client attestations.</param>
-    /// <param name="options">Server options.</param>
     public SpaceRequestAuthenticator(
         SpaceDelegationTokenVerifier delegationVerifier,
         SpaceCredentialVerifier credentialVerifier,
-        SpaceClientAttestationVerifier attestationVerifier,
-        SpaceServerOptions? options = null)
+        SpaceClientAttestationVerifier attestationVerifier)
     {
         ArgumentNullException.ThrowIfNull(delegationVerifier);
         ArgumentNullException.ThrowIfNull(credentialVerifier);
@@ -71,51 +64,29 @@ public sealed class SpaceRequestAuthenticator
         _delegationVerifier = delegationVerifier;
         _credentialVerifier = credentialVerifier;
         _attestationVerifier = attestationVerifier;
-        _options = options ?? new SpaceServerOptions();
     }
 
-    /// <summary>Verifies a <c>getSpaceCredential</c> request: its delegation token, its signature, and its client attestation when it presented one.</summary>
-    /// <param name="context">The HTTP context.</param>
-    /// <param name="clientAttestation">
-    /// The <c>clientAttestation</c> field from the request body, or <see langword="null"/>.
-    /// </param>
-    /// <param name="requestedSpace">
-    /// The space named in the request body. The delegation token's subject must agree with it.
-    /// </param>
-    /// <exception cref="SpaceVerificationException">Thrown when any check fails.</exception>
-    public async Task<SpaceCredentialRequestAuth> AuthenticateCredentialRequestAsync(
-        HttpContext context,
+    /// <summary>Verifies what an <c>authorizeSpaceSync</c> request presented.</summary>
+    /// <param name="space">The space named in the request, which the delegation token must name too.</param>
+    /// <param name="delegationToken">The <c>delegationToken</c> field, if any.</param>
+    /// <param name="clientAttestation">The <c>clientAttestation</c> field, if any.</param>
+    /// <exception cref="SpaceVerificationException">Thrown when either is present and does not verify.</exception>
+    public async Task<SpaceSyncRequestAuth> AuthenticateSyncRequestAsync(
+        SpaceUri space,
+        string? delegationToken,
         string? clientAttestation,
-        SpaceUri requestedSpace,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(requestedSpace);
+        ArgumentNullException.ThrowIfNull(space);
 
-        var authorization = SingleAuthorization(context);
-        var (scheme, token) = ReadAuthorization(authorization);
-        if (!string.Equals(scheme, "Bearer", StringComparison.OrdinalIgnoreCase))
-            throw new SpaceVerificationException(
-                SpaceErrors.InvalidDelegationToken,
-                "A delegation token is presented under the Bearer scheme.");
+        var delegation = string.IsNullOrEmpty(delegationToken)
+            ? null
+            : await _delegationVerifier.VerifyAsync(delegationToken, space, cancellationToken).ConfigureAwait(false);
+        var attestation = string.IsNullOrEmpty(clientAttestation)
+            ? null
+            : await _attestationVerifier.VerifyAsync(clientAttestation, space.HostAudience, cancellationToken).ConfigureAwait(false);
 
-        // No credential exists yet, so the signing key names itself, and is what the credential about to be
-        // minted will be bound to. Checked before the delegation token, as the reference does, so a request
-        // with a bad signature does not spend the token's jti.
-        var keyId = VerifySignature(
-            () => SpaceHttpSignature.VerifyExchange(authorization, Header(context, "Signature-Input"), Header(context, "Signature")));
-
-        var delegation = await _delegationVerifier.VerifyAsync(token, requestedSpace, cancellationToken).ConfigureAwait(false);
-
-        VerifiedClientAttestation? attestation = null;
-        if (!string.IsNullOrWhiteSpace(clientAttestation))
-        {
-            var audience = SpaceAuthority.HostAudience(
-                _options.ServiceDid ?? delegation.Space.Authority);
-            attestation = await _attestationVerifier.VerifyAsync(clientAttestation, audience, cancellationToken).ConfigureAwait(false);
-        }
-
-        return new SpaceCredentialRequestAuth(delegation, keyId, attestation);
+        return new SpaceSyncRequestAuth(delegation, attestation);
     }
 
     /// <summary>Verifies a request authenticated with a space credential.</summary>
@@ -159,28 +130,22 @@ public sealed class SpaceRequestAuthenticator
             ? parsed
             : throw new SpaceVerificationException(SpaceErrors.BadSpaceSignature, "The space audience is not a DID.");
 
-        VerifySignature(() => SpaceHttpSignature.VerifyRequest(
-            authorization, signedAudience, Header(context, "Signature-Input"), Header(context, "Signature"),
-            credential.Token.ConfirmationKeyId!));
+        try
+        {
+            SpaceHttpSignature.VerifyRequest(
+                authorization, signedAudience, Header(context, "Signature-Input"), Header(context, "Signature"),
+                credential.Token.ConfirmationKeyId!);
+        }
+        catch (SpaceSignatureException ex)
+        {
+            throw new SpaceVerificationException(SpaceErrors.BadSpaceSignature, ex.Message, ex);
+        }
 
         if (signedAudience != audience)
             throw new SpaceVerificationException(
                 SpaceErrors.BadSpaceAudience, "The space audience does not match the request.");
 
         return credential;
-    }
-
-    // Runs a signature check, answering its failure as BadSpaceSignature.
-    private static string VerifySignature(Func<string> verify)
-    {
-        try
-        {
-            return verify();
-        }
-        catch (SpaceSignatureException ex)
-        {
-            throw new SpaceVerificationException(SpaceErrors.BadSpaceSignature, ex.Message, ex);
-        }
     }
 
     // The Authorization header: absent is a challenge, repeated is malformed.

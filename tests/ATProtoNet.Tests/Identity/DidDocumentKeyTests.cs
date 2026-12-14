@@ -184,34 +184,6 @@ public sealed class DidDocumentKeyTests
         Assert.Equal(DidDocumentEntryStatus.Malformed, document.TryGetVerificationKey("#atproto", out _));
     }
 
-    // ── Space authority lookup ───────────────────────────────
-
-    [Fact]
-    public void SpaceAuthorityGetSigningKey_FallsBackToALegacyAtprotoEntry()
-    {
-        var (document, expected) = LegacyDocument("#atproto");
-
-        Assert.Equal(expected, SpaceAuthority.GetSigningKey(document));
-    }
-
-    [Fact]
-    public void SpaceAuthorityGetSigningKey_PrefersTheSpaceEntry()
-    {
-        var (legacy, spaceKey) = LegacyDocument("#atproto_space");
-        using var accountKey = AtProtoCrypto.GenerateP256Key();
-        var document = new DidDocument
-        {
-            Id = legacy.Id,
-            VerificationMethod =
-            [
-                .. legacy.VerificationMethod,
-                new() { Id = $"{Did}#atproto", Type = "Multikey", PublicKeyMultibase = accountKey.ToMultikey() },
-            ],
-        };
-
-        Assert.Equal(spaceKey, SpaceAuthority.GetSigningKey(document));
-    }
-
     private static VerificationMethod LegacyMethod(string type, ECPoint q, string fragment = "#atproto") => new()
     {
         Id = $"{Did}{fragment}",

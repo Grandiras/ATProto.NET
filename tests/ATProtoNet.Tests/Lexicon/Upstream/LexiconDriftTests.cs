@@ -21,13 +21,6 @@ public partial class LexiconDriftTests
 {
     private static UpstreamLexicons Upstream => UpstreamLexicons.Instance;
 
-    /// <summary>
-    /// NSIDs the SDK uses that the snapshot deliberately lacks, by prefix. Permissioned data
-    /// (<c>com.atproto.space.*</c>, <c>com.atproto.simplespace.*</c>) is a proposal that is not on
-    /// upstream <c>main</c> yet.
-    /// </summary>
-    private static readonly string[] NotUpstream = ["com.atproto.space.", "com.atproto.simplespace."];
-
     // ──────────────────────────────────────────────────────────
     //  Methods
     // ──────────────────────────────────────────────────────────
@@ -39,7 +32,7 @@ public partial class LexiconDriftTests
         Assert.True(calls.Count > 150, $"Only {calls.Count} XRPC call sites found; is the scan still matching?");
 
         var failures = new List<string>();
-        foreach (var call in calls.Where(c => !IsNotUpstream(c.Nsid)))
+        foreach (var call in calls)
         {
             var kind = Upstream.KindOf(call.Nsid);
             var expected = call.IsGet ? "query" : "procedure";
@@ -58,7 +51,7 @@ public partial class LexiconDriftTests
         Assert.True(SdkSource.NsidLiterals.Count > 250, "Too few NSID literals found; is the scan still matching?");
 
         var failures = SdkSource.NsidLiterals
-            .Where(l => !IsNotUpstream(l.Value) && !Upstream.TryGetDef(l.Value, out _))
+            .Where(l => !Upstream.TryGetDef(l.Value, out _))
             .Select(l => $"{l.Value} ({l.Location})")
             .Distinct()
             .ToList();
@@ -76,7 +69,7 @@ public partial class LexiconDriftTests
         Assert.True(calls.Count > 100, $"Only {calls.Count} query-parameter call sites found; is the scan still matching?");
 
         var failures = new List<string>();
-        foreach (var call in calls.Where(c => !IsNotUpstream(c.Nsid)))
+        foreach (var call in calls)
         {
             var known = Upstream.TryGetObject($"{call.Nsid}#params", out var schema)
                 ? UpstreamLexicons.PropertiesOf(schema)
@@ -262,7 +255,6 @@ public partial class LexiconDriftTests
     private static readonly HashSet<Type> LexiconModels = typeof(AtProtoClient).Assembly.GetTypes()
         .Where(t => t.Namespace is { } ns
             && (ns.StartsWith("ATProtoNet.Lexicon.", StringComparison.Ordinal) || ns == "ATProtoNet.Models")
-            && !IsNotUpstream(NsidPrefix(t) + ".")
             && !t.IsDefined(typeof(CompilerGeneratedAttribute))
             && JsonNames(t).Any())
         .ToHashSet();
@@ -351,9 +343,6 @@ public partial class LexiconDriftTests
     private static string Name(Type type) => type.FullName!["ATProtoNet.".Length..];
 
     private static string ShortName(string constantsClass) => constantsClass[(constantsClass.LastIndexOf('.') + 1)..];
-
-    private static bool IsNotUpstream(string nsid) =>
-        NotUpstream.Any(p => nsid.StartsWith(p, StringComparison.Ordinal));
 
     private static bool Matches(string allowListKey, string key) =>
         allowListKey.EndsWith('*')

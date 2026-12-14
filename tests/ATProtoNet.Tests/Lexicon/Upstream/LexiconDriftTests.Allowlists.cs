@@ -66,6 +66,33 @@ public partial class LexiconDriftTests
         [typeof(Chat.Moderation.ChatActorMetadata)] = "chat.bsky.moderation.getActorMetadata#metadata",
         [typeof(Chat.Notification.ChatNotificationPreferences)] = "chat.bsky.notification.defs#preferences",
 
+        [typeof(AtProto.Space.SpaceNotifyEndpoint)] = "com.atproto.space.authorizeSpaceSync#notify",
+        [typeof(AtProto.Space.ListSpaceWritersResponse)] = "com.atproto.space.listWriters#output",
+        [typeof(AtProto.Space.GetSpaceRecordResponse)] = "com.atproto.space.getRecord#output",
+        [typeof(AtProto.Space.SpaceRecordView)] = "com.atproto.space.listRecords#record",
+        [typeof(AtProto.Space.ListSpaceRecordsResponse)] = "com.atproto.space.listRecords#output",
+        [typeof(AtProto.Space.ListSpaceBlobsResponse)] = "com.atproto.space.listBlobs#output",
+        [typeof(AtProto.Space.GetSpaceLatestCommitResponse)] = "com.atproto.space.getLatestCommit#output",
+        [typeof(AtProto.Space.SpaceRepoOpEntry)] = "com.atproto.space.listRepoOps#opEntry",
+        [typeof(AtProto.Space.ListSpaceRepoOpsResponse)] = "com.atproto.space.listRepoOps#output",
+        [typeof(AtProto.Space.CreateSpaceRecordRequest)] = "com.atproto.space.createRecord#input",
+        [typeof(AtProto.Space.PutSpaceRecordRequest)] = "com.atproto.space.putRecord#input",
+        [typeof(AtProto.Space.DeleteSpaceRecordRequest)] = "com.atproto.space.deleteRecord#input",
+        [typeof(AtProto.Space.ApplySpaceWritesRequest)] = "com.atproto.space.applyWrites#input",
+        [typeof(AtProto.Space.ApplySpaceWritesResponse)] = "com.atproto.space.applyWrites#output",
+        // removeWriter and clearRecords share one request shape.
+        [typeof(AtProto.Space.SpaceRepoRequest)] = "com.atproto.space.removeWriter#input",
+        [typeof(AtProto.Space.SpaceReference)] = "com.atproto.space.deleteSpace#input",
+        [typeof(AtProto.Space.ConfirmSpaceRegistrationRequest)] = "com.atproto.space.confirmRegistration#input",
+        [typeof(AtProto.Space.ConfirmSpaceRegistrationResponse)] = "com.atproto.space.confirmRegistration#output",
+        // createRecord and putRecord share this output.
+        [typeof(AtProto.Space.SpaceWriteResult)] = "com.atproto.space.createRecord#output",
+        [typeof(AtProto.Memberspace.SpaceMember)] = "com.atproto.memberspace.defs#member",
+        [typeof(AtProto.Memberspace.PutSpaceMembersRequest)] = "com.atproto.memberspace.putMembers#input",
+        [typeof(AtProto.Memberspace.RemoveSpaceMembersRequest)] = "com.atproto.memberspace.removeMembers#input",
+        [typeof(AtProto.Memberspace.ListSpaceMembersResponse)] = "com.atproto.memberspace.listMembers#output",
+        [typeof(AtProto.Managedspace.CheckSpaceAccessResponse)] = "com.atproto.managedspace.checkAccess#output",
+
         [typeof(AtProto.Admin.AccountInfo)] = "com.atproto.admin.defs#accountView",
         [typeof(AtProto.Admin.SubjectStatusDetail)] = "com.atproto.admin.defs#statusAttr",
         [typeof(AtProto.Admin.AdminDeleteAccountRequest)] = "com.atproto.admin.deleteAccount#input",
@@ -136,6 +163,12 @@ public partial class LexiconDriftTests
         [typeof(DataModel.CidLink)] = "The data model's CID link, not a Lexicon def.",
         [typeof(DataModel.CursorPage<>)] =
             "The base every cursored response derives from, holding the cursor every one has; the derived responses are checked one by one.",
+        [typeof(AtProto.Space.SpaceWriterUpdate)] =
+            "The base of repoWrite and repoRemoved, holding what both have; the two are checked one by one.",
+        [typeof(AtProto.Space.SpaceWriteOp)] =
+            "The base of applyWrites' create, update and delete, which are checked one by one.",
+        [typeof(AtProto.Space.SpaceWriteOpResult)] =
+            "applyWrites' createResult, updateResult and deleteResult in one type, with its $type to tell them apart.",
         [typeof(AtProto.Lexicon.LexiconPermissionSet)] =
             "A permission-set definition: part of the Lexicon language, which is not itself described in Lexicon.",
         [typeof(AtProto.Lexicon.LexiconPermission)] =

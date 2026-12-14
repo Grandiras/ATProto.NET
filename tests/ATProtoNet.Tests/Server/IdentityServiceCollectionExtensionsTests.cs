@@ -131,7 +131,7 @@ public class IdentityServiceCollectionExtensionsTests
     {
         using var userKey = ATProtoNet.Crypto.AtProtoCrypto.GenerateP256Key();
         var userDid = Did.Parse("did:plc:aaaaaaaaaaaaaaaaaaaaaaaa");
-        var space = ATProtoNet.Spaces.SpaceUri.Parse("at://did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/space/com.example.forum/default");
+        var space = ATProtoNet.Spaces.SpaceUri.Parse("at:space/did:plc:bbbbbbbbbbbbbbbbbbbbbbbb/com.example.forum/default");
         var fake = new StubDidResolver().PublishAccount(userDid, userKey);
 
         var services = new ServiceCollection()

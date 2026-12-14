@@ -44,6 +44,49 @@ internal abstract class SpaceRepoEndpointBase<TParams>(SpaceRequestAuthenticator
         return (space, repo);
     }
 
+    // Reads the MAC the request asks for. A reader with a space credential must ask for one, so that what it is
+    // sent can be traced to the repo's own host.
+    protected static SpaceMacRequest RequireMacRequest(HttpContext context, SpaceMacProfile profile)
+    {
+        try
+        {
+            return SpaceMac.ParseRequest(context.Request.Headers[SpaceMac.RequestHeader], profile)
+                ?? throw new FormatException($"A MAC must be requested with the tag \"{profile.Name}\".");
+        }
+        catch (FormatException ex)
+        {
+            throw new XrpcException(SpaceErrors.InvalidSpaceMac, ex.Message, ex);
+        }
+    }
+
+    // Adds the headers that authenticate what the response carries, under the secret the request's key share
+    // and the account's KEM key give.
+    protected async Task AddMacAsync(
+        HttpContext context, Did repo, SpaceMacRequest request,
+        Func<byte[], IReadOnlyDictionary<string, string>> createHeaders, CancellationToken cancellationToken)
+    {
+        var key = await RepoHost.GetKemKeyAsync(repo, cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException($"This host holds no {SpaceAuthority.KemKeyId} key for '{repo}'.");
+
+        byte[] sharedSecret;
+        try
+        {
+            sharedSecret = SpaceKem.Decapsulate(key, request.KeyShare);
+        }
+        catch (FormatException ex)
+        {
+            throw new XrpcException(SpaceErrors.InvalidSpaceMac, ex.Message, ex);
+        }
+
+        var headers = context.Response.Headers;
+        foreach (var (name, value) in createHeaders(sharedSecret))
+            headers[name] = value;
+        headers.Append("Vary", SpaceMac.RequestHeader);
+
+        // So that an app in a browser can read them from a cross-origin response.
+        headers.Append("Access-Control-Expose-Headers", $"{request.Profile.Name}, Signature-Input, Signature");
+    }
+
     // The error a repo host answers with when it holds nothing for a (space, repo) pair.
     //
     // It deliberately does not distinguish "member who has never written" from "not a member": the
@@ -66,11 +109,17 @@ internal sealed class GetSpaceRecordEndpoint(SpaceRequestAuthenticator authentic
         var collection = SpaceRequestValidation.Require(parameters.Collection, "collection");
         var rkey = SpaceRequestValidation.Require(parameters.Rkey, "rkey");
 
-        return await RepoHost.GetRecordAsync(space, repo, collection, rkey, cancellationToken).ConfigureAwait(false)
+        var mac = RequireMacRequest(context, SpaceMacProfile.Record);
+
+        var record = await RepoHost.GetRecordAsync(space, repo, collection, rkey, cancellationToken).ConfigureAwait(false)
                ?? throw new XrpcException(
                    SpaceErrors.RecordNotFound,
                    $"No record at {collection}/{rkey}.",
                    HttpStatusCode.NotFound);
+
+        await AddMacAsync(
+            context, repo, mac, secret => SpaceMac.CreateHeaders(record.Uri, record.Cid, mac, secret), cancellationToken).ConfigureAwait(false);
+        return record;
     }
 }
 
@@ -90,7 +139,6 @@ internal sealed class ListSpaceRecordsEndpoint(SpaceRequestAuthenticator authent
             space,
             repo,
             parameters.Collection,
-            parameters.Reverse ?? false,
             parameters.ExcludeValues ?? false,
             SpaceRequestValidation.Limit(parameters.Limit),
             parameters.Cursor,
@@ -110,8 +158,11 @@ internal sealed class GetSpaceLatestCommitEndpoint(SpaceRequestAuthenticator aut
     {
         var (space, repo) = await AuthenticateAsync(parameters, context, cancellationToken).ConfigureAwait(false);
 
+        var mac = RequireMacRequest(context, SpaceMacProfile.Commit);
+
         var commit = await RepoHost.GetLatestCommitAsync(space, repo, cancellationToken).ConfigureAwait(false)
                      ?? throw RepoNotFound(space, repo);
+        await AddMacAsync(context, repo, mac, secret => SpaceMac.CreateHeaders(commit, mac, secret), cancellationToken).ConfigureAwait(false);
 
         return new GetSpaceLatestCommitResponse { Commit = commit };
     }
@@ -129,7 +180,9 @@ internal sealed class ListSpaceRepoOpsEndpoint(SpaceRequestAuthenticator authent
     {
         var (space, repo) = await AuthenticateAsync(parameters, context, cancellationToken).ConfigureAwait(false);
 
-        return await RepoHost.ListRepoOpsAsync(
+        var mac = RequireMacRequest(context, SpaceMacProfile.Commit);
+
+        var page = await RepoHost.ListRepoOpsAsync(
                    space,
                    repo,
                    parameters.Since,
@@ -138,6 +191,9 @@ internal sealed class ListSpaceRepoOpsEndpoint(SpaceRequestAuthenticator authent
                    parameters.Cursor,
                    cancellationToken).ConfigureAwait(false)
                ?? throw RepoNotFound(space, repo);
+
+        await AddMacAsync(context, repo, mac, secret => SpaceMac.CreateHeaders(page.Commit, mac, secret), cancellationToken).ConfigureAwait(false);
+        return page;
     }
 }
 
@@ -156,21 +212,17 @@ internal sealed class ListSpaceBlobsEndpoint(SpaceRequestAuthenticator authentic
         return await RepoHost.ListBlobsAsync(
             space,
             repo,
-            parameters.Since,
             SpaceRequestValidation.Limit(parameters.Limit, defaultLimit: 500),
             parameters.Cursor,
             cancellationToken).ConfigureAwait(false);
     }
 }
 
-// Serves com.atproto.space.getRepo: an account's whole permissioned repo as a CAR.
+// Serves com.atproto.space.getRepo: an account's whole permissioned repo as a STAR archive.
 internal sealed class GetSpaceRepoEndpoint(SpaceRequestAuthenticator authenticator, ISpaceRepoHost repoHost)
     : SpaceRepoEndpointBase<GetSpaceRepoParameters>(authenticator, repoHost),
       IXrpcBlobQuery<GetSpaceRepoParameters>
 {
-    // The content type a repo CAR is served as.
-    public const string CarContentType = "application/vnd.ipld.car";
-
     public static Nsid Nsid { get; } = Nsid.Parse(SpaceNsids.GetRepo);
 
     public async Task<XrpcBlobResult> HandleAsync(
@@ -178,13 +230,24 @@ internal sealed class GetSpaceRepoEndpoint(SpaceRequestAuthenticator authenticat
     {
         var (space, repo) = await AuthenticateAsync(parameters, context, cancellationToken).ConfigureAwait(false);
 
-        var car = await RepoHost.GetRepoAsync(
-                      space, repo, parameters.ExcludeValues ?? false, cancellationToken).ConfigureAwait(false)
-                  ?? throw RepoNotFound(space, repo);
+        var mac = RequireMacRequest(context, SpaceMacProfile.Commit);
+
+        var content = await RepoHost.GetRepoAsync(space, repo, cancellationToken).ConfigureAwait(false)
+                      ?? throw RepoNotFound(space, repo);
+        try
+        {
+            await AddMacAsync(context, repo, mac, secret => SpaceMac.CreateHeaders(content.Commit, mac, secret), cancellationToken).ConfigureAwait(false);
+        }
+        catch
+        {
+            await content.Content.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
 
         // Only what is left to read: a host handing back a shared, already-positioned stream
         // would otherwise declare a length longer than the body it writes.
-        return new XrpcBlobResult(car, CarContentType, car.CanSeek ? car.Length - car.Position : null);
+        var star = content.Content;
+        return new XrpcBlobResult(star, SpaceRepoStar.ContentType, star.CanSeek ? star.Length - star.Position : null);
     }
 }
 
@@ -211,7 +274,7 @@ internal sealed class GetSpaceBlobEndpoint(SpaceRequestAuthenticator authenticat
     }
 }
 
-// Serves com.atproto.space.notifyCredentialRevoked: a space's authority telling this repo host that credentials it
+// Serves com.atproto.space.notifyCredentialsRevoked: a space's authority telling this repo host that credentials it
 // issued are revoked.
 //
 // Authenticated with service auth, not a space credential: the caller is the authority, not a reader. The token
@@ -227,14 +290,14 @@ internal sealed class GetSpaceBlobEndpoint(SpaceRequestAuthenticator authenticat
 // the credential does. Entries are kept for the longest a credential can verify (see SpaceCredentialRevocation),
 // and the call is idempotent.
 [AuthenticatesItself]
-internal sealed class NotifyCredentialRevokedEndpoint(
+internal sealed class NotifyCredentialsRevokedEndpoint(
     [FromKeyedServices(SpaceServerExtensions.DidResolverKey)] IDidResolver resolver,
     IJtiReplayStore replayStore,
     ISpaceRepoHost repoHost,
     ISpaceCredentialRevocationStore revocations,
     SpaceServerOptions options,
     TimeProvider? timeProvider = null)
-    : IXrpcProcedureVoid<NotifyCredentialRevokedRequest>
+    : IXrpcProcedureVoid<NotifyCredentialsRevokedRequest>
 {
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
@@ -244,10 +307,10 @@ internal sealed class NotifyCredentialRevokedEndpoint(
         new ServiceAuthVerifierOptions { ClockSkew = options.ClockSkew, MaxTokenLifetime = options.MaxSingleUseTokenLifetime },
         timeProvider);
 
-    public static Nsid Nsid { get; } = Nsid.Parse(SpaceNsids.NotifyCredentialRevoked);
+    public static Nsid Nsid { get; } = Nsid.Parse(SpaceNsids.NotifyCredentialsRevoked);
 
     public async Task HandleAsync(
-        NotifyCredentialRevokedRequest input, HttpContext context, CancellationToken cancellationToken = default)
+        NotifyCredentialsRevokedRequest input, HttpContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(input);
 
@@ -255,10 +318,10 @@ internal sealed class NotifyCredentialRevokedEndpoint(
         var space = SpaceRequestValidation.RequireSpace(input.Space);
         var credentials = input.Credentials;
         // An identifier no credential could carry would only take up room in the store.
-        if (credentials is not { Count: >= 1 and <= NotifyCredentialRevokedRequest.MaxCredentials } || !credentials.All(Jwt.IsUsableTokenId))
+        if (credentials is not { Count: >= 1 and <= NotifyCredentialsRevokedRequest.MaxCredentials } || !credentials.All(Jwt.IsUsableTokenId))
             throw new XrpcException(
                 XrpcErrors.InvalidRequest,
-                $"The \"credentials\" field must hold between 1 and {NotifyCredentialRevokedRequest.MaxCredentials} credential identifiers (jti).");
+                $"The \"credentials\" field must hold between 1 and {NotifyCredentialsRevokedRequest.MaxCredentials} credential identifiers (jti).");
 
         var caller = await VerifyCallerAsync(context, cancellationToken).ConfigureAwait(false);
 

@@ -42,7 +42,7 @@ public sealed class TestAccountSigner : ISpaceAccountSigner
 }
 
 /// <summary>
-/// Stands in for the authenticated session the <c>simplespace</c> administration endpoints read
+/// Stands in for the authenticated session the space management endpoints read
 /// their caller from, so a test can act as an account without an auth handler.
 /// </summary>
 public sealed class StubCallerResolver : ISpaceCallerResolver

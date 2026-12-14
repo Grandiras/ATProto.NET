@@ -1,4 +1,6 @@
 using System.Formats.Cbor;
+using System.Text.Json;
+using ATProtoNet.Identity;
 using ATProtoNet.Repo;
 
 namespace ATProtoNet.Spaces;
@@ -20,6 +22,19 @@ internal static class SpaceRecordCbor
 {
     // The CBOR tag DAG-CBOR marks a CID link with.
     private const ulong CidTag = 42;
+
+    // Whether a record's JSON value encodes to its CID.
+    public static bool HasCid(JsonElement value, Cid cid)
+    {
+        try
+        {
+            return DagCborEncoder.EncodeWithCid(value).Cid == cid;
+        }
+        catch (Exception ex) when (DagCborDecoder.IsMalformed(ex))
+        {
+            return false;
+        }
+    }
 
     // Validates block as a single record map.
     //
@@ -93,8 +108,8 @@ internal static class SpaceRecordCbor
                 if (reader.PeekState() != CborReaderState.ByteString)
                     throw new FormatException("tag 42 must wrap a byte string.");
                 var link = reader.ReadDefiniteLengthByteString().Span;
-                if (link.Length < 2 || link[0] != 0x00)
-                    throw new FormatException("a CID link must be a byte string starting with the 0x00 multibase prefix.");
+                if (link.IsEmpty || link[0] != 0x00 || !Cid.IsValid(link[1..]))
+                    throw new FormatException("a CID link must be the 0x00 multibase prefix and a CID.");
                 break;
 
             case CborReaderState.TextString:

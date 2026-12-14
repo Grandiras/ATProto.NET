@@ -49,16 +49,6 @@ public sealed class SpaceServerOptions
     /// <summary>The lifetime of the credentials this authority issues. Default: <see cref="SpaceTokens.DefaultCredentialLifetime"/> (ten minutes); at most <see cref="SpaceTokens.MaxCredentialLifetime"/>.</summary>
     public TimeSpan CredentialLifetime { get; set; } = SpaceTokens.DefaultCredentialLifetime;
 
-    /// <summary>How long a <c>registerNotify</c> registration lasts before it must be renewed. Default: 7 days.</summary>
-    public TimeSpan NotifyRegistrationLifetime { get; set; } = TimeSpan.FromDays(7);
-
-    /// <summary>The verification method this authority's credentials are signed with, sent as their <c>kid</c>: <see cref="SpaceAuthority.SigningKeyId"/> (<c>#atproto_space</c>) or, when unset, <c>#atproto</c>, which lets an ordinary account be an authority.</summary>
-    /// <remarks>
-    /// A reader verifies a credential against exactly the entry its <c>kid</c> names, so an
-    /// authority signing with a dedicated <c>#atproto_space</c> key must say so here.
-    /// </remarks>
-    public string? CredentialKeyId { get; set; }
-
     // Cache bounds and fetch limits (see SpaceCredentialVerifier and SpaceClientAttestationVerifier),
     // settable for tests.
     internal int VerifiedCredentialCacheCapacity { get; set; } = 10_000;

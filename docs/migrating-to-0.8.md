@@ -62,7 +62,7 @@ the sequence to `ForwardWriteAsync`.
 **EF Core.** `AtProtoSpaceWriters.Rev` is now `RepoRev`, `SpaceRev` is a new required column unique
 with `Space`, and `AtProtoSpaces` gains a nullable `LastSpaceRev`. Generate a migration, clear the
 writer rows (the set is rebuilt by each repo host's next `notifyWrite`), and give `SpaceRev` an ordinal
-collation. The full migration is in [Spaces](spaces.md#upgrading-the-writer-set-from-07).
+collation. The full migration is in [Spaces](https://git.grandiras.net/Grandiras/ATProto.NET/src/tag/v0.8.0/docs/spaces.md#upgrading-the-writer-set-from-07).
 
 ### `type` is `spaceType`
 
@@ -82,7 +82,7 @@ var created = await client.SimpleSpace.CreateSpaceAsync(type: Nsid.Parse("com.ex
 var spaces = await client.Space.ListSpacesAsync(type: Nsid.Parse("com.example.forum"));
 ```
 
-```csharp
+```csharp before
 var created = await client.SimpleSpace.CreateSpaceAsync(spaceType: Nsid.Parse("com.example.forum"));
 var spaces = await client.Space.ListSpacesAsync(spaceType: Nsid.Parse("com.example.forum"));
 ```

@@ -638,11 +638,11 @@ public class AtProtoBuilderTests
     [Fact]
     public async Task AddAtProtoSpaces_InvalidOptions_StopTheHost()
     {
-        using var host = Host(s => s.AddAtProtoSpaces(o => o.NotifyRegistrationLifetime = TimeSpan.Zero));
+        using var host = Host(s => s.AddAtProtoSpaces(o => o.MaxSingleUseTokenLifetime = TimeSpan.Zero));
 
         var ex = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync());
 
-        Assert.Contains("NotifyRegistrationLifetime", ex.Message);
+        Assert.Contains("MaxSingleUseTokenLifetime", ex.Message);
     }
 
     [Theory]
@@ -660,11 +660,11 @@ public class AtProtoBuilderTests
     [Fact]
     public async Task AddSpaceAuthority_WithoutAServiceDid_StopsTheHostInOptionsValidation()
     {
-        // A complete authority (AddSimpleSpace supplies its access policy), so the host builds in
+        // A complete authority (AddSpaceManagement supplies its access policy), so the host builds in
         // Development too, where the container validates every registration on build.
         using var host = Host(s => s.AddAtProtoSpaces()
             .AddSpaceAuthority<InMemorySpaceAuthorityStore>(ATProtoNet.Crypto.AtProtoCrypto.GenerateP256Key())
-            .AddSimpleSpace<InMemorySimpleSpaceStore>());
+            .AddSpaceManagement<InMemorySpaceManagementStore>());
 
         var ex = await Assert.ThrowsAsync<OptionsValidationException>(() => host.StartAsync());
 
@@ -685,13 +685,13 @@ public class AtProtoBuilderTests
     public void AddAtProtoSpaces_CalledTwice_AppliesBothConfigurations()
     {
         var services = Services();
-        services.AddAtProtoSpaces(o => o.NotifyRegistrationLifetime = TimeSpan.FromDays(1));
+        services.AddAtProtoSpaces(o => o.ClockSkew = TimeSpan.FromSeconds(30));
         services.AddAtProtoSpaces(o => o.CredentialLifetime = TimeSpan.FromMinutes(30));
 
         using var provider = services.BuildServiceProvider();
         var options = provider.GetRequiredService<SpaceServerOptions>();
 
-        Assert.Equal(TimeSpan.FromDays(1), options.NotifyRegistrationLifetime);
+        Assert.Equal(TimeSpan.FromSeconds(30), options.ClockSkew);
         Assert.Equal(TimeSpan.FromMinutes(30), options.CredentialLifetime);
     }
 

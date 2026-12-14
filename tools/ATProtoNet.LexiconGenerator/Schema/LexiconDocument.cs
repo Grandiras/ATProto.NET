@@ -50,14 +50,6 @@ public sealed class LexiconSchema
     public LexiconSchema? Record { get; set; }
 
     // ── space ────────────────────────────────────────────────
-    /// <summary>The human-readable space type name shown on OAuth consent screens.</summary>
-    [JsonPropertyName("name")]
-    public string? Name { get; set; }
-
-    /// <summary>Localized <see cref="Name"/> values, keyed by language code.</summary>
-    [JsonPropertyName("name:lang")]
-    public Dictionary<string, string>? LocalizedNames { get; set; }
-
     /// <summary>
     /// The collections a space of this type is expected to hold — also the default
     /// collection set for a bare <c>space:</c> grant of this type.
@@ -65,8 +57,8 @@ public sealed class LexiconSchema
     [JsonPropertyName("collections")]
     public List<string>? Collections { get; set; }
 
-    // ── permission-set ───────────────────────────────────────
-    /// <summary>A short name for the permission set, shown to users.</summary>
+    // ── space / permission-set ───────────────────────────────
+    /// <summary>A short name for the space type or permission set, shown to users.</summary>
     [JsonPropertyName("title")]
     public string? Title { get; set; }
 

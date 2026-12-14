@@ -4,8 +4,8 @@ using System.Text;
 namespace ATProtoNet.Spaces;
 
 // The subset of RFC 8941 structured fields HTTP message signatures need: parsing a dictionary (the
-// Signature-Input and Signature fields), and serializing an inner list with its parameters (the
-// @signature-params line of the signature base).
+// Signature-Input, Signature and Accept-Signature fields, and the headers a MAC covers), and serializing
+// an item, an inner list or a dictionary back to its canonical form.
 //
 // Parsing is strict: whatever RFC 8941 makes a parser fail on fails here, as FormatException. An item is a
 // string, token, integer, decimal, byte sequence or boolean; the date and display-string items of RFC 9651
@@ -28,6 +28,8 @@ internal static class StructuredFields
     {
         private readonly List<KeyValuePair<string, object>> _members = [];
         private readonly HashSet<string> _duplicated = [];
+
+        public IReadOnlyList<KeyValuePair<string, object>> Members => _members;
 
         // The member's value, an Item or an InnerList, or null.
         public object? Get(string key) => FindIndex(_members, key) is var i and >= 0 ? _members[i].Value : null;
@@ -75,7 +77,16 @@ internal static class StructuredFields
     internal static string Serialize(InnerList list) =>
         $"({string.Join(' ', list.Items.Select(Serialize))}){SerializeParameters(list.Parameters)}";
 
-    private static string Serialize(Item item) => SerializeBare(item.Value) + SerializeParameters(item.Parameters);
+    internal static string Serialize(Dictionary dictionary) =>
+        string.Join(", ", dictionary.Members.Select(member => member.Value switch
+        {
+            InnerList list => $"{member.Key}={Serialize(list)}",
+            // A bare true is written as its key alone.
+            Item { Value: true } item => member.Key + SerializeParameters(item.Parameters),
+            var item => $"{member.Key}={Serialize((Item)item)}",
+        }));
+
+    internal static string Serialize(Item item) => SerializeBare(item.Value) + SerializeParameters(item.Parameters);
 
     private static string SerializeParameters(IReadOnlyList<KeyValuePair<string, object>> parameters)
     {

@@ -24,10 +24,11 @@ using ATProtoNet.Lexicon.Com.AtProto.Admin;
 using ATProtoNet.Lexicon.Com.AtProto.Identity;
 using ATProtoNet.Lexicon.Com.AtProto.Label;
 using ATProtoNet.Lexicon.Com.AtProto.Lexicon;
+using ATProtoNet.Lexicon.Com.AtProto.Managedspace;
+using ATProtoNet.Lexicon.Com.AtProto.Memberspace;
 using ATProtoNet.Lexicon.Com.AtProto.Moderation;
 using ATProtoNet.Lexicon.Com.AtProto.Repo;
 using ATProtoNet.Lexicon.Com.AtProto.Server;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Lexicon.Com.AtProto.Sync;
 using ATProtoNet.Lexicon.Com.AtProto.Temp;
@@ -142,7 +143,8 @@ public sealed class AtProtoClient : IDisposable, IAsyncDisposable
         Label = new LabelClient(_xrpc);
         Moderation = new ModerationClient(_xrpc);
         Space = new SpaceClient(_xrpc);
-        SimpleSpace = new SimpleSpaceClient(_xrpc);
+        Memberspace = new MemberspaceClient(_xrpc);
+        Managedspace = new ManagedspaceClient(_xrpc);
         Temp = new TempClient(_xrpc);
         Lexicon = new LexiconClient(_xrpc);
 
@@ -210,8 +212,11 @@ public sealed class AtProtoClient : IDisposable, IAsyncDisposable
     /// <summary>com.atproto.space.* — the permissioned data protocol: spaces, permissioned repos, and their sync.</summary>
     public SpaceClient Space { get; }
 
-    /// <summary>com.atproto.simplespace.* — the space-management implementation every PDS supports.</summary>
-    public SimpleSpaceClient SimpleSpace { get; }
+    /// <summary>com.atproto.memberspace.* — the member lists of spaces under a memberspace policy.</summary>
+    public MemberspaceClient Memberspace { get; }
+
+    /// <summary>com.atproto.managedspace.* — access checks against the managing app of a space under a managedspace policy.</summary>
+    public ManagedspaceClient Managedspace { get; }
 
     /// <summary>com.atproto.temp.* — methods upstream marks temporary: handle availability, the signup queue, OAuth scope references.</summary>
     public TempClient Temp { get; }

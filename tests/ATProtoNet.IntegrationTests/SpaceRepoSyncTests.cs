@@ -1,319 +1,305 @@
 using ATProtoNet.Identity;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
+using ATProtoNet.Repo;
 using ATProtoNet.Spaces;
 
 namespace ATProtoNet.IntegrationTests;
 
 /// <summary>
-/// A permissioned repo's committed state, round-tripped through a live host.
+/// Reading another member's repo from a live host, whole and incrementally.
 /// </summary>
 /// <remarks>
-/// <para>This is the part unit tests cannot reach. The SDK's LtHash, its commit-context
-/// encoding, its MAC, and its canonical DAG-CBOR key ordering are pinned in unit tests against
-/// vectors — which proves the SDK agrees with a reading of the specification, not that it agrees
-/// with an implementation of it. Here the server computes the set hash, signs the commit, and
-/// lays out the CAR, and <see cref="SpaceRepoCar.Verify"/> has to accept all of it.</para>
-/// <para>The sync tests then drive the same agreement incrementally: every operation the SDK
-/// folds into its running hash has to land on the digest the host independently signed.</para>
+/// Every read here goes through a <see cref="SpaceReader"/>, so the host's MACs, its set hash, its record
+/// encoding and its archive layout all have to agree with what the SDK computes independently.
 /// </remarks>
 [Collection("Spaces")]
 public class SpaceRepoSyncTests(SpaceNetworkFixture fixture)
 {
-    [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task GetRepoAsync_ServesACarThatVerifiesAgainstTheServersOwnCommit()
-    {
-        var space = await fixture.CreateSpaceAsync("car-verify", members: [fixture.Member]);
+    // The digest of an empty repo, which the proposal gives.
+    private const string EmptyDigest = "e5a00aa9991ac8a5ee3109844d84a55583bd20572ad3ffcd42792f3c36b183ad";
 
+    // ── Whole repos ──────────────────────────────────────────
+
+    [RequiresFact(IntegrationRequirement.Spaces)]
+    public async Task GetRepoAsync_ReadsEveryRecordUnderAnAuthenticatedCommit()
+    {
+        var space = await fixture.CreateSpaceAsync("repo-read", members: [fixture.Member]);
+        var written = new Dictionary<string, Cid>();
         foreach (var collection in new[] { SpaceNetworkFixture.Collection, SpaceNetworkFixture.CollectionAlt })
         {
             for (var i = 0; i < 2; i++)
-                await fixture.WriteAsync(fixture.Member, space, $"car {i}", $"car-{i}", collection);
+            {
+                var record = await fixture.WriteAsync(fixture.Member, space, $"record {i} ünïcode", $"rec-{i}", collection);
+                written[record.Uri.Path] = record.Cid;
+            }
         }
 
         await using var provider = fixture.CreateProvider(fixture.Authority);
         using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
+        await using var download = await reader.Space.GetRepoAsync(space, fixture.Member.Did);
+        var repo = await download.ReadAsync();
 
-        var car = await DownloadRepoAsync(reader, space, fixture.Member.Did);
-        var didKey = await fixture.ResolveSigningKeyAsync(fixture.Member.Did);
+        Assert.Equal(written.OrderBy(entry => entry.Key, StringComparer.Ordinal), repo.Records.Select(r => KeyValuePair.Create(r.Path, r.Cid)));
+        Assert.Equal("record 1 ünïcode", DagCborDecoder.Decode(repo.Records[1].Bytes).GetProperty("text").GetString());
 
-        // Everything the SDK computes independently has to agree with what the server signed:
-        // the commit's signature and MAC, the index folded into a set hash, and each record
-        // against the CID the index vouched for.
-        var repo = SpaceRepoCar.Verify(car, space, fixture.Member.Did, didKey);
-
-        Assert.Equal(4, repo.Records.Count);
-        Assert.Equal(4, repo.Index.Count);
-        Assert.True(SpaceRepoCommit.FromIndex(repo.Index).Matches(repo.Commit));
-
-        var latest = await reader.Space.GetLatestCommitAsync(space, fixture.Member.Did);
-        Assert.Equal(latest.Commit.Rev, repo.Commit.Rev);
-        Assert.Equal(latest.Commit.Hash, repo.Commit.Hash);
-
-        // The index is canonically ordered, which is what lets a consumer verify the CAR as a
-        // stream rather than buffering it — the blocks arrive in the order the index names them.
-        Assert.Equal(repo.Index.Select(entry => entry.Key), repo.Records.Select(record => record.Path));
-
-        Assert.Equal(
-            [
-                $"{SpaceNetworkFixture.CollectionAlt}/car-0",
-                $"{SpaceNetworkFixture.CollectionAlt}/car-1",
-                $"{SpaceNetworkFixture.Collection}/car-0",
-                $"{SpaceNetworkFixture.Collection}/car-1",
-            ],
-            repo.Records.Select(record => record.Path).Order(StringComparer.Ordinal));
+        Assert.NotNull(download.Commit);
+        Assert.Equal(fixture.Member.Did, download.Commit.Repo);
+        Assert.Equal(space, download.Commit.Space);
+        var latest = (await reader.Space.GetLatestCommitAsync(space, fixture.Member.Did)).Commit;
+        Assert.Equal(latest.Rev, repo.Commit.Rev);
+        Assert.Equal(latest.Data, repo.Commit.Data);
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task GetRepoAsync_WithExcludeValues_ServesAnIndexOnlyCarThatStillVerifies()
+    public async Task GetRepoAsync_AsTheAccountItself_ReadsWithoutAMac()
     {
-        var space = await fixture.CreateSpaceAsync("car-index", members: [fixture.Member]);
-        for (var i = 0; i < 2; i++)
-            await fixture.WriteAsync(fixture.Member, space, $"idx {i}", $"idx-{i}");
+        var space = await fixture.CreateSpaceAsync("repo-own", members: [fixture.Member]);
+        await fixture.WriteAsync(fixture.Member, space, "mine");
+
+        await using var download = await fixture.Member.Client.Space.GetRepoAsync(space, fixture.Member.Did);
+
+        Assert.Null(download.Commit);
+        Assert.Single((await download.ReadAsync()).Records);
+    }
+
+    [RequiresFact(IntegrationRequirement.Spaces)]
+    public async Task ListRecordsAndGetRecord_HealACopyWithoutAWholeDownload()
+    {
+        var space = await fixture.CreateSpaceAsync("repo-heal", members: [fixture.Member]);
+        for (var i = 0; i < 3; i++)
+            await fixture.WriteAsync(fixture.Member, space, $"heal {i}", $"heal-{i}");
 
         await using var provider = fixture.CreateProvider(fixture.Authority);
         using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
 
-        var car = await DownloadRepoAsync(reader, space, fixture.Member.Did, excludeValues: true);
-        var didKey = await fixture.ResolveSigningKeyAsync(fixture.Member.Did);
+        var listed = new List<SpaceRecordView>();
+        await foreach (var record in reader.Space.EnumerateRecordsAsync(space, fixture.Member.Did, excludeValues: true, pageSize: 2))
+            listed.Add(record);
 
-        // The set hash folds from the index alone, so an index-only CAR still authenticates every
-        // path/CID pair — which is what makes a diff-then-fetch sync possible.
-        var repo = SpaceRepoCar.Verify(car, space, fixture.Member.Did, didKey, expectValues: false);
+        Assert.All(listed, record => Assert.Null(record.Value));
+        var commit = (await reader.Space.GetLatestCommitAsync(space, fixture.Member.Did)).Commit;
+        Assert.True(SpaceRepoCommit.FromRecords(listed.Select(r => (r.Collection, r.Rkey, r.Cid))).Matches(commit));
 
-        Assert.Empty(repo.Records);
-        Assert.Equal(2, repo.Index.Count);
-        Assert.True(SpaceRepoCommit.FromIndex(repo.Index).Matches(repo.Commit));
+        var missing = listed[1];
+        var fetched = await reader.Space.GetRecordAsync(space, fixture.Member.Did, missing.Collection, missing.Rkey);
+        Assert.Equal(missing.Cid, fetched.Cid);
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task GetRepoAsync_AfterADelete_VerifiesAgainstTheAdvancedCommit()
+    public async Task Blobs_AreListedAndServedToASyncer()
     {
-        var space = await fixture.CreateSpaceAsync("car-delete", members: [fixture.Member]);
-        await fixture.WriteAsync(fixture.Member, space, "keep", "keep");
-        await fixture.WriteAsync(fixture.Member, space, "drop", "drop");
-
-        await fixture.Member.Client.Space.DeleteRecordAsync(
-            space, fixture.Member.Did, SpaceNetworkFixture.Collection, RecordKey.Parse("drop"));
+        var space = await fixture.CreateSpaceAsync("repo-blobs", members: [fixture.Member]);
+        byte[] bytes = [.. Guid.NewGuid().ToByteArray(), 1, 2, 3];
+        var blob = await fixture.Member.Client.Repo.UploadBlobAsync(new MemoryStream(bytes), "application/octet-stream");
+        await fixture.Member.Client.Space.CreateRecordAsync(space, fixture.Member.Did, SpaceNetworkFixture.Collection, new Dictionary<string, object>
+        {
+            ["$type"] = SpaceNetworkFixture.Collection.Value,
+            ["attachment"] = blob,
+        });
 
         await using var provider = fixture.CreateProvider(fixture.Authority);
         using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
 
-        var car = await DownloadRepoAsync(reader, space, fixture.Member.Did);
-        var didKey = await fixture.ResolveSigningKeyAsync(fixture.Member.Did);
-
-        // Removal is subtraction from the set hash rather than a recomputation, on both sides.
-        // If the SDK's lane arithmetic disagreed with the server's, this is where it would show.
-        var repo = SpaceRepoCar.Verify(car, space, fixture.Member.Did, didKey);
-
-        Assert.Single(repo.Records);
-        Assert.Equal($"{SpaceNetworkFixture.Collection}/keep", repo.Records[0].Path);
+        var cid = Assert.Single((await reader.Space.ListBlobsAsync(space, fixture.Member.Did)).Cids);
+        await using var download = await reader.Space.GetBlobAsync(space, fixture.Member.Did, cid);
+        using var copy = new MemoryStream();
+        await download.Content.CopyToAsync(copy);
+        Assert.Equal(bytes, copy.ToArray());
     }
 
+    // ── Incremental sync ─────────────────────────────────────
+
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task SyncRepoAsync_ReplaysTheOplogToTheRepoSignedCommit()
+    public async Task SyncRepoAsync_ReplaysTheOplogPageByPageToTheCommit()
     {
         var space = await fixture.CreateSpaceAsync("sync-replay", members: [fixture.Member]);
         for (var i = 0; i < 3; i++)
             await fixture.WriteAsync(fixture.Member, space, $"op {i}", $"op-{i}");
 
-        var store = new InMemorySpaceRepoStore();
-        var syncer = new SpaceSyncer(space, store, fixture.DidResolver);
-        var cursor = new SpaceRepoCursor(fixture.Member.Did);
+        // One batch is one revision, which pages of one operation cut in the middle.
+        await fixture.Member.Client.Space.ApplyWritesAsync(space, fixture.Member.Did,
+        [
+            new SpaceCreateOp { Collection = SpaceNetworkFixture.Collection, Rkey = RecordKey.Parse("op-3"), Value = Record("batched") },
+            new SpaceUpdateOp { Collection = SpaceNetworkFixture.Collection, Rkey = RecordKey.Parse("op-0"), Value = Record("updated") },
+            new SpaceDeleteOp { Collection = SpaceNetworkFixture.Collection, Rkey = RecordKey.Parse("op-1") },
+        ]);
 
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
-
-        var result = await syncer.SyncRepoAsync(reader.Space, cursor);
+        var sync = await StartAsync(space);
+        var result = await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor, pageSize: 1);
 
         Assert.Equal(SpaceSyncOutcome.UpToDate, result.Outcome);
-        Assert.Equal(3, result.Ops.Count);
-        Assert.Equal(3, store.Count(fixture.Member.Did));
-        Assert.NotNull(result.Commit);
-
-        // The digest the SDK folded from the oplog is the one the host signed. Nothing else in
-        // the pass asserts the two implementations agree on what the repo now contains.
-        Assert.True(cursor.Commit.Matches(result.Commit!));
-        Assert.Equal(result.Commit!.Rev, cursor.Rev);
+        Assert.Equal(6, result.Ops.Count);
+        Assert.Single(result.Ops.TakeLast(3).Select(op => op.Rev).Distinct());
+        Assert.Equal(result.Commit!.Rev, sync.Cursor.Rev);
+        await sync.AssertMatchesHostAsync();
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task SyncRepoAsync_ResumesFromItsCursorAndAppliesOnlyWhatIsNew()
+    public async Task SyncRepoAsync_ResumesFromAPersistedCursor()
     {
         var space = await fixture.CreateSpaceAsync("sync-resume", members: [fixture.Member]);
-        await fixture.WriteAsync(fixture.Member, space, "first", "first");
+        var first = await fixture.WriteAsync(fixture.Member, space, "first", "first");
 
-        var store = new InMemorySpaceRepoStore();
-        var syncer = new SpaceSyncer(space, store, fixture.DidResolver);
-        var cursor = new SpaceRepoCursor(fixture.Member.Did);
-
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
-
-        await syncer.SyncRepoAsync(reader.Space, cursor);
+        var sync = await StartAsync(space);
+        await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor);
 
         await fixture.WriteAsync(fixture.Member, space, "second", "second");
-        await fixture.Member.Client.Space.DeleteRecordAsync(
-            space, fixture.Member.Did, SpaceNetworkFixture.Collection, RecordKey.Parse("first"));
+        await fixture.Member.Client.Space.DeleteRecordAsync(first.Uri);
 
-        var caught = await syncer.SyncRepoAsync(reader.Space, cursor);
+        var restored = new SpaceRepoCursor(fixture.Member.Did, sync.Cursor.Rev, sync.Cursor.GetState());
+        var caught = await sync.Syncer.SyncRepoAsync(sync.Reader.Space, restored);
 
         Assert.Equal(SpaceSyncOutcome.UpToDate, caught.Outcome);
         Assert.Equal(2, caught.Ops.Count);
-        Assert.Equal(1, store.Count(fixture.Member.Did));
-        Assert.True(cursor.Commit.Matches(caught.Commit!));
+        Assert.Equal(first.Cid, Assert.Single(caught.Ops, op => op.Cid is null).Prev);
+        await sync.AssertMatchesHostAsync();
 
-        // A cursor survives a restart as a rev plus a set-hash state, so a syncer that persists
-        // those two values resumes exactly where it left off.
-        var restored = new SpaceRepoCursor(fixture.Member.Did, cursor.Rev, cursor.GetState());
-        var idle = await syncer.SyncRepoAsync(reader.Space, restored);
-
+        var idle = await sync.Syncer.SyncRepoAsync(sync.Reader.Space, restored);
         Assert.Equal(SpaceSyncOutcome.UpToDate, idle.Outcome);
         Assert.Empty(idle.Ops);
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task SyncRepoAsync_WhenTheLocalCopyDiverges_RecoversInFull()
+    public async Task SyncRepoAsync_WhenTheLocalCopyDiverged_RecoversInFull()
     {
         var space = await fixture.CreateSpaceAsync("sync-diverge", members: [fixture.Member]);
         await fixture.WriteAsync(fixture.Member, space, "missed", "missed");
 
-        var store = new InMemorySpaceRepoStore();
-        var syncer = new SpaceSyncer(space, store, fixture.DidResolver);
-        var cursor = new SpaceRepoCursor(fixture.Member.Did);
-
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
-
-        await syncer.SyncRepoAsync(reader.Space, cursor);
+        var sync = await StartAsync(space);
+        await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor);
         await fixture.WriteAsync(fixture.Member, space, "later", "later");
 
-        // A copy that reached the same rev while holding nothing: the operation it never saw is
-        // exactly what a dropped notification or a compacted oplog leaves behind. The digests
-        // disagree, and disagreement alone is enough to trigger the repair.
-        var diverged = new SpaceRepoCursor(fixture.Member.Did, cursor.Rev, state: default);
-        var result = await syncer.SyncRepoAsync(reader.Space, diverged);
+        // A copy at the same revision that holds nothing: what a lost operation leaves behind.
+        var diverged = new SpaceRepoCursor(fixture.Member.Did, sync.Cursor.Rev, state: default);
+        var result = await sync.Syncer.SyncRepoAsync(sync.Reader.Space, diverged);
 
         Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
-        Assert.NotNull(result.RecoveredRepo);
         Assert.Equal(2, result.RecoveredRepo!.Records.Count);
-        Assert.Equal(2, store.Count(fixture.Member.Did));
         Assert.True(diverged.Commit.Matches(result.Commit!));
+        await sync.AssertMatchesHostAsync();
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task SyncRepoAsync_WithASinceTheHostCannotServe_RecoversInFull()
+    public async Task SyncRepoAsync_WithACopyNewerThanTheHosts_IsRefused()
     {
         var space = await fixture.CreateSpaceAsync("sync-since", members: [fixture.Member]);
         await fixture.WriteAsync(fixture.Member, space, "one", "one");
         await fixture.WriteAsync(fixture.Member, space, "two", "two");
 
-        var store = new InMemorySpaceRepoStore();
-        var syncer = new SpaceSyncer(space, store, fixture.DidResolver);
-
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
-
-        // The oplog is a transport optimization with no history guarantee — a host may compact
-        // it, and it does not survive migration. Pruning it is not reachable over the wire, but
-        // a `since` the host cannot serve drives the same fallback, which is the branch that
-        // matters: one from the future is either refused or answered with a head commit the
-        // empty copy cannot match, and either way the cursor must end in a full download rather
-        // than an exception.
+        // A revision only ever increases: a host behind the copy has lost writes, or replays old ones.
+        var sync = await StartAsync(space);
         var stale = new SpaceRepoCursor(fixture.Member.Did, Tid.Parse("7777777777777"), state: default);
-        var result = await syncer.SyncRepoAsync(reader.Space, stale);
 
-        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
-        Assert.Equal(2, store.Count(fixture.Member.Did));
-        Assert.True(stale.Commit.Matches(result.Commit!));
-        Assert.Equal(result.Commit!.Rev, stale.Rev);
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => sync.Syncer.SyncRepoAsync(sync.Reader.Space, stale));
+
+        // Starting over from a new cursor accepts it.
+        Assert.Equal(SpaceSyncOutcome.UpToDate, (await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor)).Outcome);
+        await sync.AssertMatchesHostAsync();
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
     public async Task SyncRepoAsync_ForAnAccountThatHasWrittenNothing_ReportsNoRepo()
     {
         var space = await fixture.CreateSpaceAsync("sync-norepo", members: [fixture.Member]);
-        await fixture.WriteAsync(fixture.Authority, space, "only the authority wrote here");
+        var sync = await StartAsync(space);
 
-        var store = new InMemorySpaceRepoStore();
-        var syncer = new SpaceSyncer(space, store, fixture.DidResolver);
-        var cursor = new SpaceRepoCursor(fixture.Member.Did);
-
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
-
-        // A member who has written nothing has no repo to build a commit over, so the oplog
-        // answers with neither operations nor a commit rather than refusing the read. Nothing
-        // was applied and no continuation was offered, so the pass has nowhere left to go —
-        // reporting `Partial` here would spin a caller that loops on it, since `Partial` is
-        // documented as "sync again to continue".
-        var result = await syncer.SyncRepoAsync(reader.Space, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.NoRepo, result.Outcome);
-        Assert.Empty(result.Ops);
-        Assert.Null(result.Commit);
-        Assert.Null(cursor.Rev);
-        Assert.Equal(0, store.Count(fixture.Member.Did));
-
-        // The full download reports the same absence, and it is the one that is refused outright
-        // — `getRepo` answers `RepoNotFound` and the syncer drops whatever the caller held.
-        var recovered = await syncer.RecoverAsync(reader.Space, cursor);
-
-        // Deliberately the same answer a caller who may not read the repo gets. Whether an
-        // account holds one is not something an unauthorized caller may learn.
-        Assert.Equal(SpaceSyncOutcome.NoRepo, recovered.Outcome);
-        Assert.Equal(0, store.Count(fixture.Member.Did));
+        Assert.Equal(SpaceSyncOutcome.NoRepo, (await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor)).Outcome);
+        Assert.Equal(SpaceSyncOutcome.NoRepo, (await sync.Syncer.RecoverAsync(sync.Reader.Space, sync.Cursor)).Outcome);
+        Assert.Null(sync.Cursor.Rev);
     }
 
     [RequiresFact(IntegrationRequirement.Spaces)]
-    public async Task ListReposAsync_EnumeratesTheWriterSetTheAuthorityRecorded()
+    public async Task ClearRecordsAsync_LeavesAnEmptyRepoThatASyncerFollows()
+    {
+        var space = await fixture.CreateSpaceAsync("sync-clear", members: [fixture.Member]);
+        await fixture.WriteAsync(fixture.Member, space, "one", "one");
+        await fixture.WriteAsync(fixture.Member, space, "two", "two");
+        var sync = await StartAsync(space);
+        await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor);
+        var before = sync.Cursor.Rev!;
+
+        await fixture.Member.Client.Space.ClearRecordsAsync(space, fixture.Member.Did);
+
+        // The operation log is emptied too, so the syncer gets there by comparing digests.
+        var result = await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor);
+        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
+        Assert.Equal(EmptyDigest, Convert.ToHexStringLower(result.Commit!.Data));
+        Assert.True(sync.Cursor.Rev!.CompareTo(before) > 0);
+        Assert.Equal(0, sync.Store.Count(fixture.Member.Did));
+
+        // A cleared repo stays in the writer set, at its new revision.
+        var writer = Assert.IsType<SpaceRepoWrite>(Assert.Single(await fixture.ReadWritersAsync(
+            space, writers => writers.SingleOrDefault() is SpaceRepoWrite write && write.RepoRev == result.Commit.Rev)));
+        Assert.Equal(EmptyDigest, Convert.ToHexStringLower(writer.Data));
+
+        await fixture.WriteAsync(fixture.Member, space, "three", "three");
+        Assert.Equal(SpaceSyncOutcome.UpToDate, (await sync.Syncer.SyncRepoAsync(sync.Reader.Space, sync.Cursor)).Outcome);
+        await sync.AssertMatchesHostAsync();
+    }
+
+    // ── The writer set ───────────────────────────────────────
+
+    [RequiresFact(IntegrationRequirement.Spaces)]
+    public async Task ListChangedReposAsync_ListsOnlyWhatAdvancedPastTheCheckpoint()
     {
         var space = await fixture.CreateSpaceAsync("writer-set", members: [fixture.Member]);
-        await fixture.WriteAsync(fixture.Member, space, "makes me a writer");
+        await fixture.WriteAsync(fixture.Member, space, "first writer");
+        await fixture.ReadWritersAsync(space, writers => writers.Count == 1);
+        await fixture.WriteAsync(fixture.Authority, space, "second writer");
+        var both = await fixture.ReadWritersAsync(space, writers => writers.Count == 2);
 
-        await using var provider = fixture.CreateProvider(fixture.Authority);
-        using var host = await provider.CreateReaderAsync(space, fixture.PdsUrl);
+        Assert.Equal([fixture.Member.Did, fixture.Authority.Did], both.Select(writer => writer.Repo));
+        Assert.True(both[0].SpaceRev.CompareTo(both[1].SpaceRev) < 0);
 
-        // The writer set is maintained from write notifications, which are fire-and-forget, so
-        // it is eventually consistent by design — poll rather than expecting it immediately.
-        var writers = await Poll(
-            async () =>
-            {
-                var page = await host.Space.ListReposAsync(space);
-                return page.Repos;
-            },
-            repos => repos.Any(repo => repo.Did == fixture.Member.Did));
+        var sync = await StartAsync(space);
+        var commit = (await sync.Reader.Space.GetLatestCommitAsync(space, fixture.Member.Did)).Commit;
+        var member = Assert.IsType<SpaceRepoWrite>(both[0]);
+        Assert.Equal(commit.Rev, member.RepoRev);
+        Assert.Equal(commit.Data, member.Data);
 
-        var writer = Assert.Single(writers, repo => repo.Did == fixture.Member.Did);
-        Assert.NotNull(writer.RepoRev);
-        Assert.NotNull(writer.SpaceRev);
-        Assert.NotEmpty(writer.Hash);
+        Assert.Equal([fixture.Authority.Did], await ChangedAsync(both[0].SpaceRev));
+        Assert.Empty(await ChangedAsync(both[1].SpaceRev));
 
-        // Each entry carries the repo's current repoRev and the space-wide spaceRev, which lets a sweep re-sync only the
-        // repos that advanced instead of polling every one of them.
-        var commit = await host.Space.GetLatestCommitAsync(space, fixture.Member.Did);
-        Assert.Equal(commit.Commit.Rev, writer.RepoRev);
-    }
+        // A repo that advances again moves to the end.
+        await fixture.WriteAsync(fixture.Member, space, "again");
+        await fixture.ReadWritersAsync(space, writers => writers[^1].Repo == fixture.Member.Did);
+        Assert.Equal([fixture.Member.Did], await ChangedAsync(both[1].SpaceRev));
 
-    private static async Task<byte[]> DownloadRepoAsync(
-        SpaceReader reader, SpaceUri space, Did repo, bool? excludeValues = null)
-    {
-        await using var response = await reader.Space.GetRepoAsync(space, repo, excludeValues);
-        using var buffer = new MemoryStream();
-        await response.Content.CopyToAsync(buffer);
-        return buffer.ToArray();
-    }
-
-    private static async Task<T> Poll<T>(
-        Func<Task<T>> read, Func<T, bool> until, int attempts = 50, int delayMs = 100)
-    {
-        var value = await read();
-        for (var i = 0; i < attempts && !until(value); i++)
+        async Task<IReadOnlyList<Did>> ChangedAsync(Tid checkpoint)
         {
-            await Task.Delay(delayMs);
-            value = await read();
+            var repos = new List<Did>();
+            await foreach (var writer in sync.Syncer.ListChangedReposAsync(sync.Reader.Space, checkpoint, pageSize: 1))
+                repos.Add(writer.Repo);
+            return repos;
         }
+    }
 
-        return value;
+    private static Dictionary<string, object> Record(string text) => new()
+    {
+        ["$type"] = SpaceNetworkFixture.Collection.Value,
+        ["text"] = text,
+    };
+
+    // A syncer holding nothing yet of the member's repo in a space.
+    private async Task<MemberSync> StartAsync(SpaceUri space)
+    {
+        var store = new InMemorySpaceRepoStore();
+        var provider = fixture.CreateProvider(fixture.Authority);
+        var reader = await provider.CreateReaderForRepoAsync(space, fixture.Member.Did);
+        return new MemberSync(new SpaceSyncer(space, store), store, reader, new SpaceRepoCursor(fixture.Member.Did), space);
+    }
+
+    private sealed record MemberSync(
+        SpaceSyncer Syncer, InMemorySpaceRepoStore Store, SpaceReader Reader, SpaceRepoCursor Cursor, SpaceUri Space)
+    {
+        // Compares the copy with what the host lists, which nothing in a sync pass reads.
+        public async Task AssertMatchesHostAsync()
+        {
+            var listed = new Dictionary<string, Cid>();
+            await foreach (var record in Reader.Space.EnumerateRecordsAsync(Space, Cursor.Repo, excludeValues: true))
+                listed[record.Path] = record.Cid;
+            Assert.Equal(listed.OrderBy(e => e.Key), Store.Records(Cursor.Repo).OrderBy(e => e.Key));
+        }
     }
 }
 
@@ -347,7 +333,7 @@ internal sealed class InMemorySpaceRepoStore : ISpaceRepoStore
     public Task ReplaceAsync(
         SpaceUri space, Did repo, VerifiedSpaceRepo contents, CancellationToken cancellationToken)
     {
-        _repos[repo] = contents.Index.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
+        _repos[repo] = contents.Records.ToDictionary(record => record.Path, record => record.Cid, StringComparer.Ordinal);
         return Task.CompletedTask;
     }
 

@@ -212,7 +212,7 @@ public sealed class LexiconLinterTests
     }
 
     [Fact]
-    public void Lint_SpaceCollections_WarnsOnWildcardAndNonNsids_NotOnLongNames()
+    public void Lint_Space_WarnsOnALongTitle_AndWarnsOnWildcardsAndNonNsids()
     {
         var diagnostics = Lint($$"""
             {
@@ -222,14 +222,15 @@ public sealed class LexiconLinterTests
                 "main": {
                   "type": "space",
                   "key": "any",
-                  "name": "{{new string('n', 200)}}",
+                  "title": "{{new string('n', 65)}}",
                   "collections": ["com.example.thread", "*", "nope"]
                 }
               }
             }
             """);
 
-        Assert.Equal(2, diagnostics.Count);
+        Assert.Equal(3, diagnostics.Count);
+        AssertWarning(diagnostics, "longer than 64 characters");
         AssertWarning(diagnostics, "must not contain '*'");
         AssertWarning(diagnostics, "'nope' is not an NSID");
     }

@@ -17,7 +17,7 @@ namespace ATProtoNet.Server.Spaces;
 // binds as null and is refused by the endpoint.
 internal abstract class SpaceRepoParameters
 {
-    // The space, as an at://{authority}/space/{type}/{skey} URI.
+    // The space, as an at:space/{authority}/{type}/{skey} URI.
     [JsonPropertyName("space")]
     public SpaceUri? Space { get; init; }
 
@@ -26,10 +26,11 @@ internal abstract class SpaceRepoParameters
     public Did? Repo { get; init; }
 }
 
-// Query parameters for com.atproto.space.listRepos.
-internal sealed class ListSpaceReposParameters
+// Query parameters for a listing scoped to one space: com.atproto.space.listWriters and
+// com.atproto.memberspace.listMembers.
+internal sealed class SpaceListingParameters
 {
-    // The space whose writer set is being listed.
+    // The space.
     [JsonPropertyName("space")]
     public SpaceUri? Space { get; init; }
 
@@ -69,11 +70,6 @@ internal sealed class ListSpaceRecordsParameters : SpaceRepoParameters
     [JsonPropertyName("cursor")]
     public string? Cursor { get; init; }
 
-    // Reverse the order of the returned records.
-    [JsonPropertyName("reverse")]
-    [JsonConverter(typeof(XrpcBooleanConverter))]
-    public bool? Reverse { get; init; }
-
     // Return only metadata, without inlined record values.
     [JsonPropertyName("excludeValues")]
     [JsonConverter(typeof(XrpcBooleanConverter))]
@@ -84,13 +80,7 @@ internal sealed class ListSpaceRecordsParameters : SpaceRepoParameters
 internal sealed class GetSpaceLatestCommitParameters : SpaceRepoParameters;
 
 // Query parameters for com.atproto.space.getRepo.
-internal sealed class GetSpaceRepoParameters : SpaceRepoParameters
-{
-    // Return only the commit and index roots, with no record blocks.
-    [JsonPropertyName("excludeValues")]
-    [JsonConverter(typeof(XrpcBooleanConverter))]
-    public bool? ExcludeValues { get; init; }
-}
+internal sealed class GetSpaceRepoParameters : SpaceRepoParameters;
 
 // Query parameters for com.atproto.space.listRepoOps.
 internal sealed class ListSpaceRepoOpsParameters : SpaceRepoParameters
@@ -124,10 +114,6 @@ internal sealed class GetSpaceBlobParameters : SpaceRepoParameters
 // Query parameters for com.atproto.space.listBlobs.
 internal sealed class ListSpaceBlobsParameters : SpaceRepoParameters
 {
-    // List blobs referenced since this revision of the permissioned repo.
-    [JsonPropertyName("since")]
-    public Tid? Since { get; init; }
-
     // Maximum number of results (1 to 1000).
     [JsonPropertyName("limit")]
     public int? Limit { get; init; }
@@ -137,26 +123,10 @@ internal sealed class ListSpaceBlobsParameters : SpaceRepoParameters
     public string? Cursor { get; init; }
 }
 
-// Query parameters for com.atproto.simplespace.getSpace.
-internal sealed class GetSimpleSpaceParameters
+// Query parameters for com.atproto.space.getSpace.
+internal sealed class GetSpaceParameters
 {
     // The space.
     [JsonPropertyName("space")]
     public SpaceUri? Space { get; init; }
-}
-
-// Query parameters for com.atproto.simplespace.listMembers.
-internal sealed class ListSimpleSpaceMembersParameters
-{
-    // The space.
-    [JsonPropertyName("space")]
-    public SpaceUri? Space { get; init; }
-
-    // Maximum number of results (1 to 1000).
-    [JsonPropertyName("limit")]
-    public int? Limit { get; init; }
-
-    // Pagination cursor from a previous page.
-    [JsonPropertyName("cursor")]
-    public string? Cursor { get; init; }
 }

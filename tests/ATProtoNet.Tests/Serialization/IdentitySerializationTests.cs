@@ -138,13 +138,13 @@ public class IdentitySerializationTests
     [Fact]
     public void SpaceUris_SerializeAsStrings()
     {
-        var space = SpaceUri.Parse("at://did:plc:abc123/space/com.example.forum/a");
+        var space = SpaceUri.Parse("at:space/did:plc:abc123/com.example.forum/a");
         var record = space.Record(Did.Parse("did:plc:def456"), Nsid.Parse("com.example.post"), RecordKey.Parse("1"));
 
         var spaceJson = JsonSerializer.Serialize(space, _options);
         var recordJson = JsonSerializer.Serialize(record, _options);
 
-        Assert.Equal("\"at://did:plc:abc123/space/com.example.forum/a\"", spaceJson);
+        Assert.Equal("\"at:space/did:plc:abc123/com.example.forum/a\"", spaceJson);
         Assert.Equal(space, JsonSerializer.Deserialize<SpaceUri>(spaceJson, _options));
         Assert.Equal(record, JsonSerializer.Deserialize<SpaceRecordUri>(recordJson, _options));
     }

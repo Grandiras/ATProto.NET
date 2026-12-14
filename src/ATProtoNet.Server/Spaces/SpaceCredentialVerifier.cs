@@ -86,7 +86,7 @@ public sealed class SpaceCredentialVerifier
     internal int SignatureChecks => Volatile.Read(ref _signatureChecks);
 
     /// <summary>Verifies a credential.</summary>
-    /// <param name="credentialJwt">The credential, from the <c>Authorization: Atproto-Space</c> header.</param>
+    /// <param name="credentialJwt">The credential, from the <c>Authorization: Atproto-Space-Credential</c> header.</param>
     /// <param name="expectedSpace">
     /// The space the request names, which the credential must grant. Pass <see langword="null"/>
     /// to take the space from the credential instead.
@@ -163,12 +163,9 @@ public sealed class SpaceCredentialVerifier
             throw Invalid(
                 $"The credential for {space} was issued by '{parsed.Issuer}', not by the space's authority.");
 
-        var keyId = SpaceDidResolution.RequireKeyId(
-            parsed.KeyId, SpaceDidResolution.CredentialKeyIds, SpaceErrors.NotAuthorized);
-
         var (verified, key, document) = await _resolver.VerifyTokenAsync(
+            parsed,
             space.Authority,
-            keyId,
             SpaceErrors.NotAuthorized,
             authorityKey =>
             {
@@ -177,7 +174,7 @@ public sealed class SpaceCredentialVerifier
             },
             cancellationToken).ConfigureAwait(false);
 
-        var entry = new CachedCredential(accessTokenHash, verified, space, keyId, key, document);
+        var entry = new CachedCredential(accessTokenHash, verified, space, key, document);
         Remember(entry);
         return entry;
     }
@@ -193,7 +190,7 @@ public sealed class SpaceCredentialVerifier
         if (ReferenceEquals(document, entry.Document))
             return true;
 
-        if (!string.Equals(document.GetVerificationKey(entry.KeyId), entry.DidKey, StringComparison.Ordinal))
+        if (!string.Equals(document.GetSigningKey(), entry.DidKey, StringComparison.Ordinal))
             return false;
 
         entry.Document = document;
@@ -274,16 +271,13 @@ public sealed class SpaceCredentialVerifier
 
     // A verified credential, and the key and document it verified against.
     private sealed class CachedCredential(
-        string key, SpaceToken token, SpaceUri space, string keyId, string didKey, DidDocument document)
+        string key, SpaceToken token, SpaceUri space, string didKey, DidDocument document)
     {
         public string Key { get; } = key;
 
         public SpaceToken Token { get; } = token;
 
         public SpaceUri Space { get; } = space;
-
-        // The verification-method fragment the credential's kid named.
-        public string KeyId { get; } = keyId;
 
         public string DidKey { get; } = didKey;
 

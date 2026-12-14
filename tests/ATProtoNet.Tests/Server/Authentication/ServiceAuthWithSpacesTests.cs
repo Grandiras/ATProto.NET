@@ -4,7 +4,7 @@ using System.Net.Http.Json;
 using ATProtoNet.Auth;
 using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
-using ATProtoNet.Lexicon.Com.AtProto.SimpleSpace;
+using ATProtoNet.Lexicon.Com.AtProto.Memberspace;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Serialization;
 using ATProtoNet.Server.Authentication;
@@ -24,7 +24,7 @@ namespace ATProtoNet.Tests.Server.Authentication;
 /// <summary>
 /// Service auth next to a space server: the scheme, registered as the only one and so the
 /// default, must leave the space endpoints' own authentication alone — including the
-/// <c>notifyWrite</c> token it would otherwise verify and spend first when the audiences overlap.
+/// <c>notifyRepoUpdate</c> token it would otherwise verify and spend first when the audiences overlap.
 /// </summary>
 public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
 {
@@ -34,9 +34,9 @@ public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
     private readonly AtProtoKey _authorityKey = AtProtoCrypto.GenerateP256Key();
     private readonly StubDidResolver _resolver = new();
     private readonly InMemoryJtiReplayStore _replay = new();
-    private readonly InMemorySimpleSpaceStore _spaces = new();
+    private readonly InMemorySpaceManagementStore _spaces = new();
     private readonly ServiceAuthGenerator _member;
-    private readonly SpaceUri _space = SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/default");
+    private readonly SpaceUri _space = SpaceUri.Parse($"at:space/{AuthorityDid}/com.atmoboards.forum/default");
     private IHost? _host;
 
     public ServiceAuthWithSpacesTests()
@@ -62,9 +62,8 @@ public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
 
     private async Task<HttpClient> StartAsync(Action<RouteGroupBuilder>? configureGroup = null)
     {
-        await _spaces.CreateSpaceAsync(new SimpleSpaceRecord(
-            _space, Did.Parse(AuthorityDid), new MemberListPolicy(), new MemberListPolicy(), new OpenAppAccess()));
-        await _spaces.PutMemberAsync(_space, Did.Parse(MemberDid), read: true, write: true);
+        await _spaces.CreateSpaceAsync(_space, new MemberspacePolicy());
+        await _spaces.PutMembersAsync(_space, [new SpaceMember { Did = Did.Parse(MemberDid), Read = true, Write = true }]);
 
         _host = await new HostBuilder()
             .ConfigureWebHost(web =>
@@ -76,15 +75,15 @@ public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
                     services.AddSingleton<IDidResolver>(_resolver);
                     services.AddKeyedSingleton<IDidResolver>(SpaceServerExtensions.DidResolverKey, _resolver);
                     services.AddSingleton<IJtiReplayStore>(_replay);
-                    services.AddSingleton<ISimpleSpaceStore>(_spaces);
+                    services.AddSingleton<ISpaceManagementStore>(_spaces);
 
                     services
                         .AddAtProtoSpaces(options => options.ServiceDid = Did.Parse(AuthorityDid))
                         .AddSpaceAuthority<InMemorySpaceAuthorityStore>(_authorityKey)
-                        .AddSimpleSpace<InMemorySimpleSpaceStore>();
+                        .AddSpaceManagement<InMemorySpaceManagementStore>();
 
-                    // The bare authority DID is what the reference sends notifyWrite to, and what a
-                    // service mid-transition accepts too: the two verifiers' audiences overlap.
+                    // An authority accepts notifyRepoUpdate at its bare DID, which the service's own
+                    // scheme accepts here too: the two verifiers' audiences overlap.
                     services.AddAuthentication().AddAtProtoServiceAuth(o => o.Audiences.Add(AuthorityDid));
                     services.AddAuthorization();
                 });
@@ -105,37 +104,37 @@ public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
         return _host.GetTestClient();
     }
 
-    private Task<HttpResponseMessage> NotifyWriteAsync(HttpClient client)
+    private Task<HttpResponseMessage> NotifyRepoUpdateAsync(HttpClient client)
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/xrpc/{SpaceNsids.NotifyWrite}")
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/xrpc/{SpaceNsids.NotifyRepoUpdate}")
         {
             Content = JsonContent.Create(
-                new NotifyWriteRequest { Space = _space, Repo = Did.Parse(MemberDid), RepoRev = Tid.Parse("3l6oveex3ii2l"), Hash = [1, 2, 3] },
+                new NotifyRepoUpdateRequest { Space = _space, Repo = Did.Parse(MemberDid), RepoRev = Tid.Parse("3l6oveex3ii2l"), Data = [1, 2, 3] },
                 options: AtProtoJsonDefaults.Options),
         };
         request.Headers.Authorization = new AuthenticationHeaderValue(
-            "Bearer", _member.CreateToken(AuthorityDid, Nsid.Parse(SpaceNsids.NotifyWrite)));
+            "Bearer", _member.CreateToken(AuthorityDid, Nsid.Parse(SpaceNsids.NotifyRepoUpdate)));
 
         return client.SendAsync(request);
     }
 
     [Fact]
-    public async Task NotifyWrite_WithTheSchemeAsTheDefault_IsVerifiedOnceByTheSpaceServer()
+    public async Task NotifyRepoUpdate_WithTheSchemeAsTheDefault_IsVerifiedOnceByTheSpaceServer()
     {
         var client = await StartAsync();
 
-        using var response = await NotifyWriteAsync(client);
+        using var response = await NotifyRepoUpdateAsync(client);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, _replay.Count);
     }
 
     [Fact]
-    public async Task NotifyWrite_UnderAGroupRequiringServiceAuth_StillAnswersToItsOwnCheck()
+    public async Task NotifyRepoUpdate_UnderAGroupRequiringServiceAuth_StillAnswersToItsOwnCheck()
     {
         var client = await StartAsync(group => group.RequireServiceAuth());
 
-        using var response = await NotifyWriteAsync(client);
+        using var response = await NotifyRepoUpdateAsync(client);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(1, _replay.Count);
@@ -144,11 +143,11 @@ public sealed class ServiceAuthWithSpacesTests : IAsyncDisposable
     [Fact]
     public async Task CredentialAuthenticatedEndpoint_UnderAGroupRequiringServiceAuth_IsNotChallengedForIt()
     {
-        // listRepos takes a DPoP-bound space credential, which a service auth challenge would
+        // listWriters takes a space credential, which a service auth challenge would
         // stand in front of; without one it answers with its own refusal.
         var client = await StartAsync(group => group.RequireServiceAuth());
 
-        using var response = await client.GetAsync($"/xrpc/{SpaceNsids.ListRepos}?space={Uri.EscapeDataString(_space.Value)}");
+        using var response = await client.GetAsync($"/xrpc/{SpaceNsids.ListWriters}?space={Uri.EscapeDataString(_space.Value)}");
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(SpaceErrors.NotAuthorized, (await XrpcTestHost.ReadErrorAsync(response)).Error);

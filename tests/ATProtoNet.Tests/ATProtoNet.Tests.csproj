@@ -4,14 +4,14 @@
     <!-- Renders and drives the Blazor components (MIT). -->
     <PackageReference Include="bunit" Version="2.11.3" />
     <PackageReference Include="coverlet.collector" Version="10.1.0" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.12" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <!-- Every EF Core store test runs over this, not the in-memory provider: the space stores
          lean on relational behaviour the in-memory provider does not model (composite keys, and
          a key violation being how a replayed token is detected), and it also removes a whole
          class of drift bug — the in-memory provider's own package had to be kept pinned to
          exactly the same version as EFCore.Relational in src, or the two loaded different EF
          Core Abstractions assemblies and every EF-backed test blew up with a MissingMethodException. -->
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.12" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
     <!-- Pinned ahead of what the Sqlite provider asks for: its 2.1.11 native bundle carries
          GHSA-2m69-gcr7-jv3q, which NuGet reports as a restore warning on every build. -->
     <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
@@ -47,6 +47,8 @@
     <None Include="Repo/TestData/*.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- Reference-implementation Lexicon resolution vectors (see Lexicon/TestData/README.md). -->
     <None Include="Lexicon/TestData/*.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- STAR archive interop fixtures, vendored unchanged (see Spaces/TestData/README.md). -->
+    <None Include="Spaces/TestData/*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

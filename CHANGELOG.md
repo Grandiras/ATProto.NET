@@ -7,9 +7,45 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-14
+
+Spaces move from the October alpha to the public beta, which is meant for production and which released PDSes serve (`@atproto/pds` 0.6.0 and later). The beta changed the whole wire format, so the Spaces API breaks in this patch release; everything else stays compatible with 0.8.0.
+
+**Using Spaces?** The [migration guide](https://git.grandiras.net/Grandiras/ATProto.NET/src/tag/v0.8.1/docs/migrating-to-0.8.1.md) (`docs/migrating-to-0.8.1.md`) lists every breaking change below with what to do about it.
+
+### Breaking changes
+
+- **Space addresses are `at:space/…`** — `SpaceUri` and `SpaceRecordUri` read and write the beta's form only. Migration: drop stored alpha addresses; `SpaceUri.Prefix` replaces `Marker` (#249)
+- **`client.SimpleSpace` is gone** — spaces are managed through `client.Space`, member lists through `client.Memberspace`, and one `SpacePolicy` replaces the read policy, write policy and app access. Migration: `Space.CreateSpaceAsync(type, new MemberspacePolicy())` (#249)
+- **`listRepos` is `listWriters`** — the writer set lists `SpaceRepoWrite` and `SpaceRepoRemoved` updates. Migration: `EnumerateWritersAsync`, and skip or drop the removed ones (#249)
+- **Credentials come from `authorizeSpaceSync`** — and are presented as `Atproto-Space-Credential` with a tagged signature. Migration: none with `SpaceCredentialProvider`; `AuthorizeSpaceSyncAsync` replaces `GetSpaceCredentialAsync` (#249)
+- **Commits are unsigned and authenticated by a MAC** — `SpaceCommit` replaces `SignedSpaceCommit`, and a `SpaceReader` asks for each MAC and verifies it. Migration: remove `SpaceCommitVerifier` calls and `SpaceSyncer`'s resolver argument (#249)
+- **Repos are STAR archives** — `SpaceRepoStar` replaces `SpaceRepoCar`. Migration: `await (await reader.Space.GetRepoAsync(space, did)).ReadAsync()` (#249)
+- **Notifications are registered with the credential** — `RegisterNotifyAsync` and `UnregisterNotifyAsync` are gone. Migration: set `SpaceCredentialOptions.NotifyEndpointFactory` (#249)
+- **`SyncRepoAsync` reads the whole operation log** — `SpaceSyncOutcome.Partial` is gone, and `Unavailable` is new for an account that is taken down or deactivated. Migration: drop the loop around it (#249)
+- **A space type's `name` is `title`** — and optional, in `SpaceTypeDeclaration` and `atproto-lexgen`. Migration: rename, and regenerate (#249)
+- **The space server follows the beta** — `AddSpaceManagement`, `ISpaceManagementStore`, `SpaceRepoUpdateNotifier` and `SpaceSyncerNotifier` replace the `SimpleSpace` types and `SpaceWriteNotifier`, and authorities always sign with `#atproto`. Migration: follow the guide; migrate the EF schema (#249)
+
+### Added
+
+- **`AddSpaceNotificationReceiver`** — serves the two methods a space host calls on a syncer, checking the token of each call (#249)
+- **The beta's new methods** — `ClearRecordsAsync`, `RemoveWriterAsync`, `ImportRepoAsync`, `ExportSpaceMetaAsync`, `ImportSpaceMetaAsync` and `Server.ReserveKemKeyAsync` (#249)
+- **Public spaces without an account** — a `SpaceCredentialProvider` with a null client reads spaces anyone may read (#249)
+
+### Changed
+
+- **`SpaceSyncer` checks listed values** — a record value that does not match its CID, or is missing, leads to a full download instead of reaching your store (#249)
+- **`SpaceSyncer` refuses to go back** — a host serving an older revision than your copy throws `SpaceRepoVerificationException` (#249)
+- **Dependencies updated** — the packages build against .NET 10.0.16 (#249)
+
+### Fixed
+
+- **`atproto-lexgen lexicon` knows `SpaceRecordUri`** — a property of that type becomes an `at-uri` string instead of `unknown` (#249)
+
 ### Security
 
-- **MessagePack lifted to 2.5.303** — `ATProtoNet.Aspire.Hosting` now references the patched MessagePack, so Aspire.Hosting 13.6.0 no longer brings in 2.5.302 (GHSA-qhrr-8q5h-9q3h) (#224)
+- **`System.Formats.Cbor` lifted to 10.0.16** — fixes two advisories in the CBOR reader that network data goes through (GHSA-jhxf-6qff-p2jg, GHSA-vmv3-wvjp-wqpj). ASP.NET Core apps use the runtime's own copy: update the runtime too (#249)
+- **Aspire lifted to 13.6.5** — `Aspire.Hosting` 13.6.0 has an advisory of its own (GHSA-f7vh-h5g3-7jrh) and brought in a vulnerable MessagePack (GHSA-qhrr-8q5h-9q3h) (#224, #249)
 
 ## [0.8.0] - 2026-10-05
 

@@ -370,8 +370,8 @@ public class CSharpEmitterTests
             "main": {
               "type": "space",
               "key": "any",
-              "name": "AtmoBoards Forum",
-              "name:lang": { "es": "Foro AtmoBoards" },
+              "title": "AtmoBoards Forum",
+              "title:lang": { "es": "Foro AtmoBoards" },
               "description": "A private discussion forum.",
               "collections": ["com.atmoboards.thread", "com.atmoboards.reply"]
             }
@@ -392,7 +392,7 @@ public class CSharpEmitterTests
         Assert.Contains("public const string Nsid = \"com.atmoboards.forum\";", content);
         Assert.Contains("public static SpaceTypeDeclaration Declaration { get; } = new()", content);
         Assert.Contains("Key = \"any\",", content);
-        Assert.Contains("Name = \"AtmoBoards Forum\",", content);
+        Assert.Contains("Title = \"AtmoBoards Forum\",", content);
         Assert.Contains("[\"es\"] = \"Foro AtmoBoards\",", content);
         Assert.Contains("ATProtoNet.Identity.Nsid.Parse(\"com.atmoboards.thread\"),", content);
         Assert.Contains("/// A private discussion forum.", content);
@@ -405,7 +405,7 @@ public class CSharpEmitterTests
         var content = EmitAll(ForumSpace)["Com/Atmoboards/Forum.g.cs"];
 
         // The forwarders only compile as long as the SDK model still spells them this way.
-        foreach (var member in (string[])["Key", "Name", "LocalizedNames", "Collections"])
+        foreach (var member in (string[])["Key", "Title", "LocalizedTitles", "Collections"])
         {
             Assert.NotNull(typeof(SpaceTypeDeclaration).GetProperty(member));
             Assert.Contains($"Declaration.{member};", content);
@@ -423,7 +423,7 @@ public class CSharpEmitterTests
                 "main": {
                   "type": "space",
                   "key": "any",
-                  "name": "The \"Quoted\" Space\\Type",
+                  "title": "The \"Quoted\" Space\\Type",
                   "collections": []
                 }
               }
@@ -432,7 +432,7 @@ public class CSharpEmitterTests
 
         var content = EmitAll(doc)["Com/Example/Quoted.g.cs"];
 
-        Assert.Contains("Name = \"The \\\"Quoted\\\" Space\\\\Type\",", content);
+        Assert.Contains("Title = \"The \\\"Quoted\\\" Space\\\\Type\",", content);
     }
 
     [Fact]
@@ -449,13 +449,12 @@ public class CSharpEmitterTests
         var (files, warnings) = EmitWithWarnings(doc);
         var content = files["Com/Example/Bookmarks.g.cs"];
 
-        // Key, Name, and Collections are `required` on the SDK model — the file still has to compile.
+        // Key and Collections are `required` on the SDK model — the file still has to compile.
         Assert.Contains("Key = \"any\",", content);
-        Assert.Contains("Name = \"com.example.bookmarks\",", content);
+        Assert.DoesNotContain("Title = ", content);
         Assert.Contains("Collections = [],", content);
 
         Assert.Contains(warnings, w => w.Contains("no 'key'"));
-        Assert.Contains(warnings, w => w.Contains("no 'name'"));
         Assert.Contains(warnings, w => w.Contains("no 'collections'"));
     }
 
@@ -690,7 +689,7 @@ public class CSharpEmitterTests
                 "main": {
                   "type": "space",
                   "key": "any",
-                  "name": "Forum",
+                  "title": "Forum",
                   "collections": ["com.example.thread", "*", "not an nsid"]
                 }
               }

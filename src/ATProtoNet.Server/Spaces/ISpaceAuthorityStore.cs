@@ -1,84 +1,102 @@
+using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Spaces;
 
 namespace ATProtoNet.Server.Spaces;
 
-/// <summary>A service registered to receive a space's write notifications.</summary>
-/// <param name="Service">
-/// The service identifier, a DID with an optional fragment naming the entry in its DID document
-/// to deliver to (e.g. <c>did:web:syncer.example.com#atproto_space_syncer</c>).
-/// </param>
-/// <param name="ExpiresAt">
-/// When the registration lapses. A syncer renews before this; an authority that let
-/// registrations live forever would keep delivering to services that stopped listening years
-/// ago.
-/// </param>
-public sealed record SpaceNotifySubscriber(string Service, DateTimeOffset ExpiresAt);
+/// <summary>A syncer's registration for a space's notifications.</summary>
+/// <param name="Endpoint">Where the syncer is called, and the token it is called with. The two together identify the registration.</param>
+/// <param name="ExpiresAt">When it lapses: the expiry of the credential from the syncer's latest authorization.</param>
+/// <param name="ExpiryNotified">Whether the syncer has been told that it lapsed. It is then sent nothing more, other than that the space was deleted.</param>
+/// <param name="CredentialId">The <c>jti</c> of the credential from the syncer's latest authorization. Revoking that one drops the registration.</param>
+public sealed record SpaceNotifyRegistration(
+    SpaceNotifyEndpoint Endpoint, DateTimeOffset ExpiresAt, bool ExpiryNotified = false, string? CredentialId = null);
 
-/// <summary>A space revision the authority assigned to an accepted write.</summary>
+/// <summary>The space revision the authority assigned to a change of the writer set.</summary>
 /// <param name="SpaceRev">The revision assigned: strictly greater than every one assigned before it in the space.</param>
 /// <param name="PrevSpaceRev">The revision assigned before <paramref name="SpaceRev"/>, or <see langword="null"/> for the space's first.</param>
 public sealed record SpaceWriteSequence(Tid SpaceRev, Tid? PrevSpaceRev);
 
-/// <summary>The state a space <em>authority</em> keeps: which repos hold data in each space, and who has asked to be told when they advance.</summary>
+/// <summary>The state a space <em>authority</em> keeps: which repos hold data in each space, and which syncers have asked to be told when they advance.</summary>
 /// <remarks>
-/// <para>Notably absent is the member list. Membership is a space-management concern
-/// (<see cref="ISimpleSpaceStore"/> in the baseline implementation), not a protocol structure —
-/// <c>listRepos</c> returns <em>writers</em>, and the protocol does not enumerate readers at
+/// <para>Notably absent is the member list. Membership belongs to a space's policy
+/// (<see cref="ISpaceManagementStore"/> for the baseline ones), not to the protocol —
+/// <c>listWriters</c> returns <em>writers</em>, and the protocol does not enumerate readers at
 /// all.</para>
 /// <para>The writer set is only what the authority claims, kept current by the
-/// <c>notifyWrite</c> calls it receives. A listed account's repo host is the source of truth,
+/// <c>notifyRepoUpdate</c> calls it receives. A listed account's repo host is the source of truth,
 /// which is why each entry carries revisions: the space-wide <c>spaceRev</c>, assigned here in the
-/// order writes are accepted, lets a syncer resume from a checkpoint and re-sync only what advanced.</para>
+/// order changes are accepted, lets a syncer resume from a checkpoint and re-sync only what advanced.</para>
 /// </remarks>
 public interface ISpaceAuthorityStore
 {
     /// <summary>Reports whether a space exists, and whether it has been deleted.</summary>
     Task<SpaceAccessOutcome> GetSpaceStateAsync(SpaceUri space, CancellationToken cancellationToken = default);
 
-    /// <summary>Lists the accounts that hold data in a space — the sync boundary, not an access-control list.</summary>
+    /// <summary>The last space revision assigned in a space, or <see langword="null"/> before the first.</summary>
+    Task<Tid?> GetSpaceRevAsync(SpaceUri space, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists the latest update to each repo that holds data in a space — the sync boundary, not an access-control list.</summary>
     /// <param name="limit">Maximum number of results.</param>
     /// <param name="cursor">An exclusive <c>spaceRev</c> checkpoint, or <see langword="null"/> for the first page.</param>
     /// <returns>
-    /// The entries after <paramref name="cursor"/> in ascending <c>spaceRev</c> order. A non-empty page
-    /// carries its last entry's <c>spaceRev</c> as its cursor (even a short page); an empty one has none.
+    /// The entries after <paramref name="cursor"/> in ascending <c>spaceRev</c> order: a
+    /// <see cref="SpaceRepoWrite"/> each, or a <see cref="SpaceRepoRemoved"/> for a removed writer. A
+    /// non-empty page carries its last entry's <c>spaceRev</c> as its cursor (even a short page); an empty
+    /// one has none.
     /// </returns>
-    Task<ListSpaceReposResponse> ListReposAsync(
+    Task<ListSpaceWritersResponse> ListWritersAsync(
         SpaceUri space, int limit, string? cursor, CancellationToken cancellationToken = default);
 
     /// <summary>Records that a repo advanced and sequences it in the space.</summary>
-    /// <param name="repoDid">The DID of the account whose repo advanced.</param>
+    /// <param name="repo">The DID of the account whose repo advanced.</param>
     /// <param name="repoRev">The repo's revision after the write.</param>
-    /// <param name="hash">The repo's commit hash after the write.</param>
+    /// <param name="data">The repo's commit digest after the write.</param>
     /// <returns>
     /// The space revision assigned, or <see langword="null"/> when <paramref name="repoRev"/> is not
     /// after the one already recorded for the repo: a stale or duplicate notification, which is neither
     /// recorded nor sequenced, and which the caller must not forward.
     /// </returns>
     /// <remarks>
-    /// <para>This is also how an account joins the writer set: the first notification for a repo adds
-    /// it, since the set is defined as the accounts that have written at least one record.</para>
+    /// <para>This is also how an account joins the writer set, and how one that was removed joins it
+    /// again.</para>
     /// <para>Allocating the revision and updating the writer are one atomic step. Revisions are strictly
     /// increasing across every writer in the order the steps commit, which is what makes a
-    /// <c>listRepos</c> checkpoint safe to resume from: nothing can later appear below one.</para>
+    /// <c>listWriters</c> checkpoint safe to resume from: nothing can later appear below one.</para>
     /// </remarks>
     Task<SpaceWriteSequence?> RecordWriteAsync(
-        SpaceUri space, Did repoDid, Tid repoRev, byte[] hash, CancellationToken cancellationToken = default);
+        SpaceUri space, Did repo, Tid repoRev, byte[] data, CancellationToken cancellationToken = default);
 
-    /// <summary>Registers a service to receive a space's write notifications, or renews an existing registration.</summary>
-    /// <param name="service">The subscriber's service identifier.</param>
+    /// <summary>Removes a repo from the writer set and sequences the removal in the space, as <see cref="RecordWriteAsync"/> does a write.</summary>
+    /// <param name="repo">The DID of the account to remove.</param>
+    /// <returns>The space revision assigned, or <see langword="null"/> when the repo is not in the writer set.</returns>
+    /// <remarks>The entry stays behind, marked removed, for <see cref="ListWritersAsync"/> to report. It may be dropped after 72 hours.</remarks>
+    Task<SpaceWriteSequence?> RemoveWriterAsync(SpaceUri space, Did repo, CancellationToken cancellationToken = default);
+
+    /// <summary>Drops a deleted space's writer set and registrations. The space revision carries on from where it was should the space be created again.</summary>
+    Task ClearSpaceAsync(SpaceUri space, CancellationToken cancellationToken = default);
+
+    /// <summary>Registers a syncer for a space's notifications, or renews its registration.</summary>
+    /// <param name="endpoint">The syncer's endpoint and token.</param>
     /// <param name="expiresAt">When the registration lapses.</param>
-    Task RegisterNotifyAsync(
-        SpaceUri space, string service, DateTimeOffset expiresAt, CancellationToken cancellationToken = default);
+    /// <param name="credentialId">The <c>jti</c> of the credential issued with it.</param>
+    Task PutRegistrationAsync(
+        SpaceUri space, SpaceNotifyEndpoint endpoint, DateTimeOffset expiresAt, string? credentialId = null, CancellationToken cancellationToken = default);
 
-    /// <summary>Removes a notification registration. Idempotent.</summary>
-    /// <param name="service">The subscriber's service identifier.</param>
-    Task UnregisterNotifyAsync(SpaceUri space, string service, CancellationToken cancellationToken = default);
+    /// <summary>Records that a syncer was told its registration lapsed. Does nothing if it has been renewed since.</summary>
+    /// <param name="registration">The registration, as it was read.</param>
+    Task MarkExpiryNotifiedAsync(
+        SpaceUri space, SpaceNotifyRegistration registration, CancellationToken cancellationToken = default);
 
-    /// <summary>Lists the services currently registered for a space's notifications.</summary>
-    /// <returns>The subscribers whose registrations have not lapsed.</returns>
-    Task<IReadOnlyList<SpaceNotifySubscriber>> ListSubscribersAsync(
+    /// <summary>Removes a registration. Idempotent.</summary>
+    /// <param name="endpoint">The syncer's endpoint and token.</param>
+    /// <param name="expiresAt">Remove it only if it still lapses at this instant, so that one renewed since is kept; <see langword="null"/> to remove it whatever it says.</param>
+    Task RemoveRegistrationAsync(
+        SpaceUri space, SpaceNotifyEndpoint endpoint, DateTimeOffset? expiresAt = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists a space's registrations, lapsed ones included.</summary>
+    Task<IReadOnlyList<SpaceNotifyRegistration>> ListRegistrationsAsync(
         SpaceUri space, CancellationToken cancellationToken = default);
 }
 
@@ -99,9 +117,15 @@ public interface ISpaceRepoHost
     /// <returns><see langword="true"/> when this host holds the account, whatever its status: deactivated and taken-down accounts count.</returns>
     /// <remarks>
     /// Answers whether a credential revocation addressed to <paramref name="did"/> is meant for this
-    /// host (<c>notifyCredentialRevoked</c>), so a host never records a revocation it was not sent.
+    /// host (<c>notifyCredentialsRevoked</c>), so a host never records a revocation it was not sent.
     /// </remarks>
     Task<bool> HostsAccountAsync(Did did, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the key an account's commits and records are authenticated with: the P-256 private key whose public half its DID document publishes as <c>#atproto_kem</c>.</summary>
+    /// <param name="did">The account's DID.</param>
+    /// <returns>The key, or <see langword="null"/> when this host has none for the account. The host keeps ownership: callers never dispose it.</returns>
+    /// <remarks>Use a key of its own for this, not the account's <c>#atproto</c> signing key.</remarks>
+    ValueTask<AtProtoKey?> GetKemKeyAsync(Did did, CancellationToken cancellationToken = default);
 
     /// <summary>Reads one record.</summary>
     /// <param name="repoDid">The DID of the account whose repo to read.</param>
@@ -115,30 +139,26 @@ public interface ISpaceRepoHost
     /// <summary>Lists the records in an account's repo within a space.</summary>
     /// <param name="repoDid">The DID of the account whose repo to list.</param>
     /// <param name="collection">Restrict to one collection, or <see langword="null"/> for all.</param>
-    /// <param name="reverse">Reverse the order of the returned records.</param>
     /// <param name="excludeValues">Return only metadata.</param>
     /// <param name="limit">Maximum number of results.</param>
     /// <param name="cursor">Pagination cursor.</param>
     Task<ListSpaceRecordsResponse> ListRecordsAsync(
-        SpaceUri space, Did repoDid, Nsid? collection, bool reverse, bool excludeValues, int limit,
+        SpaceUri space, Did repoDid, Nsid? collection, bool excludeValues, int limit,
         string? cursor, CancellationToken cancellationToken = default);
 
-    /// <summary>Returns an account's current signed commit for a space.</summary>
+    /// <summary>Returns an account's current commit for a space.</summary>
     /// <param name="repoDid">The DID of the account.</param>
     /// <returns>The commit, or <see langword="null"/> when the account holds no repo here.</returns>
-    Task<SignedSpaceCommit?> GetLatestCommitAsync(
+    /// <remarks>Build it with <see cref="SpaceRepoCommit.ToCommit"/>. The endpoint authenticates it to the reader.</remarks>
+    Task<SpaceCommit?> GetLatestCommitAsync(
         SpaceUri space, Did repoDid, CancellationToken cancellationToken = default);
 
-    /// <summary>Serializes an account's whole permissioned repo as a CAR, for full-state recovery.</summary>
+    /// <summary>Serializes an account's whole permissioned repo, for full-state recovery.</summary>
     /// <param name="repoDid">The DID of the account.</param>
-    /// <param name="excludeValues">Write only the commit and index roots, with no record blocks.</param>
-    /// <returns>The CAR bytes, or <see langword="null"/> when the account holds no repo here.</returns>
-    /// <remarks>
-    /// Build the CAR with <see cref="SpaceRepoCar.Serialize"/>; its two-root layout is what lets
-    /// a consumer verify the whole thing in one pass.
-    /// </remarks>
-    Task<Stream?> GetRepoAsync(
-        SpaceUri space, Did repoDid, bool excludeValues, CancellationToken cancellationToken = default);
+    /// <returns>The archive and its commit, or <see langword="null"/> when the account holds no repo here.</returns>
+    /// <remarks>Build the archive with <see cref="SpaceRepoStar.Serialize"/>.</remarks>
+    Task<SpaceRepoContent?> GetRepoAsync(
+        SpaceUri space, Did repoDid, CancellationToken cancellationToken = default);
 
     /// <summary>Returns a page of an account's operation log for a space.</summary>
     /// <param name="repoDid">The DID of the account.</param>
@@ -160,11 +180,10 @@ public interface ISpaceRepoHost
 
     /// <summary>Lists the CIDs of blobs referenced by an account's records within a space.</summary>
     /// <param name="repoDid">The DID of the account.</param>
-    /// <param name="since">List blobs referenced since this revision.</param>
     /// <param name="limit">Maximum number of results.</param>
     /// <param name="cursor">Pagination cursor.</param>
     Task<ListSpaceBlobsResponse> ListBlobsAsync(
-        SpaceUri space, Did repoDid, Tid? since, int limit, string? cursor,
+        SpaceUri space, Did repoDid, int limit, string? cursor,
         CancellationToken cancellationToken = default);
 
     /// <summary>Reads a blob referenced from a record in a space.</summary>
@@ -180,6 +199,11 @@ public interface ISpaceRepoHost
     Task<SpaceBlobContent?> GetBlobAsync(
         SpaceUri space, Did repoDid, Cid cid, CancellationToken cancellationToken = default);
 }
+
+/// <summary>A permissioned repo in its serialized form.</summary>
+/// <param name="Commit">The commit in the archive's metadata.</param>
+/// <param name="Content">The STAR archive. The routing disposes the stream after writing it.</param>
+public sealed record SpaceRepoContent(SpaceCommit Commit, Stream Content);
 
 /// <summary>A blob served from a permissioned repo.</summary>
 /// <param name="Content">The blob bytes. The routing disposes the stream after writing it.</param>

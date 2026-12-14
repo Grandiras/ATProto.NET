@@ -1,4 +1,5 @@
 using ATProtoNet.Identity;
+using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Server.Spaces;
 using ATProtoNet.Spaces;
 
@@ -13,22 +14,38 @@ namespace ATProtoNet.Tests.TestSupport;
 /// </summary>
 public abstract class SpaceAuthorityStoreContractTests
 {
-    protected static readonly SpaceUri Space = SpaceUri.Parse("at://did:plc:authority/space/com.example.forum/main");
+    protected static readonly SpaceUri Space = SpaceUri.Parse("at:space/did:plc:authority/com.example.forum/main");
+    private static readonly SpaceUri OtherSpace = SpaceUri.Parse("at:space/did:plc:authority/com.example.forum/other");
 
+    private static readonly Did Alice = Did.Parse("did:plc:alice");
+    private static readonly Did Bob = Did.Parse("did:plc:bob");
+
+    // Successive repo revisions.
+    private static readonly Tid Rev1 = Tid.Parse("3kaaaaaaaaaaa");
+    private static readonly Tid Rev2 = Tid.Parse("3kbbbbbbbbbbb");
+    private static readonly Tid Rev3 = Tid.Parse("3kccccccccccc");
+
+    private static readonly SpaceNotifyEndpoint Syncer = new("https://syncer.example.com", "token");
+    private static readonly DateTimeOffset Expiry = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+
+    /// <summary>Creates a store over the test's one set of data: two of them see each other's writes, unless they are in memory.</summary>
     protected abstract ISpaceAuthorityStore CreateStore();
 
-    /// <summary>Declares a bespoke space directly to the authority store, bypassing simplespace.</summary>
+    /// <summary>Declares a bespoke space directly to the authority store, bypassing the management store.</summary>
     protected abstract Task DeclareSpaceAsync(ISpaceAuthorityStore store, SpaceUri space);
 
     /// <summary>Marks a bespoke space deleted directly on the authority store.</summary>
     protected abstract Task MarkDeletedAsync(ISpaceAuthorityStore store, SpaceUri space);
 
+    private static async Task<IReadOnlyList<SpaceUpdate>> WritersAsync(ISpaceAuthorityStore store, SpaceUri? space = null) =>
+        (await store.ListWritersAsync(space ?? Space, 100, null)).Repos;
+
+    // ── Declared spaces ───────────────────────────────────────
+
     [Fact]
     public async Task GetSpaceStateAsync_UndeclaredSpace_IsNotFound()
     {
-        var store = CreateStore();
-
-        Assert.Equal(SpaceAccessOutcome.SpaceNotFound, await store.GetSpaceStateAsync(Space));
+        Assert.Equal(SpaceAccessOutcome.SpaceNotFound, await CreateStore().GetSpaceStateAsync(Space));
     }
 
     [Fact]
@@ -43,7 +60,7 @@ public abstract class SpaceAuthorityStoreContractTests
     }
 
     [Fact]
-    public async Task MarkDeletedAsync_KeepsTheSpaceAnswering_SpaceDeleted()
+    public async Task MarkDeletedAsync_KeepsTheSpaceAnsweringSpaceDeleted_UntilItIsDeclaredAgain()
     {
         // A deleted space must not read as "never existed": SpaceDeleted is how a syncer that
         // missed the notification learns to drop its copy.
@@ -51,205 +68,281 @@ public abstract class SpaceAuthorityStoreContractTests
         await DeclareSpaceAsync(store, Space);
 
         await MarkDeletedAsync(store, Space);
-
         Assert.Equal(SpaceAccessOutcome.SpaceDeleted, await store.GetSpaceStateAsync(Space));
+
+        await DeclareSpaceAsync(store, Space);
+        Assert.Equal(SpaceAccessOutcome.Granted, await store.GetSpaceStateAsync(Space));
     }
+
+    // ── The writer set ────────────────────────────────────────
 
     [Fact]
     public async Task RecordWriteAsync_FirstNotification_AddsTheRepoToTheWriterSet()
     {
         var store = CreateStore();
 
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1, 2, 3]);
+        var sequence = await store.RecordWriteAsync(Space, Alice, Rev1, [1, 2, 3]);
 
-        var repos = await store.ListReposAsync(Space, 10, null);
-        var alice = Assert.Single(repos.Repos);
-        Assert.Equal("did:plc:alice", alice.Did);
-        Assert.Equal("3kaaaaaaaaaaa", alice.RepoRev);
-        Assert.Equal([1, 2, 3], alice.Hash);
+        var write = Assert.IsType<SpaceRepoWrite>(Assert.Single(await WritersAsync(store)));
+        Assert.Equal(Alice, write.Repo);
+        Assert.Equal(Rev1, write.RepoRev);
+        Assert.Equal([1, 2, 3], write.Data);
+        Assert.Equal(sequence!.SpaceRev, write.SpaceRev);
+        Assert.Null(write.PrevSpaceRev);
     }
 
-    [Fact]
-    public async Task RecordWriteAsync_OlderRevision_DoesNotWalkTheRepoBackwards()
+    [Theory]
+    [InlineData("3kaaaaaaaaaaa")] // older
+    [InlineData("3kbbbbbbbbbbb")] // the same again
+    public async Task RecordWriteAsync_RevisionThatIsNotNewer_IsNeitherRecordedNorSequenced(string stale)
     {
         var store = CreateStore();
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
+        var first = await store.RecordWriteAsync(Space, Alice, Rev2, [2]);
 
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
+        Assert.Null(await store.RecordWriteAsync(Space, Alice, Tid.Parse(stale), [9]));
 
-        var repos = await store.ListReposAsync(Space, 10, null);
-        Assert.Equal("3kbbbbbbbbbbb", Assert.Single(repos.Repos).RepoRev);
-    }
+        var write = Assert.IsType<SpaceRepoWrite>(Assert.Single(await WritersAsync(store)));
+        Assert.Equal((Rev2, first!.SpaceRev), (write.RepoRev, write.SpaceRev));
+        Assert.Equal([2], write.Data);
 
-    [Fact]
-    public async Task RecordWriteAsync_NewerRevision_Advances()
-    {
-        var store = CreateStore();
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
-
-        var repos = await store.ListReposAsync(Space, 10, null);
-        var alice = Assert.Single(repos.Repos);
-        Assert.Equal("3kbbbbbbbbbbb", alice.RepoRev);
-        Assert.Equal([2], alice.Hash);
-    }
-
-    [Fact]
-    public async Task RecordWriteAsync_TheSameRevisionAgain_IsIgnored()
-    {
-        var store = CreateStore();
-        var first = await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-
-        var again = await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [9]);
-
-        Assert.NotNull(first);
-        Assert.Null(again);
-        var alice = Assert.Single((await store.ListReposAsync(Space, 10, null)).Repos);
-        Assert.Equal([1], alice.Hash);
-        Assert.Equal(first.SpaceRev, alice.SpaceRev);
-    }
-
-    [Fact]
-    public async Task RecordWriteAsync_StaleRevision_IsNotSequenced()
-    {
-        var store = CreateStore();
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
-
-        Assert.Null(await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]));
-
-        // The stale notification consumed no space revision: the next one chains onto the first.
-        var next = await store.RecordWriteAsync(Space, Did.Parse("did:plc:bob"), Tid.Parse("3kaaaaaaaaaaa"), [3]);
-        Assert.Equal(Assert.Single((await store.ListReposAsync(Space, 1, null)).Repos).SpaceRev, next!.PrevSpaceRev);
+        // It consumed no space revision either: the next one chains onto the first.
+        Assert.Equal(first.SpaceRev, (await store.RecordWriteAsync(Space, Bob, Rev1, [3]))!.PrevSpaceRev);
     }
 
     [Fact]
     public async Task RecordWriteAsync_AcrossWriters_AssignsStrictlyIncreasingChainedSpaceRevisions()
     {
         var store = CreateStore();
+        Assert.Null(await store.GetSpaceRevAsync(Space));
 
-        var first = await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        var second = await store.RecordWriteAsync(Space, Did.Parse("did:plc:bob"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        var third = await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
+        var first = await store.RecordWriteAsync(Space, Alice, Rev1, [1]);
+        var second = await store.RecordWriteAsync(Space, Bob, Rev1, [1]);
+        var third = await store.RecordWriteAsync(Space, Alice, Rev2, [2]);
 
         Assert.Null(first!.PrevSpaceRev);
         Assert.Equal(first.SpaceRev, second!.PrevSpaceRev);
         Assert.Equal(second.SpaceRev, third!.PrevSpaceRev);
         Assert.True(first.SpaceRev.CompareTo(second.SpaceRev) < 0);
         Assert.True(second.SpaceRev.CompareTo(third.SpaceRev) < 0);
+        Assert.Equal(third.SpaceRev, await store.GetSpaceRevAsync(Space));
     }
 
     [Fact]
     public async Task RecordWriteAsync_InDifferentSpaces_SequencesEachOnItsOwn()
     {
         var store = CreateStore();
-        var other = SpaceUri.Parse("at://did:plc:authority/space/com.example.forum/other");
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
+        await store.RecordWriteAsync(Space, Alice, Rev1, [1]);
 
-        var first = await store.RecordWriteAsync(other, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
+        var first = await store.RecordWriteAsync(OtherSpace, Alice, Rev1, [1]);
 
         Assert.Null(first!.PrevSpaceRev);
     }
 
     [Fact]
-    public async Task ListReposAsync_OrdersBySpaceRev_AndAnUpdatedRepoMovesToTheEnd()
+    public async Task RecordWriteAsync_RacingRevisionsOfOneRepo_KeepsTheNewest()
     {
         var store = CreateStore();
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:c"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:a"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:c"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
+        var revisions = Enumerable.Range(0, 20).Select(i => Tid.FromInt64(Rev1.ToInt64() + (i << 10))).ToList();
 
-        var repos = (await store.ListReposAsync(Space, 10, null)).Repos;
+        await Task.WhenAll(revisions.Select(rev => Task.Run(() => store.RecordWriteAsync(Space, Alice, rev, [1]))));
 
-        Assert.Equal(["did:plc:a", "did:plc:c"], repos.Select(r => r.Did.Value));
-        Assert.True(repos[0].SpaceRev.CompareTo(repos[1].SpaceRev) < 0);
+        var write = Assert.IsType<SpaceRepoWrite>(Assert.Single(await WritersAsync(store)));
+        Assert.Equal(revisions[^1], write.RepoRev);
+        Assert.Equal(await store.GetSpaceRevAsync(Space), write.SpaceRev);
     }
 
     [Fact]
-    public async Task ListReposAsync_CursorIsAnExclusiveSpaceRevCheckpoint_ReturnedEvenOnAShortPage()
+    public async Task RecordWriteAsync_FromManyWritersAtOnce_ChainsEveryRevisionExactlyOnce()
+    {
+        const int writers = 20;
+        var store = CreateStore();
+
+        var sequences = await Task.WhenAll(Enumerable.Range(0, writers).Select(i =>
+            Task.Run(async () => (await store.RecordWriteAsync(Space, Did.Parse($"did:plc:w{i}"), Rev1, [1]))!)));
+
+        // Every write took a distinct revision, and each one's predecessor is another write's revision
+        // (or none, once): the revisions form a single chain, so no checkpoint can skip a write.
+        Assert.Equal(writers, sequences.Select(s => s.SpaceRev).Distinct().Count());
+        Assert.Equal(
+            sequences.Select(s => s.SpaceRev).Order().SkipLast(1).Prepend(null),
+            sequences.OrderBy(s => s.SpaceRev).Select(s => s.PrevSpaceRev));
+        Assert.Equal(sequences.Select(s => s.SpaceRev).Order(), (await WritersAsync(store)).Cast<SpaceWriterUpdate>().Select(w => w.SpaceRev));
+    }
+
+    [Fact]
+    public async Task RemoveWriterAsync_AWriter_IsListedAsRemovedAtANewSpaceRevision()
+    {
+        var store = CreateStore();
+        var written = await store.RecordWriteAsync(Space, Alice, Rev1, [1]);
+        var checkpoint = (await store.ListWritersAsync(Space, 10, null)).Cursor;
+
+        var removed = await store.RemoveWriterAsync(Space, Alice);
+
+        Assert.Equal(written!.SpaceRev, removed!.PrevSpaceRev);
+        var entry = Assert.IsType<SpaceRepoRemoved>(Assert.Single((await store.ListWritersAsync(Space, 10, checkpoint)).Repos));
+        Assert.Equal((Alice, removed.SpaceRev), (entry.Repo, entry.SpaceRev));
+        Assert.Equal(removed.SpaceRev, await store.GetSpaceRevAsync(Space));
+    }
+
+    [Fact]
+    public async Task RemoveWriterAsync_ARepoOutsideTheWriterSet_ChangesNothing()
+    {
+        var store = CreateStore();
+        await store.RecordWriteAsync(Space, Alice, Rev1, [1]);
+        await store.RemoveWriterAsync(Space, Alice);
+        var rev = await store.GetSpaceRevAsync(Space);
+
+        Assert.Null(await store.RemoveWriterAsync(Space, Alice));
+        Assert.Null(await store.RemoveWriterAsync(Space, Bob));
+        Assert.Null(await store.RemoveWriterAsync(OtherSpace, Alice));
+
+        Assert.Equal(rev, await store.GetSpaceRevAsync(Space));
+        Assert.Single(await WritersAsync(store));
+    }
+
+    [Fact]
+    public async Task RecordWriteAsync_ByARemovedWriter_RestoresItOnlyWithANewerRevision()
+    {
+        // A repo host's retry of the write it was removed after must not bring it back.
+        var store = CreateStore();
+        await store.RecordWriteAsync(Space, Alice, Rev2, [2]);
+        var removed = await store.RemoveWriterAsync(Space, Alice);
+
+        Assert.Null(await store.RecordWriteAsync(Space, Alice, Rev2, [2]));
+        Assert.IsType<SpaceRepoRemoved>(Assert.Single(await WritersAsync(store)));
+
+        var restored = await store.RecordWriteAsync(Space, Alice, Rev3, [3]);
+        Assert.Equal(removed!.SpaceRev, restored!.PrevSpaceRev);
+        var write = Assert.IsType<SpaceRepoWrite>(Assert.Single(await WritersAsync(store)));
+        Assert.Equal(Rev3, write.RepoRev);
+        Assert.Equal([3], write.Data);
+    }
+
+    [Fact]
+    public async Task ListWritersAsync_PagesBySpaceRev_AndARepoThatAdvancesMovesToTheEnd()
     {
         var store = CreateStore();
         foreach (var did in new[] { "did:plc:c", "did:plc:a", "did:plc:b" })
-            await store.RecordWriteAsync(Space, Did.Parse(did), Tid.Parse("3kaaaaaaaaaaa"), [1]);
+            await store.RecordWriteAsync(Space, Did.Parse(did), Rev1, [1]);
 
-        var first = await store.ListReposAsync(Space, 2, null);
-        Assert.Equal(["did:plc:c", "did:plc:a"], first.Repos.Select(r => r.Did.Value));
-        Assert.Equal(first.Repos[^1].SpaceRev.Value, first.Cursor);
+        var first = await store.ListWritersAsync(Space, 2, null);
+        Assert.Equal(["did:plc:c", "did:plc:a"], Repos(first));
+        Assert.Equal(((SpaceWriterUpdate)first.Repos[^1]).SpaceRev.Value, first.Cursor);
+
+        // c writes again while the caller is paging, and shows up a second time.
+        await store.RecordWriteAsync(Space, Did.Parse("did:plc:c"), Rev2, [2]);
+        var second = await store.ListWritersAsync(Space, 2, first.Cursor);
+        Assert.Equal(["did:plc:b", "did:plc:c"], Repos(second));
 
         // A short page still carries its checkpoint; only an empty one has none.
-        var second = await store.ListReposAsync(Space, 2, first.Cursor);
-        Assert.Equal(["did:plc:b"], second.Repos.Select(r => r.Did.Value));
-        Assert.Equal(second.Repos[^1].SpaceRev.Value, second.Cursor);
+        await store.RemoveWriterAsync(Space, Did.Parse("did:plc:a"));
+        var third = await store.ListWritersAsync(Space, 2, second.Cursor);
+        Assert.Equal(["did:plc:a"], Repos(third));
+        Assert.NotNull(third.Cursor);
 
-        var empty = await store.ListReposAsync(Space, 2, second.Cursor);
+        var empty = await store.ListWritersAsync(Space, 2, third.Cursor);
         Assert.Empty(empty.Repos);
         Assert.Null(empty.Cursor);
+
+        static IEnumerable<string> Repos(ListSpaceWritersResponse page) => page.Repos.Cast<SpaceWriterUpdate>().Select(w => w.Repo.Value);
     }
 
     [Fact]
-    public async Task ListReposAsync_FromACheckpoint_ShowsOnlyWhatAdvancedSince()
+    public async Task ListWritersAsync_UnknownSpace_IsEmptyWithNoCursor()
     {
-        var store = CreateStore();
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        var checkpoint = (await store.ListReposAsync(Space, 10, null)).Cursor;
-
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:bob"), Tid.Parse("3kaaaaaaaaaaa"), [1]);
-        await store.RecordWriteAsync(Space, Did.Parse("did:plc:alice"), Tid.Parse("3kbbbbbbbbbbb"), [2]);
-
-        var since = await store.ListReposAsync(Space, 10, checkpoint);
-
-        Assert.Equal(["did:plc:bob", "did:plc:alice"], since.Repos.Select(r => r.Did.Value));
-    }
-
-    [Fact]
-    public async Task ListReposAsync_UnknownSpace_IsEmptyWithNoCursor()
-    {
-        var store = CreateStore();
-
-        var page = await store.ListReposAsync(Space, 10, null);
+        var page = await CreateStore().ListWritersAsync(Space, 10, null);
 
         Assert.Empty(page.Repos);
         Assert.Null(page.Cursor);
     }
 
+    // ── Registrations ─────────────────────────────────────────
+
     [Fact]
-    public async Task ListSubscribersAsync_ExcludesAlreadyLapsedRegistrations()
+    public async Task PutRegistrationAsync_IdentifiesARegistrationByEndpointAndToken()
     {
         var store = CreateStore();
+        var otherToken = Syncer with { Token = "other" };
+        var otherEndpoint = Syncer with { Endpoint = "https://other.example.com" };
 
-        await store.RegisterNotifyAsync(Space, "did:web:syncer#s", DateTimeOffset.UtcNow.AddDays(7));
-        await store.RegisterNotifyAsync(Space, "did:web:lapsed#s", DateTimeOffset.UtcNow.AddSeconds(-1));
+        foreach (var endpoint in new[] { Syncer, otherToken, otherEndpoint })
+            await store.PutRegistrationAsync(Space, endpoint, Expiry);
+        await store.PutRegistrationAsync(OtherSpace, Syncer, Expiry);
 
-        var live = await store.ListSubscribersAsync(Space);
-
-        Assert.Equal("did:web:syncer#s", Assert.Single(live).Service);
+        // Lapsed ones included: it is the caller who knows the time.
+        Assert.Equal(
+            new HashSet<SpaceNotifyEndpoint> { Syncer, otherToken, otherEndpoint },
+            (await store.ListRegistrationsAsync(Space)).Select(r => r.Endpoint).ToHashSet());
+        Assert.Single(await store.ListRegistrationsAsync(OtherSpace));
     }
 
     [Fact]
-    public async Task RegisterNotifyAsync_Twice_RenewsRatherThanDuplicates()
+    public async Task PutRegistrationAsync_Again_RenewsAndOwesANewExpiryNotice()
     {
         var store = CreateStore();
-        var renewed = DateTimeOffset.UtcNow.AddDays(7);
+        await store.PutRegistrationAsync(Space, Syncer, Expiry, "jti-1");
+        Assert.Equal("jti-1", Assert.Single(await store.ListRegistrationsAsync(Space)).CredentialId);
+        await store.MarkExpiryNotifiedAsync(Space, Assert.Single(await store.ListRegistrationsAsync(Space)));
+        Assert.True(Assert.Single(await store.ListRegistrationsAsync(Space)).ExpiryNotified);
 
-        await store.RegisterNotifyAsync(Space, "did:web:syncer#s", DateTimeOffset.UtcNow.AddMinutes(1));
-        await store.RegisterNotifyAsync(Space, "did:web:syncer#s", renewed);
+        await store.PutRegistrationAsync(Space, Syncer, Expiry.AddMinutes(10), "jti-2");
 
-        var subscriber = Assert.Single(await store.ListSubscribersAsync(Space));
-
-        // A tolerance rather than exact equality: a durable store may round-trip an expiry through
-        // storage with less than full tick precision.
-        Assert.Equal(renewed, subscriber.ExpiresAt, TimeSpan.FromSeconds(1));
+        Assert.Equal(new SpaceNotifyRegistration(Syncer, Expiry.AddMinutes(10), CredentialId: "jti-2"), Assert.Single(await store.ListRegistrationsAsync(Space)));
     }
 
     [Fact]
-    public async Task UnregisterNotifyAsync_IsIdempotent()
+    public async Task MarkExpiryNotifiedAndRemove_ForARegistrationRenewedSince_LeaveItAlone()
     {
         var store = CreateStore();
-        await store.RegisterNotifyAsync(Space, "did:web:syncer#s", DateTimeOffset.UtcNow.AddDays(1));
+        await store.PutRegistrationAsync(Space, Syncer, Expiry);
+        var lapsed = Assert.Single(await store.ListRegistrationsAsync(Space));
+        await store.PutRegistrationAsync(Space, Syncer, Expiry.AddMinutes(10));
 
-        await store.UnregisterNotifyAsync(Space, "did:web:syncer#s");
-        await store.UnregisterNotifyAsync(Space, "did:web:syncer#s");
+        await store.MarkExpiryNotifiedAsync(Space, lapsed);
+        await store.RemoveRegistrationAsync(Space, Syncer, lapsed.ExpiresAt);
 
-        Assert.Empty(await store.ListSubscribersAsync(Space));
+        var renewed = Assert.Single(await store.ListRegistrationsAsync(Space));
+        Assert.Equal(Expiry.AddMinutes(10), renewed.ExpiresAt);
+        Assert.False(renewed.ExpiryNotified);
+
+        await store.RemoveRegistrationAsync(Space, Syncer, renewed.ExpiresAt);
+        Assert.Empty(await store.ListRegistrationsAsync(Space));
+    }
+
+    [Fact]
+    public async Task RemoveRegistrationAsync_MatchesTheToken_AndIsIdempotent()
+    {
+        var store = CreateStore();
+        await store.PutRegistrationAsync(Space, Syncer, Expiry);
+
+        await store.RemoveRegistrationAsync(Space, Syncer with { Token = "guessed" });
+        Assert.Single(await store.ListRegistrationsAsync(Space));
+
+        await store.RemoveRegistrationAsync(Space, Syncer);
+        await store.RemoveRegistrationAsync(Space, Syncer);
+        Assert.Empty(await store.ListRegistrationsAsync(Space));
+    }
+
+    // ── Deletion ──────────────────────────────────────────────
+
+    [Fact]
+    public async Task ClearSpaceAsync_DropsWritersAndRegistrations_AndTheSpaceRevisionCarriesOn()
+    {
+        var store = CreateStore();
+        await store.RecordWriteAsync(Space, Alice, Rev2, [1]);
+        await store.RecordWriteAsync(OtherSpace, Alice, Rev2, [1]);
+        await store.PutRegistrationAsync(Space, Syncer, Expiry);
+        var rev = await store.GetSpaceRevAsync(Space);
+
+        await store.ClearSpaceAsync(Space);
+        await store.ClearSpaceAsync(Space);
+
+        Assert.Empty(await WritersAsync(store));
+        Assert.Empty(await store.ListRegistrationsAsync(Space));
+        Assert.Single(await WritersAsync(store, OtherSpace));
+
+        // A re-created space starts with no memory of what its writers had reached.
+        var first = await store.RecordWriteAsync(Space, Alice, Rev1, [1]);
+        Assert.True(first!.SpaceRev.CompareTo(rev) > 0);
     }
 }

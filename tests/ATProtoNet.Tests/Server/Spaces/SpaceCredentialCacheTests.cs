@@ -20,7 +20,7 @@ public class SpaceCredentialCacheTests
     private static readonly Did AuthorityDid = Did.Parse("did:plc:bbbbbbbbbbbbbbbbbbbbbbbb");
 
     private static SpaceUri Space(string skey = "default", Did? authority = null) =>
-        SpaceUri.Parse($"at://{authority ?? AuthorityDid}/space/com.atmoboards.forum/{skey}");
+        SpaceUri.Parse($"at:space/{authority ?? AuthorityDid}/com.atmoboards.forum/{skey}");
 
     private readonly FakeTimeProvider _clock = new(DateTimeOffset.UtcNow);
 

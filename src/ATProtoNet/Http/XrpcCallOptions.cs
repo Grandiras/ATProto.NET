@@ -1,3 +1,5 @@
+using System.Net.Http.Headers;
+
 namespace ATProtoNet.Http;
 
 /// <summary>Per-call settings for one XRPC request.</summary>
@@ -48,4 +50,10 @@ public sealed record XrpcCallOptions
     // atproto-accept-labelers defaults are not applied to it, while a per-call Proxy or AcceptLabelers
     // still wins when set. The SDK sets it on the session calls, which must reach the account's own PDS.
     internal bool IsDirect { get; init; }
+
+    // Called with the successful response before its body is read, for what only its headers carry.
+    internal Action<HttpResponseMessage>? OnResponse { get; init; }
+
+    // Adds headers to each request as it is sent, the retries included.
+    internal Action<HttpRequestHeaders>? OnRequest { get; init; }
 }

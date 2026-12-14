@@ -19,7 +19,7 @@ public class SpaceIdentityRefreshTests
 {
     private static readonly Did UserDid = Did.Parse("did:plc:aaaaaaaaaaaaaaaaaaaaaaaa");
     private static readonly Did AuthorityDid = Did.Parse("did:plc:bbbbbbbbbbbbbbbbbbbbbbbb");
-    private static readonly SpaceUri Space = SpaceUri.Parse($"at://{AuthorityDid}/space/com.atmoboards.forum/default");
+    private static readonly SpaceUri Space = SpaceUri.Parse($"at:space/{AuthorityDid}/com.atmoboards.forum/default");
 
     private static string DelegationToken(AtProtoKey key) =>
         SpaceTokens.Create(SpaceTokenType.Delegation, UserDid, Space.Value, key, audience: Space.HostAudience);

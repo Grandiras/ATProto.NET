@@ -28,33 +28,36 @@ ATProtoNet.Server.EntityFrameworkCore.EfCoreRepoSyncStateStore<TContext>.GetAsyn
 ATProtoNet.Server.EntityFrameworkCore.EfCoreRepoSyncStateStore<TContext>.ListUnsynchronizedAsync(int limit, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<System.Collections.Generic.IReadOnlyList<ATProtoNet.Streaming.RepoSyncState!>!>
 ATProtoNet.Server.EntityFrameworkCore.EfCoreRepoSyncStateStore<TContext>.RemoveAsync(ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 ATProtoNet.Server.EntityFrameworkCore.EfCoreRepoSyncStateStore<TContext>.SetAsync(ATProtoNet.Streaming.RepoSyncState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.CreateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.EfCoreSimpleSpaceStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory) -> void
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.EfCoreSimpleSpaceStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.Text.Json.JsonSerializerOptions! jsonOptions) -> void
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember?>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SimpleSpaceRecord?>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse!>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.PutMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, bool read, bool write, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.RemoveMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSimpleSpaceStore<TContext>.UpdateSpaceAsync(ATProtoNet.Server.Spaces.SimpleSpaceRecord! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.ClearSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.DeclareSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.EfCoreSpaceAuthorityStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory) -> void
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.EfCoreSpaceAuthorityStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.TimeProvider! timeProvider) -> void
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.GetSpaceRevAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Identity.Tid?>!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.GetSpaceStateAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceAccessOutcome>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.ListReposAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.ListSubscribersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifySubscriber!>!>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.ListRegistrationsAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Server.Spaces.SpaceNotifyRegistration!>!>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.ListWritersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!>!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.MarkDeletedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repoDid, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.RegisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.DateTimeOffset expiresAt, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.UnregisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.MarkExpiryNotifiedAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Server.Spaces.SpaceNotifyRegistration! registration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.PutRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset expiresAt, string? credentialId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.RecordWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.RemoveRegistrationAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint! endpoint, System.DateTimeOffset? expiresAt = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceAuthorityStore<TContext>.RemoveWriterAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceWriteSequence?>!
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext>
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext>.EfCoreSpaceCredentialRevocationStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext!>!>? logger = null) -> void
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext>.EfCoreSpaceCredentialRevocationStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.TimeProvider! timeProvider, Microsoft.Extensions.Logging.ILogger<ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext!>!>? logger = null) -> void
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext>.IsRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, string! credentialId, System.DateTimeOffset now, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<bool>
 ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceCredentialRevocationStore<TContext>.RevokeAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<string!>! credentialIds, System.DateTimeOffset retainUntil, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.CreateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.EfCoreSpaceManagementStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory) -> void
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.EfCoreSpaceManagementStore(Microsoft.EntityFrameworkCore.IDbContextFactory<TContext!>! contextFactory, System.Text.Json.JsonSerializerOptions! jsonOptions) -> void
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.GetMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember?>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Server.Spaces.SpaceConfiguration?>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int limit, string? cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse!>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.PutMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>! members, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.RemoveMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyCollection<ATProtoNet.Identity.Did!>! dids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Did!>!>!
+ATProtoNet.Server.EntityFrameworkCore.EfCoreSpaceManagementStore<TContext>.UpdateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Server.EntityFrameworkCore.JtiReplayDbContext
 ATProtoNet.Server.EntityFrameworkCore.JtiReplayDbContext.AtProtoJtiReplay.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.JtiReplayEntity!>!
 ATProtoNet.Server.EntityFrameworkCore.JtiReplayDbContext.JtiReplayDbContext(Microsoft.EntityFrameworkCore.DbContextOptions! options) -> void
@@ -85,30 +88,14 @@ ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateEntity.Status.set -> void
 ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateEntity.UpdatedAt.get -> long
 ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateEntity.UpdatedAt.set -> void
 ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateStoreExtensions
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.AppAccess.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.AppAccess.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Deleted.get -> bool
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Deleted.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Owner.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Owner.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.ReadPolicy.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.ReadPolicy.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.SimpleSpaceEntity() -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Space.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.Space.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.WritePolicy.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity.WritePolicy.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Did.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Did.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Read.get -> bool
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Read.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.SimpleSpaceMemberEntity() -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Space.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Space.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Write.get -> bool
-ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity.Write.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Deleted.get -> bool
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Deleted.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Policy.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Policy.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Space.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.Space.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity.SpaceConfigurationEntity() -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity
 ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity.CredentialId.get -> string!
 ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity.CredentialId.set -> void
@@ -119,12 +106,12 @@ ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity.Space.set 
 ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity.SpaceCredentialRevocationEntity() -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoJtiReplay.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.JtiReplayEntity!>!
-ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSimpleSpaceMembers.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceMemberEntity!>!
-ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSimpleSpaces.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SimpleSpaceEntity!>!
+ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceConfigurations.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceConfigurationEntity!>!
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceCredentialRevocations.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceCredentialRevocationEntity!>!
-ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaces.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceEntity!>!
-ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceSubscribers.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity!>!
+ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceMembers.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity!>!
+ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceNotifyRegistrations.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity!>!
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaceWriters.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity!>!
+ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.AtProtoSpaces.get -> Microsoft.EntityFrameworkCore.DbSet<ATProtoNet.Server.EntityFrameworkCore.SpaceEntity!>!
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.SpaceDbContext(Microsoft.EntityFrameworkCore.DbContextOptions! options) -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.SpaceDbContext(Microsoft.EntityFrameworkCore.DbContextOptions<ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext!>! options) -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceEntity
@@ -135,20 +122,40 @@ ATProtoNet.Server.EntityFrameworkCore.SpaceEntity.LastSpaceRev.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceEntity.Space.get -> string!
 ATProtoNet.Server.EntityFrameworkCore.SpaceEntity.Space.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceEntity.SpaceEntity() -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Did.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Did.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Read.get -> bool
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Read.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Space.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Space.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.SpaceMemberEntity() -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Write.get -> bool
+ATProtoNet.Server.EntityFrameworkCore.SpaceMemberEntity.Write.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.CredentialId.get -> string?
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.CredentialId.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Endpoint.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Endpoint.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.ExpiresAt.get -> System.DateTimeOffset
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.ExpiresAt.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.ExpiryNotified.get -> bool
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.ExpiryNotified.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Id.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Id.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Space.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Space.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.SpaceNotifyRegistrationEntity() -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Token.get -> string!
+ATProtoNet.Server.EntityFrameworkCore.SpaceNotifyRegistrationEntity.Token.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceStoreExtensions
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.ExpiresAt.get -> System.DateTimeOffset
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.ExpiresAt.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.Service.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.Service.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.Space.get -> string!
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.Space.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SpaceSubscriberEntity.SpaceSubscriberEntity() -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity
+ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Data.get -> byte[]!
+ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Data.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Did.get -> string!
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Did.set -> void
-ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Hash.get -> byte[]!
-ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Hash.set -> void
+ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Removed.get -> bool
+ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Removed.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.RepoRev.get -> string!
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.RepoRev.set -> void
 ATProtoNet.Server.EntityFrameworkCore.SpaceWriterEntity.Space.get -> string!
@@ -166,10 +173,10 @@ static ATProtoNet.Server.EntityFrameworkCore.JtiReplayDbContext.ConfigureJtiRepl
 static ATProtoNet.Server.EntityFrameworkCore.JtiReplayStoreExtensions.AddAtProtoEfCoreJtiReplayStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateDbContext.ConfigureRepoSyncStateModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 static ATProtoNet.Server.EntityFrameworkCore.RepoSyncStateStoreExtensions.AddAtProtoEfCoreRepoSyncStateStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.ConfigureSimpleSpaceModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 static ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.ConfigureSpaceAuthorityModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 static ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.ConfigureSpaceCredentialRevocationModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
+static ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.ConfigureSpaceManagementModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
 static ATProtoNet.Server.EntityFrameworkCore.SpaceDbContext.ConfigureSpaceModel(Microsoft.EntityFrameworkCore.ModelBuilder! modelBuilder) -> void
-static ATProtoNet.Server.EntityFrameworkCore.SpaceStoreExtensions.AddAtProtoEfCoreSimpleSpace<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.EntityFrameworkCore.SpaceStoreExtensions.AddAtProtoEfCoreSpaceAuthority<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, ATProtoNet.Crypto.AtProtoKey! signingKey) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
 static ATProtoNet.Server.EntityFrameworkCore.SpaceStoreExtensions.AddAtProtoEfCoreSpaceCredentialRevocationStore<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static ATProtoNet.Server.EntityFrameworkCore.SpaceStoreExtensions.AddAtProtoEfCoreSpaceManagement<TContext>(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

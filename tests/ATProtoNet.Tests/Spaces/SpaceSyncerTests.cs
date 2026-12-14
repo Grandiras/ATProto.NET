@@ -1,273 +1,296 @@
 using System.Net;
 using System.Text.Json;
-using ATProtoNet.Crypto;
+using System.Text.Json.Nodes;
 using ATProtoNet.Http;
 using ATProtoNet.Identity;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
-using ATProtoNet.Serialization;
+using ATProtoNet.Repo;
 using ATProtoNet.Spaces;
-using Microsoft.Extensions.Logging.Abstractions;
-
 using ATProtoNet.Tests.TestSupport;
 
 namespace ATProtoNet.Tests.Spaces;
 
-public class SpaceSyncerTests : IDisposable
+/// <summary>
+/// A syncer against a repo host that keeps a real repo and oplog (<see cref="StubRepoHost"/>). Whatever the
+/// host does, a pass that reports the copy current must leave the store holding exactly what the repo holds
+/// (<see cref="AssertCurrent"/>).
+/// </summary>
+public sealed class SpaceSyncerTests : IDisposable
 {
-    private static readonly SpaceUri _space =
-        SpaceUri.Parse("at://did:plc:ewvi7nxzyoun6zhxrhs64oiz/space/com.atmoboards.forum/default");
+    private const string A = "com.example.n/a";
+    private const string B = "com.example.n/b";
+    private const string C = "com.example.n/c";
 
-    private static readonly Did Repo = Did.Parse("did:plc:z72i7hdynmk6r22z27h6tvur");
+    private static readonly SpaceUri Space = StubRepoHost.Space;
+    private static readonly Did Repo = StubRepoHost.Repo;
 
-    private readonly StubHost _host = new();
-    private readonly HttpClient _httpClient;
-    private readonly XrpcClient _xrpc;
-    private readonly SpaceClient _client;
-    private readonly AtProtoKey _key = AtProtoCrypto.GenerateP256Key();
-    private readonly RecordingStore _store = new();
+    private readonly StubRepoHost _host = new();
+    private readonly CopyStore _store = new();
+    private readonly SpaceRepoCursor _cursor = new(Repo);
+    private readonly SpaceSyncer _syncer;
 
-    public SpaceSyncerTests()
+    public SpaceSyncerTests() => _syncer = new SpaceSyncer(Space, _store);
+
+    public void Dispose() => _host.Dispose();
+
+    private Task<SpaceSyncResult> SyncAsync(int? pageSize = null) => _syncer.SyncRepoAsync(_host.Client, _cursor, pageSize);
+
+    private int Requests(string nsid) => _host.Stub.To(nsid).Count();
+
+    private void AssertCurrent(SpaceSyncResult result, SpaceSyncOutcome outcome, SpaceRepoCursor? cursor = null)
     {
-        _httpClient = new HttpClient(_host.Stub) { BaseAddress = new Uri("https://repo.example.com/") };
-        _xrpc = new XrpcClient(_httpClient, _httpClient.BaseAddress!, NullLogger.Instance);
-        _xrpc.SetTokens("credential");
-        _client = new SpaceClient(_xrpc);
+        cursor ??= _cursor;
+        Assert.Equal(outcome, result.Outcome);
+        Assert.Equal(_host.Records.ToDictionary(r => r.Path, r => r.Cid), _store.Cids);
+        Assert.All(_host.Records, r =>
+            Assert.True(_store.Values[r.Path] is { } value && JsonElement.DeepEquals(DagCborDecoder.Decode(r.Bytes), value), $"The store has no value for {r.Path}."));
+        Assert.Equal(_host.Rev, cursor.Rev);
+        Assert.Equal(_host.Rev, result.Rev);
+        Assert.True(cursor.Commit.Matches(_host.Commit()));
+        Assert.True(_host.Commit().Describes(result.Commit!));
     }
-
-    private readonly StubDidResolver _resolver = new();
-
-    private SpaceSyncer CreateSyncer()
-    {
-        _resolver.PublishAccount(Repo.Value, _key);
-        return new(_space, _store, _resolver);
-    }
-
-    private SignedSpaceCommit SignOver(string rev, params (Nsid Collection, RecordKey Rkey, Cid Cid)[] records) =>
-        SpaceRepoCommit.FromRecords(records).Sign(new SpaceCommitContext(_space, Repo, Tid.Parse(rev)), _key);
-
-    private static SpaceRepoRecord Record(string collection, string rkey, string text)
-    {
-        var value = JsonSerializer.SerializeToElement(new Dictionary<string, object>
-        {
-            ["$type"] = collection,
-            ["text"] = text,
-        });
-        return SpaceRepoRecord.Create(Nsid.Parse(collection), RecordKey.Parse(rkey), value);
-    }
-
-    private static string OpsJson(SignedSpaceCommit? commit, string? cursor, params string[] ops)
-    {
-        var parts = new List<string> { $"\"ops\":[{string.Join(',', ops)}]" };
-        if (commit is not null)
-            parts.Add($"\"commit\":{JsonSerializer.Serialize(commit, AtProtoJsonDefaults.Options)}");
-        if (cursor is not null)
-            parts.Add($"\"cursor\":\"{cursor}\"");
-        return "{" + string.Join(',', parts) + "}";
-    }
-
-    private static string CreateOp(string rev, string collection, string rkey, string cid) =>
-        $$"""
-        {"rev":"{{rev}}","collection":"{{collection}}","rkey":"{{rkey}}","cid":"{{cid}}",
-         "prev":null,"value":{"text":"x"}
-        }
-        """;
 
     // ── Incremental sync ─────────────────────────────────────────
 
     [Fact]
-    public async Task SyncRepoAsync_AppliesOpsAndReportsUpToDateWhenDigestsAgree()
+    public async Task SyncRepoAsync_CreatesUpdatesAndDeletes_AreAppliedInOnePass()
     {
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii24", (record.Collection, record.Rkey, record.Cid));
+        _host.Write((A, "1"), (B, "1"));
+        _host.Write((A, "2"));
+        _host.Write((B, null), (C, "1"));
 
-        _host.Ops = OpsJson(commit, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "a", record.Cid));
+        var result = await SyncAsync();
 
-        var cursor = new SpaceRepoCursor(Repo);
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
+        AssertCurrent(result, SpaceSyncOutcome.UpToDate);
+        Assert.Equal(5, result.Ops.Count);
+        Assert.Null(result.RecoveredRepo);
+        Assert.Single(_host.Stub.Requests);
+    }
 
-        Assert.Equal(SpaceSyncOutcome.UpToDate, result.Outcome);
-        Assert.Equal("3l6oveex3ii24", cursor.Rev);
+    [Fact]
+    public async Task SyncRepoAsync_Again_AsksOnlyForWhatCameSince()
+    {
+        _host.Write((A, "1"));
+        await SyncAsync();
+        var since = _cursor.Rev;
+        _host.Write((A, "2"));
+
+        var result = await SyncAsync();
+
+        AssertCurrent(result, SpaceSyncOutcome.UpToDate);
+        Assert.Equal(since!.Value, _host.Stub.Last.Parameters["since"]);
         Assert.Single(result.Ops);
-        Assert.Single(_store.Applied);
-        Assert.True(cursor.Commit.Matches(commit));
+
+        // And with nothing new, the empty page still says so.
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.UpToDate);
+        Assert.Equal(3, _host.Stub.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task SyncRepoAsync_AcrossPages_FollowsTheCursorToTheEnd(int pageSize)
+    {
+        // Batches straddle the pages, and a value omitted on one page comes with a later operation.
+        _host.Write((A, "1"), (B, "1"), (C, "1"));
+        _host.Write((A, "2"), (B, null));
+        _host.Write((A, "3"));
+
+        var result = await SyncAsync(pageSize);
+
+        AssertCurrent(result, SpaceSyncOutcome.UpToDate);
+        Assert.Equal(6, result.Ops.Count);
+        Assert.Equal((6 + pageSize - 1) / pageSize, Requests(StubRepoHost.ListRepoOps));
+        Assert.All(_host.Stub.Requests, r => Assert.Equal($"{pageSize}", r.Parameters["limit"]));
     }
 
     [Fact]
-    public async Task SyncRepoAsync_SendsTheCursorsRevAsSince()
+    public async Task SyncRepoAsync_FromAPersistedCursor_ResumesWithoutRefetching()
     {
-        _host.Ops = OpsJson(commit: null, cursor: "more");
+        _host.Write((A, "1"), (B, "1"));
+        await SyncAsync();
+        var restored = new SpaceRepoCursor(Repo, _cursor.Rev, _cursor.GetState());
+        _host.Write((B, "2"));
 
-        await CreateSyncer().SyncRepoAsync(_client, new SpaceRepoCursor(Repo, Tid.Parse("3l6oveex3ii23"), default));
+        var result = await _syncer.SyncRepoAsync(_host.Client, restored);
 
-        Assert.Contains("since=3l6oveex3ii23", _host.Stub.Last.Query, StringComparison.Ordinal);
+        AssertCurrent(result, SpaceSyncOutcome.UpToDate, restored);
+        Assert.Single(result.Ops);
+        Assert.Equal(0, Requests(StubRepoHost.GetRepo));
     }
 
     [Fact]
-    public async Task SyncRepoAsync_WithoutACommit_ReportsPartialSoTheCallerContinues()
+    public async Task SyncRepoAsync_AClearedRepo_LosesItsRecords()
     {
-        var record = Record("com.example.n", "a", "x");
-        _host.Ops = OpsJson(commit: null, cursor: "more", CreateOp("3l6oveex3ii24", "com.example.n", "a", record.Cid));
+        // clearRecords empties the repo and its oplog under a new rev, so no operation says the records went.
+        _host.Write((A, "1"), (B, "1"));
+        await SyncAsync();
+        _host.CompactLog(_host.Write((A, null), (B, null)));
 
-        var cursor = new SpaceRepoCursor(Repo);
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.Partial, result.Outcome);
-        Assert.Equal("3l6oveex3ii24", cursor.Rev);
-        Assert.Null(result.Commit);
-    }
-
-    [Fact]
-    public async Task SyncRepoAsync_WithoutACommitButWithAContinuation_ReportsPartialEvenWithNoOps()
-    {
-        // No operations in a page is not the same as no page left. A cursor is the host saying
-        // there is more to read, and that is what `Partial` is for.
-        _host.Ops = OpsJson(commit: null, cursor: "more");
-
-        var result = await CreateSyncer().SyncRepoAsync(_client, new SpaceRepoCursor(Repo));
-
-        Assert.Equal(SpaceSyncOutcome.Partial, result.Outcome);
-        Assert.Empty(result.Ops);
-    }
-
-    [Fact]
-    public async Task SyncRepoAsync_ForAnAccountThatHasWrittenNothing_ReportsNoRepoRatherThanPartial()
-    {
-        // A member who has never written to the space has no repo state, and the commit is built
-        // from that state — so the oplog answers with an empty page rather than refusing the
-        // read. Nothing was applied and no cursor was offered: a caller looping on `Partial`,
-        // which is documented as "sync again to continue", would spin on this repo forever.
-        _host.Ops = """{"ops":[]}""";
-
-        var cursor = new SpaceRepoCursor(Repo);
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.NoRepo, result.Outcome);
-        Assert.Empty(result.Ops);
-        Assert.Null(result.Commit);
-        Assert.Null(cursor.Rev);
-
-        // The same answer the refused read gives, and reached without a full download: the copy
-        // holds nothing, so there is nothing to repair or drop.
-        Assert.Empty(_store.Applied);
-        Assert.Empty(_store.Replaced);
-        Assert.Empty(_store.Dropped);
-    }
-
-    [Fact]
-    public async Task SyncRepoAsync_WhenAHeldRepoHasNothingToCommit_RecoversRatherThanAssumingItIsGone()
-    {
-        // Standing at a revision is the other case: the host reports no state for a repo the
-        // caller holds a copy of. Only `getRepo` answers that definitively, and here it says the
-        // repo is gone — so the stale copy goes with it instead of being kept forever.
-        _host.Ops = """{"ops":[]}""";
-        _host.CarStatus = HttpStatusCode.BadRequest;
-        _host.CarError = """{"error":"RepoNotFound","message":"no repo in this space"}""";
-
-        var record = Record("com.example.n", "a", "x");
-        var cursor = new SpaceRepoCursor(
-            Repo, Tid.Parse("3l6oveex3ii23"), new SpaceRepoCommit().Add(record.Collection, record.Rkey, record.Cid).SetHash.GetState());
-
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.NoRepo, result.Outcome);
-        Assert.Equal(Repo, Assert.Single(_store.Dropped));
-        Assert.Null(cursor.Rev);
-        Assert.True(cursor.Commit.SetHash.IsEmpty);
-    }
-
-    [Fact]
-    public async Task SyncRepoAsync_ResumesFromAPersistedCursorWithoutRefetching()
-    {
-        // A syncer restarting mid-stream restores its set hash from storage rather than
-        // re-reading the repo, which is the whole point of persisting the state.
-        var first = Record("com.example.n", "a", "x");
-        var second = Record("com.example.n", "b", "x");
-
-        var before = new SpaceRepoCommit().Add(first.Collection, first.Rkey, first.Cid);
-        var persisted = new SpaceRepoCursor(Repo, Tid.Parse("3l6oveex3ii23"), before.SetHash.GetState());
-
-        var commit = SignOver(
-            "3l6oveex3ii24",
-            (first.Collection, first.Rkey, first.Cid),
-            (second.Collection, second.Rkey, second.Cid));
-
-        _host.Ops = OpsJson(commit, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "b", second.Cid));
-
-        var result = await CreateSyncer().SyncRepoAsync(_client, persisted);
-
-        Assert.Equal(SpaceSyncOutcome.UpToDate, result.Outcome);
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+        Assert.Empty(_store.Cids);
+        Assert.True(_cursor.Commit.SetHash.IsEmpty);
     }
 
     // ── Divergence and recovery ──────────────────────────────────
 
     [Fact]
-    public async Task SyncRepoAsync_WhenTheDigestDisagrees_RecoversInFull()
+    public async Task SyncRepoAsync_ACompactedLog_IsRecoveredFromInFull()
     {
-        // The op stream omits a record the commit accounts for — a dropped write. Nothing in
-        // the oplog reveals that; only the set hash comparison does.
-        var seen = Record("com.example.n", "a", "x");
-        var missed = Record("com.example.n", "b", "x");
+        _host.Write((A, "1"));
+        await SyncAsync();
+        _host.CompactLog(_host.Write((A, "2"), (B, "1")));
+        _host.Write((C, "1"));
 
-        var commit = SignOver(
-            "3l6oveex3ii25",
-            (seen.Collection, seen.Rkey, seen.Cid),
-            (missed.Collection, missed.Rkey, missed.Cid));
+        var result = await SyncAsync();
 
-        _host.Ops = OpsJson(commit, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "a", seen.Cid));
-        _host.Car = SpaceRepoCar.Serialize(commit, [seen, missed]);
+        AssertCurrent(result, SpaceSyncOutcome.Recovered);
+        Assert.Empty(result.Ops);
+        Assert.Equal(3, result.RecoveredRepo!.Records.Count);
 
-        var cursor = new SpaceRepoCursor(Repo);
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
-        Assert.Equal("3l6oveex3ii25", cursor.Rev);
-        Assert.True(cursor.Commit.Matches(commit));
-
-        var replaced = Assert.Single(_store.Replaced);
-        Assert.Equal(2, replaced.Records.Count);
+        // The next pass is incremental again.
+        _host.Write((A, null));
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.UpToDate);
     }
 
-    [Fact]
-    public async Task RecoverAsync_AuthorPublishingASpaceKey_VerifiesTheCommitAgainstTheAccountKey()
+    /// <summary>
+    /// What a host may answer instead of its oplog. Each leaves the set hash unable to reach the commit, or
+    /// reaches it with a copy that is not the repo, so none may end as an up-to-date copy.
+    /// </summary>
+    public static TheoryData<string> Lies() => new(
+        "an operation left out",
+        "an operation repeated",
+        "a record nobody wrote",
+        "another CID",
+        "another value",
+        "a value on a delete",
+        "a create without a CID",
+        "an update without its prev");
+
+    [Theory]
+    [MemberData(nameof(Lies))]
+    public async Task SyncRepoAsync_AHostThatLiesAboutItsOperations_IsRecoveredFrom(string lie)
     {
-        // A commit is signed with the author's repo key, #atproto. An author that is also a space
-        // authority may publish a #atproto_space key too; that one signs credentials, not commits.
-        using var spaceKey = AtProtoCrypto.GenerateP256Key();
-        _resolver.Publish(Repo.Value, new DidDocument
+        _host.Write((A, "1"), (B, "1"));
+        await SyncAsync();
+        _host.Write((A, "2"), (B, null), (C, "1"));
+        _host.TamperOps = ops =>
         {
-            Id = Repo,
-            VerificationMethod =
-            [
-                new VerificationMethod { Id = $"{Repo}#atproto_space", Type = "Multikey", PublicKeyMultibase = spaceKey.ToMultikey() },
-                new VerificationMethod { Id = $"{Repo}#atproto", Type = "Multikey", PublicKeyMultibase = _key.ToMultikey() },
-            ],
-        });
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii25", (record.Collection, record.Rkey, record.Cid));
-        _host.Car = SpaceRepoCar.Serialize(commit, [record]);
+            var (update, delete, create) = (ops[0]!, ops[1]!, ops[2]!);
+            switch (lie)
+            {
+                case "an operation left out": return ops.Skip(1);
+                case "an operation repeated": return ops.Append(create);
+                case "a record nobody wrote": return ops.Append(Operation(create, "com.example.n", "d"));
+                case "another CID": create["cid"] = StubRepoHost.Record(C, "another").Cid.Value; break;
+                case "another value": create["value"]!["text"] = "another"; break;
+                case "a value on a delete": delete["value"] = create["value"]!.DeepClone(); break;
+                case "a create without a CID": create["cid"] = null; break;
+                case "an update without its prev": update["prev"] = null; break;
+            }
 
-        var result = await new SpaceSyncer(_space, _store, _resolver).RecoverAsync(_client, new SpaceRepoCursor(Repo));
+            return ops;
+        };
 
-        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+    }
+
+    private static JsonNode Operation(JsonNode like, string collection, string rkey)
+    {
+        var op = like.DeepClone();
+        (op["collection"], op["rkey"]) = (collection, rkey);
+        return op;
     }
 
     [Fact]
-    public async Task SyncRepoAsync_WhenTheOplogCannotServeSince_RecoversInFull()
+    public async Task SyncRepoAsync_OperationsOutOfOrder_AreNotMistakenForTheRepo()
     {
-        // The oplog is a transport optimization with no history guarantee: a host may compact
-        // it, and it does not survive account migration.
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii25", (record.Collection, record.Rkey, record.Cid));
+        // The set hash does not depend on order, so it matches whichever of a record's versions is applied
+        // last. The reference refuses operations whose rev goes backwards (RepoGapError, "out of order").
+        _host.Write((A, "1"));
+        _host.Write((A, "2"));
+        _host.TamperOps = ops => ops.Reverse();
 
-        _host.OpsStatus = HttpStatusCode.BadRequest;
-        _host.Ops = """{"error":"InvalidRequest","message":"since is no longer available"}""";
-        _host.Car = SpaceRepoCar.Serialize(commit, [record]);
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+    }
 
-        var cursor = new SpaceRepoCursor(Repo, Tid.Parse("3l6oveex3ii22"), default);
-        var result = await CreateSyncer().SyncRepoAsync(_client, cursor);
+    [Fact]
+    public async Task SyncRepoAsync_OperationsThatDoNotFollowFromEachOther_AreNotMistakenForTheRepo()
+    {
+        // The create already brings the record's final version, and a delete that names no prev follows: it
+        // changes nothing in the set hash, which matches, but takes the record out of the copy. The reference
+        // checks each operation's prev against the record's current CID (RepoGapError, "diverged at").
+        _host.Write((A, "1"));
+        _host.Write((A, "2"));
+        _host.TamperOps = ops =>
+        {
+            var (create, update) = (ops[0]!, ops[1]!);
+            (create["cid"], create["value"]) = (update["cid"]!.DeepClone(), update["value"]!.DeepClone());
+            (update["prev"], update["cid"]) = (null, null);
+            update.AsObject().Remove("value");
+            return ops;
+        };
 
-        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
-        Assert.Equal("3l6oveex3ii25", cursor.Rev);
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+    }
+
+    [Fact]
+    public async Task SyncRepoAsync_ACurrentRecordListedWithoutItsValue_IsNotReportedCurrentWithoutIt()
+    {
+        // Hosts may leave out the value of a record that "has since changed". One that leaves out a value no
+        // later operation brings leaves a hole in the copy; the reference fetches it with getRecord.
+        _host.Write((A, "1"), (B, "1"));
+        _host.TamperOps = ops =>
+        {
+            ops[1]!.AsObject().Remove("value");
+            return ops;
+        };
+
+        var result = await SyncAsync();
+
+        AssertCurrent(result, result.Outcome);
+    }
+
+    [Fact]
+    public async Task SyncRepoAsync_AHostWhosePagesNeverEnd_IsGivenUpOn()
+    {
+        // Two cursors naming each other, with the same operation on both pages.
+        _host.Write((A, "1"));
+        var pages = 0;
+        _host.Stub.On(StubRepoHost.ListRepoOps, async (request, ct) =>
+        {
+            if (++pages > 20)
+                throw new InvalidOperationException("The syncer is still paging.");
+            var page = JsonNode.Parse(await _host.Serve(request).Content.ReadAsStringAsync(ct))!;
+            page["cursor"] = request.Parameters["cursor"] == "0" ? "00" : "0";
+            return _host.Authenticated(request, StubRepoHost.Json(page));
+        });
+
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+    }
+
+    [Fact]
+    public async Task SyncRepoAsync_AHostRepeatingItsCursor_IsNotPagedForever()
+    {
+        _host.Write((A, "1"));
+        var pages = 0;
+        _host.Stub.On(StubRepoHost.ListRepoOps, request =>
+        {
+            Assert.True(++pages <= 5, "The syncer is still paging.");
+            return _host.Authenticated(request, StubRepoHost.Json(new JsonObject { ["ops"] = new JsonArray(), ["commit"] = _host.CommitJson(), ["cursor"] = "same" }));
+        });
+
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
+    }
+
+    [Fact]
+    public async Task SyncRepoAsync_WhenTheHostRefusesSince_RecoversInFull()
+    {
+        _host.Write((A, "1"));
+        _host.Stub.On(StubRepoHost.ListRepoOps, HttpStatusCode.BadRequest, """{"error":"InvalidRequest","message":"since is no longer available"}""");
+
+        AssertCurrent(await SyncAsync(), SpaceSyncOutcome.Recovered);
     }
 
     [Theory]
@@ -275,110 +298,147 @@ public class SpaceSyncerTests : IDisposable
     [InlineData(HttpStatusCode.InternalServerError)]
     [InlineData(HttpStatusCode.ServiceUnavailable)]
     [InlineData(HttpStatusCode.Unauthorized)]
-    public async Task SyncRepoAsync_WhenTheHostIsThrottledOrBroken_PropagatesRatherThanRedownloading(
-        HttpStatusCode status)
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task SyncRepoAsync_WhenTheHostIsThrottledOrBroken_PropagatesRatherThanRedownloading(HttpStatusCode status)
     {
-        // A full repo download in response to a 429 would make the throttling worse, and one in
-        // response to a 401 would just fail again. These belong to the caller's retry policy.
-        _host.OpsStatus = status;
-        _host.Ops = """{"error":"UpstreamFailure","message":"try again"}""";
-        _host.Car = [];
+        // A full download in response to a 429 would make the throttling worse, and one in response to a
+        // 401 would just fail again. These belong to the caller's retry policy.
+        _host.Write((A, "1"));
+        _host.Stub.On(StubRepoHost.ListRepoOps, _ =>
+        {
+            var response = HttpStub.JsonResponse("""{"error":"UpstreamFailure","message":"try again"}""", status);
+            response.Headers.TryAddWithoutValidation("Retry-After", "3600");
+            return response;
+        });
 
-        await Assert.ThrowsAnyAsync<XrpcException>(
-            () => CreateSyncer().SyncRepoAsync(_client, new SpaceRepoCursor(Repo, Tid.Parse("3l6oveex3ii22"), default)));
+        await Assert.ThrowsAnyAsync<XrpcException>(() => SyncAsync());
+
+        Assert.Equal(0, Requests(StubRepoHost.GetRepo));
     }
 
     [Fact]
-    public async Task SyncRepoAsync_WhenTheAccountHoldsNoRepo_ReportsNoRepoWithoutRecovering()
+    public async Task SyncRepoAsync_AfterFailingBetweenPages_CatchesUpOnTheNextPass()
     {
-        _host.OpsStatus = HttpStatusCode.BadRequest;
-        _host.Ops = """{"error":"RepoNotFound","message":"no repo in this space"}""";
+        // The second page breaks off inside a batch: what was applied stands, and the next pass heals it.
+        _host.Write((A, "1"), (B, "1"), (C, "1"));
+        _host.Stub.On(StubRepoHost.ListRepoOps, _host.Serve);
+        _host.Stub.On(StubRepoHost.ListRepoOps, HttpStatusCode.InternalServerError, """{"error":"InternalServerError"}""");
+        _host.Stub.On(StubRepoHost.ListRepoOps, _host.Serve);
+        await Assert.ThrowsAnyAsync<XrpcException>(() => SyncAsync(pageSize: 2));
+        _host.Write((A, "2"));
 
-        var result = await CreateSyncer().SyncRepoAsync(_client, new SpaceRepoCursor(Repo));
+        var result = await SyncAsync();
 
-        Assert.Equal(SpaceSyncOutcome.NoRepo, result.Outcome);
-        Assert.Empty(_store.Replaced);
+        AssertCurrent(result, result.Outcome);
+    }
+
+    // ── A repo that is not there ─────────────────────────────────
+
+    [Theory]
+    [InlineData(StubRepoHost.ListRepoOps)]
+    [InlineData(StubRepoHost.GetRepo)]
+    public async Task SyncOrRecover_WhenTheHostHoldsNoSuchRepo_DropsTheCopy(string nsid)
+    {
+        // The same as an empty repo: it was never written, or cleared and since collected.
+        _host.Write((A, "1"));
+        await SyncAsync();
+        _host.Stub.On(nsid, HttpStatusCode.BadRequest, """{"error":"RepoNotFound"}""");
+
+        var result = nsid == StubRepoHost.GetRepo ? await _syncer.RecoverAsync(_host.Client, _cursor) : await SyncAsync();
+
+        Assert.Equal((SpaceSyncOutcome.NoRepo, null, null), (result.Outcome, result.Rev, result.Commit));
+        Assert.Empty(_store.Cids);
+        Assert.Equal([Repo], _store.Dropped);
+        Assert.Null(_cursor.Rev);
+        Assert.True(_cursor.Commit.SetHash.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData(StubRepoHost.ListRepoOps, "RepoTakendown")]
+    [InlineData(StubRepoHost.ListRepoOps, "RepoSuspended")]
+    [InlineData(StubRepoHost.ListRepoOps, "RepoDeactivated")]
+    [InlineData(StubRepoHost.GetRepo, "RepoDeactivated")]
+    public async Task SyncOrRecover_WhenTheAccountIsInactive_KeepsTheCopy(string nsid, string error)
+    {
+        // "If an account is deactivated, downstream services are expected to stop serving all data", not to
+        // delete it: the account may come back.
+        _host.Write((A, "1"));
+        await SyncAsync();
+        var rev = _cursor.Rev;
+        _host.Stub.On(nsid, HttpStatusCode.BadRequest, $$"""{"error":"{{error}}"}""");
+
+        var result = nsid == StubRepoHost.GetRepo ? await _syncer.RecoverAsync(_host.Client, _cursor) : await SyncAsync();
+
+        Assert.Equal((SpaceSyncOutcome.Unavailable, rev), (result.Outcome, result.Rev));
+        Assert.Single(_store.Cids);
         Assert.Empty(_store.Dropped);
-    }
-
-    [Fact]
-    public async Task RecoverAsync_WhenTheRepoIsGone_DropsTheLocalCopy()
-    {
-        _host.CarStatus = HttpStatusCode.BadRequest;
-        _host.CarError = """{"error":"RepoDeactivated","message":"account deactivated"}""";
-
-        var record = Record("com.example.n", "a", "x");
-        var cursor = new SpaceRepoCursor(
-            Repo, Tid.Parse("3l6oveex3ii23"), new SpaceRepoCommit().Add(record.Collection, record.Rkey, record.Cid).SetHash.GetState());
-
-        var result = await CreateSyncer().RecoverAsync(_client, cursor);
-
-        Assert.Equal(SpaceSyncOutcome.NoRepo, result.Outcome);
-        Assert.Equal(Repo, Assert.Single(_store.Dropped));
-        Assert.Null(cursor.Rev);
-        Assert.True(cursor.Commit.SetHash.IsEmpty);
+        Assert.Equal(rev, _cursor.Rev);
     }
 
     // ── Verification ─────────────────────────────────────────────
 
     [Fact]
-    public async Task SyncRepoAsync_WithACommitSignedByAnotherKey_Throws()
+    public async Task SyncRepoAsync_ACommitWhoseMacFails_ThrowsAndLeavesTheCopyAsItWas()
     {
-        using var attacker = AtProtoCrypto.GenerateP256Key();
-        var record = Record("com.example.n", "a", "x");
-        var forged = SpaceRepoCommit
-            .FromRecords([(record.Collection, record.Rkey, record.Cid)])
-            .Sign(new SpaceCommitContext(_space, Repo, Tid.Parse("3l6oveex3ii24")), attacker);
+        _host.Write((A, "1"));
+        _host.TamperHeaders = headers => headers["Signature"] = $"mac=:{Convert.ToBase64String(new byte[32])}:";
 
-        _host.Ops = OpsJson(forged, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "a", record.Cid));
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => SyncAsync());
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => _syncer.RecoverAsync(_host.Client, _cursor));
 
-        await Assert.ThrowsAsync<SpaceRepoVerificationException>(
-            () => CreateSyncer().SyncRepoAsync(_client, new SpaceRepoCursor(Repo)));
-
-        // One refetch before the signature is declared bad; the key it found was the same.
-        Assert.Equal(1, _resolver.Refreshes);
-    }
-
-    [Theory]
-    [InlineData(null, null)]                                                  // no #atproto entry
-    [InlineData("EcdsaSecp256k1VerificationKey2019", "z1111111111111111111")] // an entry that does not decode
-    public async Task SyncRepoAsync_AuthorPublishingNoUsableKey_IsRefusedWithoutARefresh(string? type, string? multibase)
-    {
-        // Only a failed signature refetches the author's document; a document with no key to
-        // verify against is refused as it stands.
-        _resolver.Publish(Repo.Value, new DidDocument
-        {
-            Id = Repo,
-            VerificationMethod = type is null ? [] : [new VerificationMethod { Id = $"{Repo}#atproto", Type = type, PublicKeyMultibase = multibase }],
-        });
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii24", (record.Collection, record.Rkey, record.Cid));
-        _host.Ops = OpsJson(commit, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "a", record.Cid));
-
-        var ex = await Assert.ThrowsAsync<SpaceRepoVerificationException>(
-            () => new SpaceSyncer(_space, _store, _resolver).SyncRepoAsync(_client, new SpaceRepoCursor(Repo)));
-
-        Assert.Contains("publishes no usable AT Protocol signing key", ex.Message, StringComparison.Ordinal);
-        Assert.Equal(0, _resolver.Refreshes);
+        Assert.Empty(_store.Cids);
+        Assert.Null(_cursor.Rev);
     }
 
     [Fact]
-    public async Task SyncRepoAsync_WithACommitSignedByARotatedKey_VerifiesAfterOneRefresh()
+    public async Task RecoverAsync_AnArchiveThatDoesNotVerify_LeavesTheCopyAsItWas()
     {
-        using var rotated = AtProtoCrypto.GenerateP256Key();
-        var syncer = CreateSyncer();
-        _resolver.Rotate(Repo.Value, StubDidResolver.AccountDocument(Repo.Value, rotated));
+        _host.Write((A, "1"));
+        await SyncAsync();
+        var rev = _cursor.Rev;
+        _host.Write((A, "2"), (B, "1"));
+        var truncated = _host.Star()[..^1];
+        _host.Stub.On(StubRepoHost.GetRepo, request => _host.Authenticated(request, new HttpResponseMessage { Content = new ByteArrayContent(truncated) }));
 
-        var record = Record("com.example.n", "a", "x");
-        var commit = SpaceRepoCommit
-            .FromRecords([(record.Collection, record.Rkey, record.Cid)])
-            .Sign(new SpaceCommitContext(_space, Repo, Tid.Parse("3l6oveex3ii24")), rotated);
-        _host.Ops = OpsJson(commit, cursor: null, CreateOp("3l6oveex3ii24", "com.example.n", "a", record.Cid));
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => _syncer.RecoverAsync(_host.Client, _cursor));
 
-        var result = await syncer.SyncRepoAsync(_client, new SpaceRepoCursor(Repo));
+        Assert.Equal([StubRepoHost.Record(A, "1").Cid], _store.Cids.Values);
+        Assert.Equal(rev, _cursor.Rev);
+    }
 
-        Assert.Equal(SpaceSyncOutcome.UpToDate, result.Outcome);
-        Assert.Equal(1, _resolver.Refreshes);
+    [Fact]
+    public async Task SyncRepoAsync_AnOlderCommitOverTheSameRecords_IsRefused()
+    {
+        _host.Write((A, "1"));
+        var old = _host.Rev;
+        _host.Write((A, "2"));
+        _host.Write((A, "1"));
+        await SyncAsync();
+        var current = _cursor.Rev;
+        _host.Rev = old;
+
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => SyncAsync());
+
+        Assert.Equal(current, _cursor.Rev);
+    }
+
+    [Fact]
+    public async Task RecoverAsync_ARepoOlderThanTheCopy_IsRefused()
+    {
+        // A repo's rev only ever increases. The reference refuses a snapshot behind the known state
+        // (RepoGapError, "is older than its known state") rather than roll the copy back.
+        _host.Write((A, "1"));
+        var old = _host.Rev;
+        _host.Write((A, "2"));
+        await SyncAsync();
+        var current = _cursor.Rev;
+        _host.Write((A, "1"));
+        _host.Rev = old;
+
+        await Assert.ThrowsAnyAsync<AtProtoException>(() => _syncer.RecoverAsync(_host.Client, _cursor));
+
+        Assert.Equal(current, _cursor.Rev);
+        Assert.Equal([StubRepoHost.Record(A, "2").Cid], _store.Cids.Values);
     }
 
     [Theory]
@@ -386,225 +446,153 @@ public class SpaceSyncerTests : IDisposable
     [InlineData(true)]
     public async Task RecoverAsync_ARepoOverMaxRepoSize_IsRefusedAndTheCopyKept(bool declared)
     {
-        // Declared or not, a download past the limit stops being read: the whole repo is held in
-        // memory to be verified, so the host must not choose how much that is.
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii25", (record.Collection, record.Rkey, record.Cid));
-        _host.Car = SpaceRepoCar.Serialize(commit, [record]);
-        _host.UndeclaredLength = !declared;
-        var syncer = CreateSyncer();
-        syncer.MaxRepoSize = _host.Car.Length - 1;
+        // Declared or not, a download past the limit stops being read: the whole repo is held in memory to
+        // be verified, so the host must not choose how much that is.
+        _host.Write((A, "1"));
+        _host.Stub.On(StubRepoHost.GetRepo, request => _host.Authenticated(request, new HttpResponseMessage
+        {
+            Content = declared ? new ByteArrayContent(_host.Star()) : new UnsizedContent(_host.Star()),
+        }));
 
-        var ex = await Assert.ThrowsAsync<SpaceRepoVerificationException>(
-            () => syncer.RecoverAsync(_client, new SpaceRepoCursor(Repo)));
+        _syncer.MaxRepoSize = _host.Star().Length - 1;
+        await Assert.ThrowsAsync<SpaceRepoVerificationException>(() => _syncer.RecoverAsync(_host.Client, _cursor));
+        Assert.Empty(_store.Cids);
 
-        Assert.Contains("MaxRepoSize", ex.Message, StringComparison.Ordinal);
-        Assert.Empty(_store.Replaced);
-        Assert.Empty(_store.Dropped);
-    }
-
-    [Fact]
-    public async Task RecoverAsync_ARepoExactlyAtMaxRepoSize_IsRecovered()
-    {
-        var record = Record("com.example.n", "a", "x");
-        var commit = SignOver("3l6oveex3ii25", (record.Collection, record.Rkey, record.Cid));
-        _host.Car = SpaceRepoCar.Serialize(commit, [record]);
-        _host.UndeclaredLength = true;
-        var syncer = CreateSyncer();
-        syncer.MaxRepoSize = _host.Car.Length;
-
-        var result = await syncer.RecoverAsync(_client, new SpaceRepoCursor(Repo));
-
-        Assert.Equal(SpaceSyncOutcome.Recovered, result.Outcome);
+        _syncer.MaxRepoSize = _host.Star().Length;
+        AssertCurrent(await _syncer.RecoverAsync(_host.Client, _cursor), SpaceSyncOutcome.Recovered);
     }
 
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]
-    [InlineData(long.MaxValue)]
-    public void MaxRepoSize_OutOfRange_Throws(long value)
-    {
-        var syncer = CreateSyncer();
+    public void MaxRepoSize_OutOfRange_Throws(long value) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() => _syncer.MaxRepoSize = value);
 
-        Assert.Throws<ArgumentOutOfRangeException>(() => syncer.MaxRepoSize = value);
-    }
+    // ── Catch-up from a spaceRev checkpoint ──────────────────────
 
-    [Fact]
-    public async Task RecoverAsync_WithACarForAnotherSpace_Throws()
-    {
-        var other = SpaceUri.Create(_space.Authority, _space.SpaceType, RecordKey.Parse("other"));
-        var record = Record("com.example.n", "a", "x");
-        var commit = SpaceRepoCommit
-            .FromRecords([(record.Collection, record.Rkey, record.Cid)])
-            .Sign(new SpaceCommitContext(other, Repo, Tid.Parse("3l6oveex3ii25")), _key);
+    private static string Write(string did, string spaceRev) =>
+        $$"""{"$type":"com.atproto.space.defs#repoWrite","repo":"{{did}}","repoRev":"3l6oveex3ii2x","data":{"$bytes":"AQID"},"spaceRev":"{{spaceRev}}"}""";
 
-        _host.Car = SpaceRepoCar.Serialize(commit, [record]);
-
-        await Assert.ThrowsAsync<SpaceRepoVerificationException>(
-            () => CreateSyncer().RecoverAsync(_client, new SpaceRepoCursor(Repo)));
-
-        Assert.Empty(_store.Replaced);
-    }
-
-    // ── Catch-up from a spaceRev checkpoint ─────────────────────
-
-    private static string RepoJson(string did, string repoRev, string spaceRev) =>
-        $$"""{"did":"{{did}}","repoRev":"{{repoRev}}","hash":{"$bytes":"AQID"},"spaceRev":"{{spaceRev}}"}""";
+    private static string Removed(string did, string spaceRev) =>
+        $$"""{"$type":"com.atproto.space.defs#repoRemoved","repo":"{{did}}","spaceRev":"{{spaceRev}}"}""";
 
     [Fact]
-    public async Task ListChangedReposAsync_ResumesFromTheCheckpointAndWalksUntilAnEmptyPage()
+    public async Task ListChangedReposAsync_FromACheckpoint_WalksWritesAndRemovalsInOrder()
     {
-        // The server pages by exclusive spaceRev checkpoint, returns the last one even on a short page,
-        // and omits the cursor on the empty page that ends the walk.
-        var cursors = new List<string?>();
-        _host.Stub.On("com.atproto.space.listRepos", request =>
+        _host.Stub.On("com.atproto.space.listWriters", request => HttpStub.JsonResponse(request.Parameters["cursor"] switch
         {
-            var cursor = System.Web.HttpUtility.ParseQueryString(request.Uri.Query)["cursor"];
-            cursors.Add(cursor);
-            return HttpStub.JsonResponse(cursor switch
-            {
-                "3l6oveex3ii2c" => $$"""{"repos":[{{RepoJson("did:plc:a", "3l6oveex3ii2x", "3l6oveex3ii2d")}},{{RepoJson("did:plc:b", "3l6oveex3ii2y", "3l6oveex3ii2e")}}],"cursor":"3l6oveex3ii2e"}""",
-                "3l6oveex3ii2e" => $$"""{"repos":[{{RepoJson("did:plc:a", "3l6oveex3ii2z", "3l6oveex3ii2f")}}],"cursor":"3l6oveex3ii2f"}""",
-                _ => """{"repos":[]}""",
-            });
-        });
+            "3l6oveex3ii2c" => $$"""{"repos":[{{Write("did:plc:a", "3l6oveex3ii2d")}},{{Removed("did:plc:b", "3l6oveex3ii2e")}}],"cursor":"3l6oveex3ii2e"}""",
+            // A kind of update a later protocol version added is skipped; a repo updated meanwhile comes again.
+            "3l6oveex3ii2e" => $$"""{"repos":[{"$type":"com.example.future#repoFrozen","repo":"did:plc:c"},{{Write("did:plc:a", "3l6oveex3ii2f")}}],"cursor":"3l6oveex3ii2f"}""",
+            _ => """{"repos":[]}""",
+        }));
 
-        var changed = new List<SpaceRepoView>();
-        await foreach (var repo in CreateSyncer().ListChangedReposAsync(_client, Tid.Parse("3l6oveex3ii2c"), pageSize: 2))
-            changed.Add(repo);
+        var changed = await _syncer.ListChangedReposAsync(_host.Client, Tid.Parse("3l6oveex3ii2c"), pageSize: 2).ToListAsync();
 
-        Assert.Equal(["3l6oveex3ii2c", "3l6oveex3ii2e", "3l6oveex3ii2f"], cursors);
-        Assert.Equal(["did:plc:a", "did:plc:b", "did:plc:a"], changed.Select(r => r.Did.Value));
+        Assert.Equal(["3l6oveex3ii2c", "3l6oveex3ii2e", "3l6oveex3ii2f"], _host.Stub.Requests.Select(r => r.Parameters["cursor"]!));
+        Assert.Equal(
+            [(typeof(SpaceRepoWrite), "did:plc:a"), (typeof(SpaceRepoRemoved), "did:plc:b"), (typeof(SpaceRepoWrite), "did:plc:a")],
+            changed.Select(update => (update.GetType(), update.Repo.Value)));
         Assert.Equal("3l6oveex3ii2f", changed[^1].SpaceRev.Value);
     }
 
     [Fact]
     public async Task ListChangedReposAsync_WithoutACheckpoint_ListsTheWholeWriterSet()
     {
-        _host.Stub.On("com.atproto.space.listRepos", request =>
-            HttpStub.JsonResponse(request.Uri.Query.Contains("cursor=", StringComparison.Ordinal)
-                ? """{"repos":[]}"""
-                : $$"""{"repos":[{{RepoJson("did:plc:a", "3l6oveex3ii2x", "3l6oveex3ii2d")}}],"cursor":"3l6oveex3ii2d"}"""));
+        _host.Stub.On("com.atproto.space.listWriters", $$"""{"repos":[{{Write("did:plc:a", "3l6oveex3ii2d")}}]}""");
 
-        var changed = new List<SpaceRepoView>();
-        await foreach (var repo in CreateSyncer().ListChangedReposAsync(_client, checkpoint: null))
-            changed.Add(repo);
-
-        Assert.Equal("did:plc:a", Assert.Single(changed).Did);
+        Assert.Single(await _syncer.ListChangedReposAsync(_host.Client, checkpoint: null).ToListAsync());
+        Assert.Null(_host.Stub.Last.Parameters["cursor"]);
     }
-
-    private static NotifyWriteRequest Forwarded(string? spaceRev, string? prevSpaceRev) => new()
-    {
-        Space = _space,
-        Repo = Repo,
-        RepoRev = Tid.Parse("3l6oveex3ii2l"),
-        Hash = [1],
-        SpaceRev = spaceRev is null ? null : Tid.Parse(spaceRev),
-        PrevSpaceRev = prevSpaceRev is null ? null : Tid.Parse(prevSpaceRev),
-    };
 
     [Theory]
-    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2d", "3l6oveex3ii2c", false)]  // directly follows the checkpoint
-    [InlineData(null, "3l6oveex3ii2d", null, false)]                        // the space's first update, from nothing
-    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2f", "3l6oveex3ii2e", true)]   // notifications between were missed
-    [InlineData(null, "3l6oveex3ii2f", "3l6oveex3ii2e", true)]              // nothing held, but the space has history
-    [InlineData("3l6oveex3ii2e", "3l6oveex3ii2d", "3l6oveex3ii2c", false)]  // out of order behind the checkpoint: covered
-    [InlineData("3l6oveex3ii2d", "3l6oveex3ii2d", "3l6oveex3ii2c", false)]  // duplicate: covered
-    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2d", null, true)]              // the space was reset behind the checkpoint
-    public void NeedsCatchUp_ComparesTheNotificationsChainToTheCheckpoint(string? checkpoint, string spaceRev, string? prev, bool expected) =>
-        Assert.Equal(expected, SpaceSyncer.NeedsCatchUp(checkpoint is null ? null : Tid.Parse(checkpoint), Forwarded(spaceRev, prev)));
-
-    [Fact]
-    public void NeedsCatchUp_NotificationWithoutASpaceRev_SaysNothingAboutTheSequence() =>
-        Assert.False(SpaceSyncer.NeedsCatchUp(Tid.Parse("3l6oveex3ii2c"), Forwarded(null, null)));
-
-    // ── Cursor persistence───────────────────────────────────────
-
-    [Fact]
-    public void GetState_RoundTripsThroughTheCursorConstructor()
+    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2d", "3l6oveex3ii2c", false)] // directly follows the checkpoint
+    [InlineData(null, "3l6oveex3ii2d", null, false)]                       // the space's first update, from nothing
+    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2f", "3l6oveex3ii2e", true)]  // notifications between were missed
+    [InlineData(null, "3l6oveex3ii2f", "3l6oveex3ii2e", true)]             // nothing held, but the space has history
+    [InlineData("3l6oveex3ii2e", "3l6oveex3ii2d", "3l6oveex3ii2c", false)] // out of order behind the checkpoint: covered
+    [InlineData("3l6oveex3ii2d", "3l6oveex3ii2d", "3l6oveex3ii2c", false)] // duplicate: covered
+    [InlineData("3l6oveex3ii2c", "3l6oveex3ii2d", null, true)]             // the space was reset behind the checkpoint
+    public void NeedsCatchUp_AWriteOrRemoval_IsComparedWithTheCheckpoint(string? checkpoint, string spaceRev, string? prev, bool expected)
     {
-        var record = Record("com.example.n", "a", "x");
-        var cursor = new SpaceRepoCursor(Repo);
-        cursor.Commit.Add(record.Collection, record.Rkey, record.Cid);
+        var held = checkpoint is null ? null : Tid.Parse(checkpoint);
+        var before = prev is null ? null : Tid.Parse(prev);
 
-        var restored = new SpaceRepoCursor(Repo, Tid.Parse("3l6oveex3ii23"), cursor.GetState());
-
-        Assert.Equal(cursor.Commit.Digest(), restored.Commit.Digest());
+        Assert.Equal(expected, SpaceSyncer.NeedsCatchUp(
+            held, new SpaceRepoWrite { Repo = Repo, RepoRev = Tid.Parse("3l6oveex3ii2l"), Data = [1], SpaceRev = Tid.Parse(spaceRev), PrevSpaceRev = before }));
+        Assert.Equal(expected, SpaceSyncer.NeedsCatchUp(
+            held, new SpaceRepoRemoved { Repo = Repo, SpaceRev = Tid.Parse(spaceRev), PrevSpaceRev = before }));
     }
 
-    public void Dispose()
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("3l6oveex3ii2c", true)]  // it stands in for an update the checkpoint does not cover
+    [InlineData("3l6oveex3ii2d", false)]
+    [InlineData("3l6oveex3ii2e", false)]
+    public void NeedsCatchUp_AnExpiredRegistration_IsAnUpdateMissed(string? checkpoint, bool expected) =>
+        Assert.Equal(expected, SpaceSyncer.NeedsCatchUp(
+            checkpoint is null ? null : Tid.Parse(checkpoint), new SpaceRegistrationExpired { SpaceRev = Tid.Parse("3l6oveex3ii2d") }));
+
+    [Fact]
+    public void NeedsCatchUp_ADeletionOrAnUnknownUpdate_SaysNothingOfTheSequence()
     {
-        _key.Dispose();
-        _httpClient.Dispose();
-        _host.Dispose();
-        GC.SuppressFinalize(this);
+        using var unknown = JsonDocument.Parse("{}");
+
+        Assert.False(SpaceSyncer.NeedsCatchUp(null, new SpaceDeletedUpdate()));
+        Assert.False(SpaceSyncer.NeedsCatchUp(null, new UnknownSpaceUpdate("com.example.future#update", unknown.RootElement)));
     }
 
-    private sealed class RecordingStore : ISpaceRepoStore
+    /// <summary>A copy of the space as an application would keep it, built only from what the syncer hands over.</summary>
+    private sealed class CopyStore : ISpaceRepoStore
     {
-        public List<SpaceRepoOpEntry> Applied { get; } = [];
+        public Dictionary<string, Cid> Cids { get; } = [];
 
-        public List<VerifiedSpaceRepo> Replaced { get; } = [];
+        public Dictionary<string, JsonElement?> Values { get; } = [];
 
         public List<Did> Dropped { get; } = [];
 
         public Task ApplyAsync(SpaceUri space, Did repo, SpaceRepoOpEntry op, CancellationToken cancellationToken)
         {
-            Applied.Add(op);
+            Assert.Equal((Space, Repo), (space, repo));
+            var path = $"{op.Collection}/{op.Rkey}";
+            if (op.Cid is null)
+            {
+                Cids.Remove(path);
+                Values.Remove(path);
+            }
+            else
+                (Cids[path], Values[path]) = (op.Cid, op.Value);
+
             return Task.CompletedTask;
         }
 
-        public Task ReplaceAsync(
-            SpaceUri space, Did repo, VerifiedSpaceRepo contents, CancellationToken cancellationToken)
+        public Task ReplaceAsync(SpaceUri space, Did repo, VerifiedSpaceRepo contents, CancellationToken cancellationToken)
         {
-            Replaced.Add(contents);
+            Assert.Equal((Space, Repo), (space, repo));
+            Clear();
+            foreach (var record in contents.Records)
+                (Cids[record.Path], Values[record.Path]) = (record.Cid, DagCborDecoder.Decode(record.Bytes));
             return Task.CompletedTask;
         }
 
         public Task DropAsync(SpaceUri space, Did repo, CancellationToken cancellationToken)
         {
+            Clear();
             Dropped.Add(repo);
             return Task.CompletedTask;
         }
-    }
 
-    /// <summary>A space host on an <see cref="HttpStub"/>, answering from what the test last set.</summary>
-    private sealed class StubHost : IDisposable
-    {
-        public StubHost()
+        private void Clear()
         {
-            Stub.On("com.atproto.space.listRepoOps", _ => HttpStub.JsonResponse(Ops, OpsStatus));
-            Stub.Fallback(_ => CarStatus != HttpStatusCode.OK
-                ? HttpStub.JsonResponse(CarError, CarStatus)
-                : new HttpResponseMessage(HttpStatusCode.OK)
-                {
-                    Content = UndeclaredLength ? new UnsizedContent(Car ?? []) : new ByteArrayContent(Car ?? []),
-                });
+            Cids.Clear();
+            Values.Clear();
         }
-
-        public HttpStub Stub { get; } = new();
-
-        public string Ops { get; set; } = """{"ops":[]}""";
-
-        public HttpStatusCode OpsStatus { get; set; } = HttpStatusCode.OK;
-
-        public byte[]? Car { get; set; }
-
-        public HttpStatusCode CarStatus { get; set; } = HttpStatusCode.OK;
-
-        public string CarError { get; set; } = "{}";
-
-        /// <summary>Sends the CAR without a <c>Content-Length</c>, as a chunked response would.</summary>
-        public bool UndeclaredLength { get; set; }
-
-        public void Dispose() => Stub.Dispose();
     }
 
     /// <summary>A body whose length is not known up front.</summary>
     private sealed class UnsizedContent(byte[] bytes) : HttpContent
     {
-        protected override Task SerializeToStreamAsync(Stream stream, System.Net.TransportContext? context) =>
-            stream.WriteAsync(bytes).AsTask();
+        protected override Task SerializeToStreamAsync(Stream stream, TransportContext? context) => stream.WriteAsync(bytes).AsTask();
 
         protected override bool TryComputeLength(out long length)
         {

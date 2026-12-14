@@ -4,13 +4,13 @@ namespace ATProtoNet.Server.EntityFrameworkCore;
 
 /// <summary>
 /// DbContext for the space server's durable state: the authority's writer set and notification
-/// registrations, the <c>com.atproto.simplespace</c> spaces and member lists, and the
+/// registrations, the configured spaces and their member lists, and the
 /// single-use-token replay table.
 /// </summary>
 /// <remarks>
 /// <para>Use this context as-is, or add the entities to a context you already have by calling
 /// <see cref="ConfigureSpaceModel(ModelBuilder)"/> — or the narrower
-/// <see cref="ConfigureSpaceAuthorityModel"/>, <see cref="ConfigureSimpleSpaceModel"/>,
+/// <see cref="ConfigureSpaceAuthorityModel"/>, <see cref="ConfigureSpaceManagementModel"/>,
 /// <see cref="ConfigureSpaceCredentialRevocationModel"/> and
 /// <see cref="JtiReplayDbContext.ConfigureJtiReplayModel"/> — from your own
 /// <c>OnModelCreating</c>. A service that is an authority but not a repo host, or that keeps its
@@ -29,14 +29,14 @@ public class SpaceDbContext : DbContext
     /// <summary>The writer sets of the spaces this authority gates.</summary>
     public DbSet<SpaceWriterEntity> AtProtoSpaceWriters => Set<SpaceWriterEntity>();
 
-    /// <summary>The services registered for write notifications.</summary>
-    public DbSet<SpaceSubscriberEntity> AtProtoSpaceSubscribers => Set<SpaceSubscriberEntity>();
+    /// <summary>The syncers registered for notifications.</summary>
+    public DbSet<SpaceNotifyRegistrationEntity> AtProtoSpaceNotifyRegistrations => Set<SpaceNotifyRegistrationEntity>();
 
-    /// <summary>The <c>com.atproto.simplespace</c> spaces.</summary>
-    public DbSet<SimpleSpaceEntity> AtProtoSimpleSpaces => Set<SimpleSpaceEntity>();
+    /// <summary>The spaces as their authority configured them.</summary>
+    public DbSet<SpaceConfigurationEntity> AtProtoSpaceConfigurations => Set<SpaceConfigurationEntity>();
 
-    /// <summary>The <c>com.atproto.simplespace</c> member lists.</summary>
-    public DbSet<SimpleSpaceMemberEntity> AtProtoSimpleSpaceMembers => Set<SimpleSpaceMemberEntity>();
+    /// <summary>The member lists of the memberspaces.</summary>
+    public DbSet<SpaceMemberEntity> AtProtoSpaceMembers => Set<SpaceMemberEntity>();
 
     /// <summary>
     /// The single-use token identifiers already spent, for
@@ -66,13 +66,13 @@ public class SpaceDbContext : DbContext
     }
 
     /// <summary>
-    /// Applies every space entity configuration: the authority's, <c>simplespace</c>'s, and the
+    /// Applies every space entity configuration: the authority's, the space management's, and the
     /// replay table's.
     /// </summary>
     public static void ConfigureSpaceModel(ModelBuilder modelBuilder)
     {
         ConfigureSpaceAuthorityModel(modelBuilder);
-        ConfigureSimpleSpaceModel(modelBuilder);
+        ConfigureSpaceManagementModel(modelBuilder);
         ConfigureSpaceCredentialRevocationModel(modelBuilder);
         JtiReplayDbContext.ConfigureJtiReplayModel(modelBuilder);
     }
@@ -102,23 +102,23 @@ public class SpaceDbContext : DbContext
             entity.Property(e => e.Did).HasMaxLength(512);
             entity.Property(e => e.RepoRev).HasMaxLength(64).IsRequired();
             entity.Property(e => e.SpaceRev).HasMaxLength(64).IsRequired();
-            entity.Property(e => e.Hash).IsRequired();
+            entity.Property(e => e.Data).IsRequired();
 
-            // listRepos pages by space revision, and a revision is assigned once.
+            // listWriters pages by space revision, and a revision is assigned once.
             entity.HasIndex(e => new { e.Space, e.SpaceRev }).IsUnique();
         });
 
-        modelBuilder.Entity<SpaceSubscriberEntity>(entity =>
+        modelBuilder.Entity<SpaceNotifyRegistrationEntity>(entity =>
         {
-            entity.ToTable("AtProtoSpaceSubscribers");
-            entity.HasKey(e => new { e.Space, e.Service });
+            entity.ToTable("AtProtoSpaceNotifyRegistrations");
+            entity.HasKey(e => new { e.Space, e.Id });
             entity.Property(e => e.Space).HasMaxLength(512);
-            entity.Property(e => e.Service).HasMaxLength(512);
+            entity.Property(e => e.Id).HasMaxLength(64);
+            entity.Property(e => e.Endpoint).IsRequired();
+            entity.Property(e => e.Token).HasMaxLength(512).IsRequired();
 
-            // Stored as Unix milliseconds. A DateTimeOffset column is ordered differently by
-            // every provider — SQLite cannot compare one at all — and lapsed registrations are
-            // filtered by an inequality on this. The conversion is order-preserving, and it
-            // normalizes to UTC: an expiry set with an offset reads back as the same instant.
+            // Stored as Unix milliseconds. A DateTimeOffset column is compared differently by
+            // every provider, and a registration is only touched if it still lapses when it did.
             entity.Property(e => e.ExpiresAt).HasConversion(
                 value => value.ToUnixTimeMilliseconds(),
                 value => DateTimeOffset.FromUnixTimeMilliseconds(value));
@@ -126,40 +126,27 @@ public class SpaceDbContext : DbContext
     }
 
     /// <summary>
-    /// Applies the configuration <see cref="EfCoreSimpleSpaceStore{TContext}"/> needs: the
+    /// Applies the configuration <see cref="EfCoreSpaceManagementStore{TContext}"/> needs: the
     /// spaces and their member lists.
     /// </summary>
-    public static void ConfigureSimpleSpaceModel(ModelBuilder modelBuilder)
+    public static void ConfigureSpaceManagementModel(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);
 
-        modelBuilder.Entity<SimpleSpaceEntity>(entity =>
+        modelBuilder.Entity<SpaceConfigurationEntity>(entity =>
         {
-            entity.ToTable("AtProtoSimpleSpaces");
+            entity.ToTable("AtProtoSpaceConfigurations");
             entity.HasKey(e => e.Space);
             entity.Property(e => e.Space).HasMaxLength(512);
-            entity.Property(e => e.Owner).HasMaxLength(512).IsRequired();
-            entity.Property(e => e.ReadPolicy).IsRequired();
-            entity.Property(e => e.WritePolicy).IsRequired();
-            entity.Property(e => e.AppAccess).IsRequired();
-            entity.Property(e => e.Deleted);
-
-            // Listing a member page is always scoped to one space, and so is every access check.
-            entity.HasIndex(e => e.Owner);
+            entity.Property(e => e.Policy).IsRequired();
         });
 
-        modelBuilder.Entity<SimpleSpaceMemberEntity>(entity =>
+        modelBuilder.Entity<SpaceMemberEntity>(entity =>
         {
-            entity.ToTable("AtProtoSimpleSpaceMembers");
+            entity.ToTable("AtProtoSpaceMembers");
             entity.HasKey(e => new { e.Space, e.Did });
             entity.Property(e => e.Space).HasMaxLength(512);
             entity.Property(e => e.Did).HasMaxLength(512);
-
-            // No database default: EF would then skip sending a `false` it takes for unset and
-            // the column default would win. An upgrade migration defaults the new columns to
-            // true for existing rows instead — see docs/spaces.md.
-            entity.Property(e => e.Read);
-            entity.Property(e => e.Write);
         });
     }
 

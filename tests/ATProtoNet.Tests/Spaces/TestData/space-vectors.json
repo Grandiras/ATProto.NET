@@ -1,0 +1,476 @@
+{
+  "signature": {
+    "key": "did:key:zDnaehpewypegZXBqk8rh1EGpfU5c2vmdP6bXvg7sE2B2XiCW",
+    "audience": "did:plc:z72i7hdynmk6r22z27h6tvur",
+    "headers": {
+      "authorization": "Atproto-Space-Credential eyJhbGciOiJFUzI1NiJ9.e30.c2ln",
+      "atproto-space-audience": "did:plc:z72i7hdynmk6r22z27h6tvur",
+      "signature-input": "sig=(\"authorization\" \"atproto-space-audience\");tag=\"atproto-space-credential\"",
+      "signature": "sig=:HzrVr2CLm6hjwtPwuCnHpMUBEGLy95TDZjjdxVTkXcJHcCh5DdyP6EcpSlQ+k0yU1aywKtL4AKU0vmwn2yLOTg==:"
+    }
+  },
+  "kem": {
+    "authorPrivateKey": "sDOUgHEktwMamWwFNfELPJJOweH0yFE0llMGxslpRJc=",
+    "keyShare": "did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi",
+    "sharedSecret": "vnGfTx/LD11OWf8aWwqqbQPBK8lnbb82gvuqoCHFVIU="
+  },
+  "macRequests": [
+    "mac=(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi\";tag=\"atproto-space-commit\"",
+    "mac=(\"atproto-space-record\";sf);keyid=\"did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi\";tag=\"atproto-space-record\""
+  ],
+  "repo": {
+    "commit": {
+      "ver": 1,
+      "repo": "did:plc:z72i7hdynmk6r22z27h6tvur",
+      "space": "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default",
+      "rev": "3mwcj3b6uak2f",
+      "data": {
+        "$bytes": "Uh63WasfngOkkN8wrLHN2XqJIsBZAGRDVDQQDJTBxGY"
+      }
+    },
+    "star": "KmwBAM0BpmNyZXZtM213Y2ozYjZ1YWsyZmN2ZXIBZGRhdGFYIFIet1mrH54DpJDfMKyxzdl6iSLAWQBkQ1Q0EAyUwcRmZHJlcG94IGRpZDpwbGM6ejcyaTdoZHlubWs2cjIyejI3aDZ0dnVyZSR0eXBlcmF0cHJvdG8tc3BhY2UtcmVwb2VzcGFjZXhGYXQ6c3BhY2UvZGlkOnBsYzpld3ZpN254enlvdW42emh4cmhzNjRvaXovY29tLmF0bW9ib2FyZHMuZm9ydW0vZGVmYXVsdAEiY29tLmF0bW9ib2FyZHMucmVwbHkvM213Y2ozYjZ1YWsyYkWmYW4kYm9r9WNiaWcbAAABAAAAAABkbm9uZfZkdGV4dGlhw7FiIPCfmIBlJHR5cGV0Y29tLmF0bW9ib2FyZHMucmVwbHkBF2NvbS5hdG1vYm9hcmRzLnRocmVhZC9BM6NkbGlzdIMBYWGhYWL0ZSR0eXBldWNvbS5hdG1vYm9hcmRzLnRocmVhZGVieXRlc0IBAgEXY29tLmF0bW9ib2FyZHMudGhyZWFkL2FRpGFhAmJiYgFjcmVm2CpYJQABcRIgFEcP3TIdk+DkzmTAjQ5ESD6I71+UKOYvItv4jAQ8GnJlJHR5cGV1Y29tLmF0bW9ib2FyZHMudGhyZWFkARljb20uYXRtb2JvYXJkcy50aHJlYWQvYS1iAaABGWNvbS5hdG1vYm9hcmRzLnRocmVhZC9hOmK1AqFkdGV4dHkBLHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eAEYY29tLmF0bW9ib2FyZHMudGhyZWFkcy9hB6FkdGV4dGAA",
+    "headers": {
+      "atproto-space-commit": "ver=1, repo=\"did:plc:z72i7hdynmk6r22z27h6tvur\", space=\"at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default\", rev=\"3mwcj3b6uak2f\", data=:Uh63WasfngOkkN8wrLHN2XqJIsBZAGRDVDQQDJTBxGY=:",
+      "signature-input": "mac=(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi\";tag=\"atproto-space-commit\"",
+      "signature": "mac=:AFpLM1pSRt93tX3/ptIJ0EyTEdNFrSHBfSP+3Kno0Jk=:"
+    },
+    "records": [
+      {
+        "path": "com.atmoboards.reply/3mwcj3b6uak2b",
+        "cid": "bafyreiacn677tdq67ldd4oiqnprpunztskezjrqlqntgluueqqwqq6cdlm",
+        "value": {
+          "$type": "com.atmoboards.reply",
+          "text": "añb 😀",
+          "n": -5,
+          "big": 1099511627776,
+          "ok": true,
+          "none": null
+        }
+      },
+      {
+        "path": "com.atmoboards.thread/A",
+        "cid": "bafyreidsfvngp44tadutztnpwz67ukhhqz3tovca64c3mjibjedhmaukg4",
+        "value": {
+          "$type": "com.atmoboards.thread",
+          "list": [
+            1,
+            "a",
+            {
+              "b": false
+            }
+          ],
+          "bytes": {
+            "$bytes": "AQI"
+          }
+        }
+      },
+      {
+        "path": "com.atmoboards.thread/a",
+        "cid": "bafyreie3ovoxg7qrmpgsh7juby7c6nbswznvj6lmgzdncbmhn4v77hw6ne",
+        "value": {
+          "$type": "com.atmoboards.thread",
+          "bb": 1,
+          "a": 2,
+          "ref": {
+            "$link": "bafyreiaui4h52mq5spqojtteycgq4rcih2eo6x4ufdtc6iw37cgaipa2oi"
+          }
+        }
+      },
+      {
+        "path": "com.atmoboards.thread/a-b",
+        "cid": "bafyreigbtj4x7ip5legnfznufuopl4sg4knzc2cof6duas4b3q2fy6swua",
+        "value": {}
+      },
+      {
+        "path": "com.atmoboards.thread/a:b",
+        "cid": "bafyreifwb52kcddylusbrzm3qlsae2wa4jhnarslznjwpi3ziz2z3dymra",
+        "value": {
+          "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+        }
+      },
+      {
+        "path": "com.atmoboards.threads/a",
+        "cid": "bafyreigr3lz4h62zv6omqs2vlz52omel7nck2czaf4bjxodttwxciunze4",
+        "value": {
+          "text": ""
+        }
+      }
+    ]
+  },
+  "emptyRepo": {
+    "commit": {
+      "ver": 1,
+      "repo": "did:plc:z72i7hdynmk6r22z27h6tvur",
+      "space": "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default",
+      "rev": "3mwcj3b6uak2f",
+      "data": {
+        "$bytes": "5aAKqZkayKXuMQmETYSlVYO9IFcq0//NQnkvPDaxg60"
+      }
+    },
+    "star": "KmwBAM0BpmNyZXZtM213Y2ozYjZ1YWsyZmN2ZXIBZGRhdGFYIOWgCqmZGsil7jEJhE2EpVWDvSBXKtP/zUJ5Lzw2sYOtZHJlcG94IGRpZDpwbGM6ejcyaTdoZHlubWs2cjIyejI3aDZ0dnVyZSR0eXBlcmF0cHJvdG8tc3BhY2UtcmVwb2VzcGFjZXhGYXQ6c3BhY2UvZGlkOnBsYzpld3ZpN254enlvdW42emh4cmhzNjRvaXovY29tLmF0bW9ib2FyZHMuZm9ydW0vZGVmYXVsdAA=",
+    "headers": {
+      "atproto-space-commit": "ver=1, repo=\"did:plc:z72i7hdynmk6r22z27h6tvur\", space=\"at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default\", rev=\"3mwcj3b6uak2f\", data=:5aAKqZkayKXuMQmETYSlVYO9IFcq0//NQnkvPDaxg60=:",
+      "signature-input": "mac=(\"atproto-space-commit\";sf);keyid=\"did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi\";tag=\"atproto-space-commit\"",
+      "signature": "mac=:CEHM8P6rNEqWgFCDKbSkt4ZhODE5JGppQW3pvLz29Rg=:"
+    }
+  },
+  "record": {
+    "uri": "at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default/did:plc:z72i7hdynmk6r22z27h6tvur/com.atmoboards.reply/3mwcj3b6uak2b",
+    "cid": "bafyreiacn677tdq67ldd4oiqnprpunztskezjrqlqntgluueqqwqq6cdlm",
+    "headers": {
+      "atproto-space-record": "uri=\"at:space/did:plc:ewvi7nxzyoun6zhxrhs64oiz/com.atmoboards.forum/default/did:plc:z72i7hdynmk6r22z27h6tvur/com.atmoboards.reply/3mwcj3b6uak2b\", cid=\"bafyreiacn677tdq67ldd4oiqnprpunztskezjrqlqntgluueqqwqq6cdlm\"",
+      "signature-input": "mac=(\"atproto-space-record\";sf);keyid=\"did:key:zDnaejeXY1e48vdCh3x1WEJpzRFaMGiTnhyrZzN7odordDbSi\";tag=\"atproto-space-record\"",
+      "signature": "mac=:heDULT5MYFy/5PEhTjPhwfnggfF4PK1yk0YoLAS2vRI=:"
+    }
+  },
+  "lthash": {
+    "elements": [
+      "one",
+      "two"
+    ],
+    "state": "rgXLbSJDedlxDCkMhSmUXFsOD96erTC5aZBXznAcY+c=",
+    "digest": "rgXLbSJDedlxDCkMhSmUXFsOD96erTC5aZBXznAcY+c="
+  },
+  "fields": [
+    {
+      "input": "",
+      "canonical": ""
+    },
+    {
+      "input": " ",
+      "canonical": ""
+    },
+    {
+      "input": "a=1",
+      "canonical": "a=1"
+    },
+    {
+      "input": "  a=1  ",
+      "canonical": "a=1"
+    },
+    {
+      "input": "a=1,b=2",
+      "canonical": "a=1, b=2"
+    },
+    {
+      "input": "a=1 , b=2",
+      "canonical": "a=1, b=2"
+    },
+    {
+      "input": "a=1\t,\tb=2",
+      "canonical": "a=1, b=2"
+    },
+    {
+      "input": "a",
+      "canonical": "a"
+    },
+    {
+      "input": "a;x",
+      "canonical": "a;x"
+    },
+    {
+      "input": "a=?1",
+      "canonical": "a"
+    },
+    {
+      "input": "a=?0",
+      "canonical": "a=?0"
+    },
+    {
+      "input": "a=?1;x=?0",
+      "canonical": "a;x=?0"
+    },
+    {
+      "input": "a, b;c=1, d=()",
+      "canonical": "a, b;c=1, d=()"
+    },
+    {
+      "input": "a=()",
+      "canonical": "a=()"
+    },
+    {
+      "input": "a=( )",
+      "canonical": "a=()"
+    },
+    {
+      "input": "a=(1  2)",
+      "canonical": "a=(1 2)"
+    },
+    {
+      "input": "a=(1 \"b\" c :ZA==: ?0);x;y=1.5",
+      "canonical": "a=(1 \"b\" c :ZA==: ?0);x;y=1.5"
+    },
+    {
+      "input": "a=(1;x 2;y=3)",
+      "canonical": "a=(1;x 2;y=3)"
+    },
+    {
+      "input": "a=((1))",
+      "canonical": null
+    },
+    {
+      "input": "a=(1\t2)",
+      "canonical": null
+    },
+    {
+      "input": "a=(1,2)",
+      "canonical": null
+    },
+    {
+      "input": "a=(1 2",
+      "canonical": null
+    },
+    {
+      "input": "a=(1)b",
+      "canonical": null
+    },
+    {
+      "input": "a=1, a=2",
+      "canonical": "a=2"
+    },
+    {
+      "input": "a=1, b=2, a=3",
+      "canonical": "a=3, b=2"
+    },
+    {
+      "input": "a=1;x=1;x=2",
+      "canonical": "a=1;x=2"
+    },
+    {
+      "input": "a=1;x=1;y=2;x=3",
+      "canonical": "a=1;x=3;y=2"
+    },
+    {
+      "input": "a=1;X=1",
+      "canonical": null
+    },
+    {
+      "input": "a=1; x=1",
+      "canonical": "a=1;x=1"
+    },
+    {
+      "input": "a=1 ;x=1",
+      "canonical": null
+    },
+    {
+      "input": "a=1;\tx=1",
+      "canonical": null
+    },
+    {
+      "input": "a=1;x= 1",
+      "canonical": null
+    },
+    {
+      "input": "a= 1",
+      "canonical": null
+    },
+    {
+      "input": "a =1",
+      "canonical": null
+    },
+    {
+      "input": "*a=1",
+      "canonical": "*a=1"
+    },
+    {
+      "input": "a*_-.0=1",
+      "canonical": "a*_-.0=1"
+    },
+    {
+      "input": "-a=1",
+      "canonical": null
+    },
+    {
+      "input": "a=*tok",
+      "canonical": "a=*tok"
+    },
+    {
+      "input": "a=tok/en:x",
+      "canonical": "a=tok/en:x"
+    },
+    {
+      "input": "a=to\"k",
+      "canonical": null
+    },
+    {
+      "input": "a=a1",
+      "canonical": "a=a1"
+    },
+    {
+      "input": "A=1",
+      "canonical": null
+    },
+    {
+      "input": "a=1,",
+      "canonical": null
+    },
+    {
+      "input": "a=1,,b=2",
+      "canonical": null
+    },
+    {
+      "input": ",",
+      "canonical": null
+    },
+    {
+      "input": "a=1;",
+      "canonical": null
+    },
+    {
+      "input": "a=0",
+      "canonical": "a=0"
+    },
+    {
+      "input": "a=-0",
+      "canonical": "a=0"
+    },
+    {
+      "input": "a=00",
+      "canonical": "a=0"
+    },
+    {
+      "input": "a=-1",
+      "canonical": "a=-1"
+    },
+    {
+      "input": "a=+1",
+      "canonical": null
+    },
+    {
+      "input": "a=--1",
+      "canonical": null
+    },
+    {
+      "input": "a=999999999999999",
+      "canonical": "a=999999999999999"
+    },
+    {
+      "input": "a=-999999999999999",
+      "canonical": "a=-999999999999999"
+    },
+    {
+      "input": "a=1000000000000000",
+      "canonical": null
+    },
+    {
+      "input": "a=1.",
+      "canonical": null
+    },
+    {
+      "input": "a=.1",
+      "canonical": null
+    },
+    {
+      "input": "a=1.1.1",
+      "canonical": null
+    },
+    {
+      "input": "a=1.123",
+      "canonical": "a=1.123"
+    },
+    {
+      "input": "a=1.1234",
+      "canonical": null
+    },
+    {
+      "input": "a=0.10",
+      "canonical": "a=0.1"
+    },
+    {
+      "input": "a=1.50",
+      "canonical": "a=1.5"
+    },
+    {
+      "input": "a=123456789012.1",
+      "canonical": "a=123456789012.1"
+    },
+    {
+      "input": "a=1234567890123.1",
+      "canonical": null
+    },
+    {
+      "input": "a=1.5e3",
+      "canonical": null
+    },
+    {
+      "input": "a=\"\"",
+      "canonical": "a=\"\""
+    },
+    {
+      "input": "a=\"\\\"\"",
+      "canonical": "a=\"\\\"\""
+    },
+    {
+      "input": "a=\"\\\\\"",
+      "canonical": "a=\"\\\\\""
+    },
+    {
+      "input": "a=\"\\a\"",
+      "canonical": null
+    },
+    {
+      "input": "a=\"\"",
+      "canonical": null
+    },
+    {
+      "input": "a=\"\u001f\"",
+      "canonical": null
+    },
+    {
+      "input": "a=\"~ \"",
+      "canonical": "a=\"~ \""
+    },
+    {
+      "input": "a=\"",
+      "canonical": null
+    },
+    {
+      "input": "a=\"é\"",
+      "canonical": null
+    },
+    {
+      "input": "a='b'",
+      "canonical": null
+    },
+    {
+      "input": "a=::",
+      "canonical": "a=::"
+    },
+    {
+      "input": "a=:YQ==:",
+      "canonical": "a=:YQ==:"
+    },
+    {
+      "input": "a=:YWJj",
+      "canonical": null
+    },
+    {
+      "input": "a=:YW Jj:",
+      "canonical": null
+    },
+    {
+      "input": "a=:YW-_:",
+      "canonical": null
+    },
+    {
+      "input": "a=:YQ==:;x",
+      "canonical": "a=:YQ==:;x"
+    },
+    {
+      "input": "a=?",
+      "canonical": null
+    },
+    {
+      "input": "a=?2",
+      "canonical": null
+    },
+    {
+      "input": "a=?1x",
+      "canonical": null
+    },
+    {
+      "input": "a=?true",
+      "canonical": null
+    }
+  ]
+}

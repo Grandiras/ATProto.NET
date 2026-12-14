@@ -1,144 +1,58 @@
-using System.Buffers.Binary;
 using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using System.Text.Json.Serialization;
-using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
-using ATProtoNet.Repo;
 using ATProtoNet.Serialization;
 
 namespace ATProtoNet.Spaces;
 
-/// <summary>A signed commit over the current state of a permissioned repo (<c>com.atproto.space.defs#signedCommit</c>).</summary>
+/// <summary>A commit over the current state of a permissioned repo (<c>com.atproto.space.defs#commit</c>).</summary>
 /// <remarks>
 /// <para>A commit is a short digest a syncer can compare against its own copy without
-/// re-reading the repo. Unlike a public repository's commit it is deliberately
-/// <b>not</b> a rebroadcastable proof of what the author wrote.</para>
-/// <para>The signature covers only the commit context — space, author, revision, and a fresh
-/// random <see cref="Ikm"/> — never the digest itself. The digest is bound to that context by a
-/// <em>symmetric</em> MAC keyed from the public <see cref="Ikm"/>, so a reader in the sync flow
-/// gets full authenticity and integrity while anyone holding a leaked commit can compute a
-/// valid <see cref="Mac"/> for any <see cref="Hash"/> they like. A leaked commit therefore
-/// proves nothing about its contents — only that the author signed a
-/// <c>(space, author, rev, ikm)</c> context.</para>
+/// re-reading the repo. It carries no signature: what authenticates it is a MAC in the headers of
+/// the response that delivered it, keyed by a secret only the reader and the repo host share. The
+/// reader could have computed that MAC itself, so a leaked commit proves nothing to anyone else
+/// about what its author wrote.</para>
+/// <para>A <see cref="SpaceReader"/> requests and checks the MAC of every commit it returns.</para>
 /// </remarks>
-public sealed class SignedSpaceCommit : Models.LexObject
+public sealed class SpaceCommit : Models.LexObject
 {
     /// <summary>The commit format version currently defined by the protocol.</summary>
     public const int CurrentVersion = 1;
 
-    /// <summary>Commit format version, currently <see cref="CurrentVersion"/>. Corresponds to the version carried in the <c>atproto-space-v1</c> context protocol tag.</summary>
+    /// <summary>The commit format version, currently <see cref="CurrentVersion"/>.</summary>
     [JsonPropertyName("ver")]
     public required int Ver { get; init; }
 
-    /// <summary>The <c>sha256</c> digest of the repo's <see cref="LtHash"/> state (32 bytes).</summary>
-    [JsonPropertyName("hash")]
-    [JsonConverter(typeof(LexBytesJsonConverter))]
-    public required byte[] Hash { get; init; }
+    /// <summary>The DID of the account whose repo this describes.</summary>
+    [JsonPropertyName("repo")]
+    public required Did Repo { get; init; }
 
-    /// <summary>Per-signature input keying material: 32 random bytes, freshly generated for each reader a commit is served to.</summary>
-    [JsonPropertyName("ikm")]
-    [JsonConverter(typeof(LexBytesJsonConverter))]
-    public required byte[] Ikm { get; init; }
+    /// <summary>The space the repo is in.</summary>
+    [JsonPropertyName("space")]
+    public required SpaceUri Space { get; init; }
 
-    /// <summary>The author's signature over the commit context. Does <b>not</b> cover <see cref="Hash"/> — see the remarks on <see cref="SignedSpaceCommit"/>.</summary>
-    [JsonPropertyName("sig")]
-    [JsonConverter(typeof(LexBytesJsonConverter))]
-    public required byte[] Sig { get; init; }
-
-    /// <summary><c>HMAC-SHA256</c> over <see cref="Hash"/>, keyed by <c>HKDF-Expand</c> of <see cref="Ikm"/> with the context as <c>info</c>. Binds the digest to this commit's context.</summary>
-    [JsonPropertyName("mac")]
-    [JsonConverter(typeof(LexBytesJsonConverter))]
-    public required byte[] Mac { get; init; }
-
-    /// <summary>The commit revision (a TID), also bound into the context.</summary>
+    /// <summary>The repo's revision.</summary>
     [JsonPropertyName("rev")]
     public required Tid Rev { get; init; }
 
-    /// <summary>Encodes the commit as a DAG-CBOR block, the form it takes as the first root of a serialized repo.</summary>
-    public byte[] ToDagCbor() =>
-        DagCborEncoder.Encode(JsonSerializer.SerializeToElement(this, SpaceJson.Options));
+    /// <summary>The <c>sha256</c> digest of the repo's <see cref="LtHash"/> state (32 bytes).</summary>
+    [JsonPropertyName("data")]
+    [JsonConverter(typeof(LexBytesJsonConverter))]
+    public required byte[] Data { get; init; }
 
-    /// <summary>Decodes a commit from its DAG-CBOR block.</summary>
-    /// <param name="dagCbor">The encoded block.</param>
-    /// <exception cref="SpaceRepoVerificationException">Thrown when the block is not a well-formed commit.</exception>
-    public static SignedSpaceCommit FromDagCbor(ReadOnlyMemory<byte> dagCbor)
+    // Whether this and another commit describe the same state of the same repo.
+    internal bool Describes(SpaceCommit other) =>
+        Ver == other.Ver && Repo == other.Repo && Space == other.Space && Rev == other.Rev && Data.AsSpan().SequenceEqual(other.Data);
+
+    // Throws unless this is a commit this SDK reads, for the repo that was asked for.
+    internal void RequireFor(SpaceUri space, Did repo)
     {
-        try
-        {
-            var element = DagCborDecoder.Decode(dagCbor);
-            return JsonSerializer.Deserialize<SignedSpaceCommit>(element, SpaceJson.Options)
-                ?? throw new SpaceRepoVerificationException("Commit block decoded to null.");
-        }
-        catch (Exception ex) when (ex is not SpaceRepoVerificationException and not OutOfMemoryException)
-        {
-            // Everything the CBOR reader, the DRISL rules, and the JSON binder can throw for
-            // malformed input lands here as one exception type the caller can act on.
-            throw new SpaceRepoVerificationException($"Invalid signed commit block: {ex.Message}", ex);
-        }
-    }
-}
-
-/// <summary>The context a commit's signature and MAC are both domain-separated by: the space, the author, and the revision.</summary>
-/// <param name="Space">The space the repo belongs to.</param>
-/// <param name="Author">The DID of the account whose repo it is.</param>
-/// <param name="Rev">The commit revision.</param>
-public readonly record struct SpaceCommitContext(SpaceUri Space, Did Author, Tid Rev)
-{
-    /// <summary>The fixed protocol tag that opens every encoded context.</summary>
-    public const string ProtocolTag = "atproto-space-v1";
-
-    /// <summary>Encodes the context for signing and for MAC derivation.</summary>
-    /// <param name="ikm">The commit's per-signature nonce.</param>
-    /// <remarks>
-    /// <para>The encoding is the fixed protocol tag followed by each variable field prefixed
-    /// with its big-endian <see cref="ushort"/> length, the variable-length-vector convention
-    /// from TLS 1.3 §3.4:</para>
-    /// <code>
-    /// ctx = "atproto-space-v1"
-    ///    || uint16be(len(space))  || space
-    ///    || uint16be(len(author)) || author
-    ///    || uint16be(len(rev))    || rev
-    ///    || uint16be(len(ikm))    || ikm
-    /// </code>
-    /// <para>These length prefixes are big-endian, deliberately the opposite byte order from
-    /// the little-endian lanes of <see cref="LtHash"/>. The two come from different specs and
-    /// each keeps its native order.</para>
-    /// </remarks>
-    /// <exception cref="ArgumentException">Thrown when a field is longer than a <see cref="ushort"/> can prefix.</exception>
-    public byte[] Encode(ReadOnlySpan<byte> ikm)
-    {
-        var spaceBytes = Encoding.UTF8.GetBytes(Space?.Value ?? string.Empty);
-        var authorBytes = Encoding.UTF8.GetBytes(Author?.Value ?? string.Empty);
-        var revBytes = Encoding.UTF8.GetBytes(Rev?.Value ?? string.Empty);
-
-        var tag = Encoding.UTF8.GetBytes(ProtocolTag);
-        var size = tag.Length + 8 + spaceBytes.Length + authorBytes.Length + revBytes.Length + ikm.Length;
-
-        var buffer = new byte[size];
-        var offset = 0;
-
-        tag.CopyTo(buffer, offset);
-        offset += tag.Length;
-
-        WriteField(buffer, ref offset, spaceBytes);
-        WriteField(buffer, ref offset, authorBytes);
-        WriteField(buffer, ref offset, revBytes);
-        WriteField(buffer, ref offset, ikm);
-
-        return buffer;
-    }
-
-    private static void WriteField(Span<byte> buffer, ref int offset, ReadOnlySpan<byte> field)
-    {
-        if (field.Length > ushort.MaxValue)
-            throw new ArgumentException("Commit context field exceeds its uint16 length prefix.", nameof(field));
-
-        BinaryPrimitives.WriteUInt16BigEndian(buffer[offset..], (ushort)field.Length);
-        offset += 2;
-        field.CopyTo(buffer[offset..]);
-        offset += field.Length;
+        if (Ver != CurrentVersion)
+            throw new SpaceRepoVerificationException($"Unsupported commit version {Ver}.");
+        if (Repo != repo)
+            throw new SpaceRepoVerificationException($"The commit is for another repo, '{Repo}', not '{repo}'.");
+        if (Space != space)
+            throw new SpaceRepoVerificationException($"The commit is for another space, {Space}, not {space}.");
     }
 }
 
@@ -188,18 +102,6 @@ public sealed class SpaceRepoCommit
         var commit = new SpaceRepoCommit();
         foreach (var (collection, rkey, cid) in records)
             commit.Add(collection, rkey, cid);
-        return commit;
-    }
-
-    /// <summary>Folds a repo index — <c>{collection}/{rkey}</c> to record CID — into a fresh commit, so the index can be checked against a signed commit without reading a single record.</summary>
-    /// <param name="index">The index, as carried by the second root of a serialized repo.</param>
-    public static SpaceRepoCommit FromIndex(IEnumerable<KeyValuePair<string, Cid>> index)
-    {
-        ArgumentNullException.ThrowIfNull(index);
-
-        var commit = new SpaceRepoCommit();
-        foreach (var (path, cid) in index)
-            commit.SetHash.Add($"{path}/{cid}");
         return commit;
     }
 
@@ -256,99 +158,33 @@ public sealed class SpaceRepoCommit
         return this;
     }
 
-    /// <summary>The 32-byte digest of the repo's current contents — what a commit carries as its <see cref="SignedSpaceCommit.Hash"/>.</summary>
+    /// <summary>The 32-byte digest of the repo's current contents — what a commit carries as its <see cref="SpaceCommit.Data"/>.</summary>
     public byte[] Digest() => SetHash.Digest();
 
-    /// <summary>Whether this repo's contents match a signed commit's digest.</summary>
-    /// <param name="commit">The commit to compare against.</param>
-    /// <remarks>
-    /// Verify the commit with <see cref="SpaceCommitVerifier"/> first — on its own this says
-    /// nothing about authenticity, only that two digests agree.
-    /// </remarks>
-    public bool Matches(SignedSpaceCommit commit)
+    /// <summary>Whether this repo's contents match a commit's digest.</summary>
+    /// <param name="commit">The commit to compare against, from a <see cref="SpaceReader"/>.</param>
+    /// <remarks>On its own this says nothing about authenticity, only that two digests agree.</remarks>
+    public bool Matches(SpaceCommit commit)
     {
         ArgumentNullException.ThrowIfNull(commit);
-        return CryptographicOperations.FixedTimeEquals(SetHash.Digest(), commit.Hash);
+        return CryptographicOperations.FixedTimeEquals(SetHash.Digest(), commit.Data);
     }
 
-    /// <summary>Signs a commit over the repo's current contents.</summary>
-    /// <param name="context">The commit context. Its <see cref="SpaceCommitContext.Rev"/> becomes the commit's revision.</param>
-    /// <param name="signingKey">The author's AT Protocol signing key.</param>
-    /// <remarks>
-    /// A fresh <see cref="SignedSpaceCommit.Ikm"/> is generated on every call, so each reader
-    /// receives a distinct commit for the same repo state. That is intentional: it is what keeps
-    /// a commit from becoming a transferable proof of what its author wrote.
-    /// </remarks>
-    public SignedSpaceCommit Sign(SpaceCommitContext context, AtProtoKey signingKey)
+    /// <summary>Builds a commit over the repo's current contents.</summary>
+    /// <param name="space">The space the repo is in.</param>
+    /// <param name="repo">The DID of the account whose repo this is.</param>
+    /// <param name="rev">The repo's revision.</param>
+    public SpaceCommit ToCommit(SpaceUri space, Did repo, Tid rev)
     {
-        ArgumentNullException.ThrowIfNull(signingKey);
+        ArgumentNullException.ThrowIfNull(space);
+        ArgumentNullException.ThrowIfNull(repo);
+        ArgumentNullException.ThrowIfNull(rev);
 
-        var hash = SetHash.Digest();
-        var ikm = RandomNumberGenerator.GetBytes(32);
-        var encodedContext = context.Encode(ikm);
-
-        return new SignedSpaceCommit
-        {
-            Ver = SignedSpaceCommit.CurrentVersion,
-            Hash = hash,
-            Ikm = ikm,
-            Sig = signingKey.Sign(encodedContext),
-            Mac = SpaceCommitVerifier.ComputeMac(ikm, encodedContext, hash),
-            Rev = context.Rev,
-        };
+        return new SpaceCommit { Ver = SpaceCommit.CurrentVersion, Repo = repo, Space = space, Rev = rev, Data = SetHash.Digest() };
     }
 }
 
-/// <summary>Verifies a permissioned repo's signed commit.</summary>
-public static class SpaceCommitVerifier
-{
-    /// <summary>Verifies a commit's signature (authenticity) and MAC (integrity).</summary>
-    /// <param name="commit">The commit to verify.</param>
-    /// <param name="context">The context the commit should have been signed over.</param>
-    /// <param name="didKey">The author's signing key as a <c>did:key</c> string.</param>
-    /// <returns><see langword="true"/> when the commit is authentic and intact.</returns>
-    /// <remarks>
-    /// Once this passes, <see cref="SignedSpaceCommit.Hash"/> is trusted as the author's claim
-    /// about their repo — which is what makes <see cref="SpaceRepoCommit.Matches"/> meaningful.
-    /// </remarks>
-    public static bool Verify(SignedSpaceCommit commit, SpaceCommitContext context, string didKey)
-    {
-        ArgumentNullException.ThrowIfNull(commit);
-        ArgumentException.ThrowIfNullOrWhiteSpace(didKey);
-
-        if (commit.Ver != SignedSpaceCommit.CurrentVersion)
-            return false;
-        if (commit.Rev != context.Rev)
-            return false;
-
-        var encodedContext = context.Encode(commit.Ikm);
-
-        // Integrity before authenticity: the MAC is cheap and the signature is not.
-        var mac = ComputeMac(commit.Ikm, encodedContext, commit.Hash);
-        if (!CryptographicOperations.FixedTimeEquals(mac, commit.Mac))
-            return false;
-
-        return AtProtoCrypto.TryVerifySignature(didKey, encodedContext, commit.Sig);
-    }
-
-    /// <summary>Computes a commit's MAC: <c>HMAC-SHA256(HKDF-Expand(ikm, ctx, 32), hash)</c>.</summary>
-    /// <param name="ikm">The commit's per-signature nonce, used directly as the pseudorandom key.</param>
-    /// <param name="encodedContext">The encoded commit context, used as HKDF <c>info</c>.</param>
-    /// <param name="hash">The repo digest being bound.</param>
-    /// <remarks>
-    /// There is no HKDF extract step: <paramref name="ikm"/> is already uniformly random, so it
-    /// serves as the PRK for <c>HKDF-Expand</c> (RFC 5869 §2.3) directly.
-    /// </remarks>
-    public static byte[] ComputeMac(
-        ReadOnlySpan<byte> ikm, ReadOnlySpan<byte> encodedContext, ReadOnlySpan<byte> hash)
-    {
-        Span<byte> key = stackalloc byte[32];
-        HKDF.Expand(HashAlgorithmName.SHA256, ikm, key, encodedContext);
-        return HMACSHA256.HashData(key, hash);
-    }
-}
-
-/// <summary>Thrown when a serialized permissioned repo, or a commit within it, fails verification.</summary>
+/// <summary>Thrown when a commit, record or serialized repo read from a space fails verification.</summary>
 public sealed class SpaceRepoVerificationException : AtProtoException
 {
     /// <summary>Creates a new exception with the given message.</summary>
@@ -364,13 +200,4 @@ public sealed class SpaceRepoVerificationException : AtProtoException
         : base(message, innerException)
     {
     }
-}
-
-// JSON options for permissioned-space structures that round-trip through DAG-CBOR.
-internal static class SpaceJson
-{
-    internal static JsonSerializerOptions Options { get; } = new()
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-    };
 }

@@ -17,8 +17,12 @@
 > post-alpha changes. Requirements marked **(in flux)** follow a change that is agreed but not yet
 > specified in final form, or still under debate. They are re-validated against the then-current
 > text in phase 0 and against the GA specification in phase 10. 0.8 implemented the 2026-10-01
-> alpha (proposal `0c9c2e88`, reference implementation `679724ad`). Where GA departs from that
-> alpha, this spec follows GA.
+> alpha (proposal `0c9c2e88`, reference implementation `679724ad`), and 0.8.1 implements the public
+> beta (proposal 0016 as of 2026-12-01, `@atproto/pds` 0.6.0). The beta is meant for production and
+> settles what was in flux: `at:space/` addresses, `com.atproto.space`/`memberspace`/`managedspace`
+> in place of `simplespace`, `authorizeSpaceSync`, notifications with a token in place of service
+> auth, unsigned commits with HPKE-keyed MACs, and STAR. Where this spec differs from it, follow the
+> beta; `src/ATProtoNet/Spaces` on `main` is a working reference.
 
 ## Scope
 

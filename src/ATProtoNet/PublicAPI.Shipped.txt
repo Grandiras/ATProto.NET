@@ -61,6 +61,8 @@ ATProtoNet.AtProtoClient.LatestRepoRev.get -> ATProtoNet.Identity.Tid?
 ATProtoNet.AtProtoClient.Lexicon.get -> ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconClient!
 ATProtoNet.AtProtoClient.LoginAsync(string! identifier, string! password, string? authFactorToken = null, bool allowTakendown = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Auth.PasswordSession!>!
 ATProtoNet.AtProtoClient.LogoutAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.AtProtoClient.Managedspace.get -> ATProtoNet.Lexicon.Com.AtProto.Managedspace.ManagedspaceClient!
+ATProtoNet.AtProtoClient.Memberspace.get -> ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient!
 ATProtoNet.AtProtoClient.Moderation.get -> ATProtoNet.Lexicon.Com.AtProto.Moderation.ModerationClient!
 ATProtoNet.AtProtoClient.Ozone.get -> ATProtoNet.Lexicon.Tools.Ozone.OzoneClient!
 ATProtoNet.AtProtoClient.ProcedureAsync(ATProtoNet.Identity.Nsid! nsid, ATProtoNet.Http.XrpcParams? parameters = null, ATProtoNet.Http.XrpcCallOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -77,7 +79,6 @@ ATProtoNet.AtProtoClient.SessionChanged -> System.EventHandler<ATProtoNet.Auth.A
 ATProtoNet.AtProtoClient.SetLabelers(params System.Collections.Generic.IEnumerable<string!>! labelerDids) -> void
 ATProtoNet.AtProtoClient.SetProxy(string! proxyHeader) -> void
 ATProtoNet.AtProtoClient.SetServiceUrl(System.Uri! serviceUrl) -> void
-ATProtoNet.AtProtoClient.SimpleSpace.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient!
 ATProtoNet.AtProtoClient.Site.get -> ATProtoNet.Lexicon.Site.Standard.StandardSiteClient!
 ATProtoNet.AtProtoClient.Space.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient!
 ATProtoNet.AtProtoClient.Sync.get -> ATProtoNet.Lexicon.Com.AtProto.Sync.SyncClient!
@@ -4217,6 +4218,44 @@ ATProtoNet.Lexicon.Com.AtProto.Lexicon.ResolvedLexicon.Schema.get -> ATProtoNet.
 ATProtoNet.Lexicon.Com.AtProto.Lexicon.ResolvedLexicon.Schema.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Lexicon.ResolvedLexicon.Uri.get -> ATProtoNet.Identity.AtUri!
 ATProtoNet.Lexicon.Com.AtProto.Lexicon.ResolvedLexicon.Uri.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse.CheckSpaceAccessResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse.Read.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse.Read.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse.Write.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse.Write.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.ManagedspaceClient
+ATProtoNet.Lexicon.Com.AtProto.Managedspace.ManagedspaceClient.CheckAccessAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did? repo = null, string? clientId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Managedspace.CheckSpaceAccessResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse? other) -> bool
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.ListSpaceMembersResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Members.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Members.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient.EnumerateMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient.PutMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IEnumerable<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>! members, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient.RemoveMembersAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IEnumerable<ATProtoNet.Identity.Did!>! dids, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest.Members.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest.Members.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest.PutSpaceMembersRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.PutSpaceMembersRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest.Dids.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Did!>!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest.Dids.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest.RemoveSpaceMembersRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.RemoveSpaceMembersRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Did.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Did.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Read.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Read.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.SpaceMember() -> void
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Write.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember.Write.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Moderation.ConvoSubject
 ATProtoNet.Lexicon.Com.AtProto.Moderation.ConvoSubject.ConvoId.get -> string!
 ATProtoNet.Lexicon.Com.AtProto.Moderation.ConvoSubject.ConvoId.init -> void
@@ -4558,6 +4597,10 @@ ATProtoNet.Lexicon.Com.AtProto.Server.RequestEmailUpdateResponse
 ATProtoNet.Lexicon.Com.AtProto.Server.RequestEmailUpdateResponse.RequestEmailUpdateResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Server.RequestEmailUpdateResponse.TokenRequired.get -> bool
 ATProtoNet.Lexicon.Com.AtProto.Server.RequestEmailUpdateResponse.TokenRequired.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Server.ReserveKemKeyResponse
+ATProtoNet.Lexicon.Com.AtProto.Server.ReserveKemKeyResponse.KemKey.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Server.ReserveKemKeyResponse.KemKey.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Server.ReserveKemKeyResponse.ReserveKemKeyResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Server.ReserveSigningKeyResponse
 ATProtoNet.Lexicon.Com.AtProto.Server.ReserveSigningKeyResponse.ReserveSigningKeyResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Server.ReserveSigningKeyResponse.SigningKey.get -> string!
@@ -4584,6 +4627,7 @@ ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.RequestAccountDeleteAsync(Sys
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.RequestEmailConfirmationAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.RequestEmailUpdateAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Server.RequestEmailUpdateResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.RequestPasswordResetAsync(string! email, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.ReserveKemKeyAsync(ATProtoNet.Identity.Did? did = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Server.ReserveKemKeyResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.ReserveSigningKeyAsync(ATProtoNet.Identity.Did? did = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Server.ReserveSigningKeyResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.ResetPasswordAsync(string! token, string! password, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Server.ServerClient.RevokeAppPasswordAsync(string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -4613,138 +4657,57 @@ ATProtoNet.Lexicon.Com.AtProto.Server.UpdateEmailRequest.EmailAuthFactor.init ->
 ATProtoNet.Lexicon.Com.AtProto.Server.UpdateEmailRequest.Token.get -> string?
 ATProtoNet.Lexicon.Com.AtProto.Server.UpdateEmailRequest.Token.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Server.UpdateEmailRequest.UpdateEmailRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.AllowListAppAccess
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.AllowListAppAccess.AllowListAppAccess() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.AllowListAppAccess.Allowed.get -> System.Collections.Generic.IReadOnlyList<string!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.AllowListAppAccess.Allowed.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CheckUserAccessResponse
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CheckUserAccessResponse.Authorized.get -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CheckUserAccessResponse.Authorized.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CheckUserAccessResponse.CheckUserAccessResponse() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.AppAccess.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.AppAccess.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.CreateSimpleSpaceRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.ReadPolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.ReadPolicy.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.Skey.get -> ATProtoNet.Identity.RecordKey?
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.Skey.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.SpaceType.get -> ATProtoNet.Identity.Nsid!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.SpaceType.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.WritePolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceRequest.WritePolicy.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceResponse
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceResponse.CreateSimpleSpaceResponse() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceResponse.Uri.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceResponse.Uri.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.DeleteSimpleSpaceRequest
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.DeleteSimpleSpaceRequest.DeleteSimpleSpaceRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.DeleteSimpleSpaceRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.DeleteSimpleSpaceRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.AppAccess.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.AppAccess.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.GetSimpleSpaceResponse() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.ReadPolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.ReadPolicy.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.Uri.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.Uri.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.WritePolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse.WritePolicy.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse? other) -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.ListSimpleSpaceMembersResponse() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Members.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Members.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ManagingAppPolicy
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ManagingAppPolicy.ManagingApp.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ManagingAppPolicy.ManagingApp.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ManagingAppPolicy.ManagingAppPolicy() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.MemberListPolicy
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.MemberListPolicy.MemberListPolicy() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.OpenAppAccess
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.OpenAppAccess.OpenAppAccess() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PublicPolicy
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PublicPolicy.PublicPolicy() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Did.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Did.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.PutSimpleSpaceMemberRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Read.get -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Read.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Write.get -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.PutSimpleSpaceMemberRequest.Write.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest.Did.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest.Did.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest.RemoveSimpleSpaceMemberRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.RemoveSimpleSpaceMemberRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAccess
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess.SimpleSpaceAppAccess() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.CheckUserAccessAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! user, string! access, string? clientId = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CheckUserAccessResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.CreateSpaceAsync(ATProtoNet.Identity.Nsid! spaceType, ATProtoNet.Identity.RecordKey? skey = null, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy? readPolicy = null, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy? writePolicy = null, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess? appAccess = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.CreateSimpleSpaceResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.EnumerateMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.GetSimpleSpaceResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.ListMembersAsync(ATProtoNet.Spaces.SpaceUri! space, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.PutMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, bool read, bool write, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.RemoveMemberAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient.UpdateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy? readPolicy = null, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy? writePolicy = null, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess? appAccess = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Did.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Did.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Read.get -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Read.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.SimpleSpaceMember() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Write.get -> bool
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember.Write.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy.SimpleSpaceUserPolicy() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceAppAccess
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceAppAccess.Raw.get -> System.Text.Json.JsonElement
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceAppAccess.Type.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceAppAccess.UnknownSimpleSpaceAppAccess(string! type, System.Text.Json.JsonElement raw) -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceUserPolicy
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceUserPolicy.Raw.get -> System.Text.Json.JsonElement
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceUserPolicy.Type.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UnknownSimpleSpaceUserPolicy.UnknownSimpleSpaceUserPolicy(string! type, System.Text.Json.JsonElement raw) -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.AppAccess.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAppAccess?
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.AppAccess.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.ReadPolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy?
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.ReadPolicy.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.UpdateSimpleSpaceRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.WritePolicy.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceUserPolicy?
-ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.UpdateSimpleSpaceRequest.WritePolicy.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ApplySpaceWritesResponse
 ATProtoNet.Lexicon.Com.AtProto.Space.ApplySpaceWritesResponse.ApplySpaceWritesResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ApplySpaceWritesResponse.Results.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteOpResult!>?
 ATProtoNet.Lexicon.Com.AtProto.Space.ApplySpaceWritesResponse.Results.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.AuthorizeSpaceSyncRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.ClientAttestation.get -> string?
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.ClientAttestation.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.CredentialKey.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.CredentialKey.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.DelegationToken.get -> string?
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.DelegationToken.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.Notify.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint?
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.Notify.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse.AuthorizeSpaceSyncResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse.Credential.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse.Credential.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse.SpaceRev.get -> ATProtoNet.Identity.Tid?
+ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse.SpaceRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Challenge.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Challenge.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.ConfirmSpaceRegistrationRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Token.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationRequest.Token.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse!
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.Challenge.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.Challenge.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.ConfirmSpaceRegistrationResponse(string! Challenge) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.Deconstruct(out string! Challenge) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse? other) -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.CreateSpaceRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.Policy.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy!
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.Policy.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.Skey.get -> ATProtoNet.Identity.RecordKey?
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.Skey.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.SpaceType.get -> ATProtoNet.Identity.Nsid!
+ATProtoNet.Lexicon.Com.AtProto.Space.CreateSpaceRequest.SpaceType.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetDelegationTokenResponse
 ATProtoNet.Lexicon.Com.AtProto.Space.GetDelegationTokenResponse.GetDelegationTokenResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetDelegationTokenResponse.Token.get -> string!
 ATProtoNet.Lexicon.Com.AtProto.Space.GetDelegationTokenResponse.Token.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest.ClientAttestation.get -> string?
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest.ClientAttestation.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest.GetSpaceCredentialRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialResponse
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialResponse.Credential.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialResponse.Credential.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialResponse.GetSpaceCredentialResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse
-ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse.Commit.get -> ATProtoNet.Spaces.SignedSpaceCommit!
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse.Commit.get -> ATProtoNet.Spaces.SpaceCommit!
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse.Commit.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse.GetSpaceLatestCommitResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse
@@ -4755,6 +4718,12 @@ ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse.Uri.get -> ATProtoNe
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse.Uri.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse.Value.get -> System.Text.Json.JsonElement
 ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse.Value.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse.GetSpaceResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse.Policy.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy!
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse.Policy.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse.Space.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.Cids.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Cid!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.Cids.init -> void
@@ -4766,71 +4735,91 @@ ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.ListSpaceRecordsRe
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.Records.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.Records.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Commit.get -> ATProtoNet.Spaces.SignedSpaceCommit?
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Commit.get -> ATProtoNet.Spaces.SpaceCommit!
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Commit.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse? other) -> bool
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.ListSpaceRepoOpsResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Ops.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Ops.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse? other) -> bool
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.ListSpaceReposResponse() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Repos.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Repos.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse? other) -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.ListSpaceWritersResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Repos.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Repos.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse? other) -> bool
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.ListSpacesResponse() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Spaces.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Spaces.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Hash.get -> byte[]!
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Hash.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.NotifyWriteRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.PrevSpaceRev.get -> ATProtoNet.Identity.Tid?
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.PrevSpaceRev.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Repo.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Repo.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.RepoRev.get -> ATProtoNet.Identity.Tid!
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.RepoRev.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.SpaceRev.get -> ATProtoNet.Identity.Tid?
-ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest.SpaceRev.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest.RegisterNotifyRequest() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest.Service.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest.Service.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyResponse
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyResponse.ExpiresAt.get -> ATProtoNet.Identity.AtDatetime
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyResponse.ExpiresAt.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyResponse.RegisterNotifyResponse() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy.ManagedspacePolicy() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy.ManagingApp.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy.ManagingApp.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy.PublishPolicy.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.ManagedspacePolicy.PublishPolicy.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.AllowedApps.get -> System.Collections.Generic.IReadOnlyList<string!>?
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.AllowedApps.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.MemberspacePolicy() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublicRead.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublicRead.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublicWrite.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublicWrite.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublishMembers.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublishMembers.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublishPolicy.get -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.MemberspacePolicy.PublishPolicy.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Data.get -> byte[]!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Data.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.NotifyRepoUpdateRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Repo.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Repo.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.RepoRev.get -> ATProtoNet.Identity.Tid!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.RepoRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifyRepoUpdateRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.NotifySpaceUpdateRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Token.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Token.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Update.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate!
+ATProtoNet.Lexicon.Com.AtProto.Space.NotifySpaceUpdateRequest.Update.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.PersonalspacePolicy
+ATProtoNet.Lexicon.Com.AtProto.Space.PersonalspacePolicy.PersonalspacePolicy() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ApplyWritesAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Collections.Generic.IEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteOp!>! writes, bool? validate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ApplySpaceWritesResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.AuthorizeSpaceSyncAsync(ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.AuthorizeSpaceSyncResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ClearRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.CreateRecordAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid! collection, object! record, ATProtoNet.Identity.RecordKey? rkey = null, bool? validate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.CreateSpaceAsync(ATProtoNet.Identity.Nsid! spaceType, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, ATProtoNet.Identity.RecordKey? skey = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SpaceUri!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.DeleteRecordAsync(ATProtoNet.Spaces.SpaceRecordUri! uri, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.DeleteRecordAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.EnumerateRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid? collection = null, bool? reverse = null, bool? excludeValues = null, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.EnumerateReposAsync(ATProtoNet.Spaces.SpaceUri! space, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.DeleteSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.EnumerateRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid? collection = null, bool? excludeValues = null, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.EnumerateWritersAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Tid? after = null, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ExportSpaceMetaAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Http.XrpcStreamResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetBlobAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Cid! cid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Http.XrpcStreamResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetDelegationTokenAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetDelegationTokenResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetLatestCommitAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceLatestCommitResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetRecordAsync(ATProtoNet.Spaces.SpaceRecordUri! uri, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetRecordAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceRecordResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetRepoAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, bool? excludeValues = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Http.XrpcStreamResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetSpaceCredentialAsync(ATProtoNet.Spaces.SpaceUri! space, string? clientAttestation = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceCredentialResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListBlobsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid? since = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid? collection = null, bool? reverse = null, bool? excludeValues = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetRepoAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.GetSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.GetSpaceResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ImportRepoAsync(System.IO.Stream! star, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ImportSpaceMetaAsync(System.IO.Stream! star, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListBlobsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListRecordsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid? collection = null, bool? excludeValues = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse!>!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListRepoOpsAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid? since = null, bool? excludeValues = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListReposAsync(ATProtoNet.Spaces.SpaceUri! space, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListSpacesAsync(ATProtoNet.Identity.Nsid? spaceType = null, ATProtoNet.Identity.Did? did = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.NotifyCredentialRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyList<string!>! credentials, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.NotifySpaceDeletedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.NotifyWriteAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! hash, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListSpacesAsync(ATProtoNet.Identity.Nsid? spaceType = null, ATProtoNet.Identity.Did? spaceDid = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.ListWritersAsync(ATProtoNet.Spaces.SpaceUri! space, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.NotifyCredentialsRevokedAsync(ATProtoNet.Spaces.SpaceUri! space, System.Collections.Generic.IReadOnlyList<string!>! credentials, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.NotifyRepoUpdateAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! repoRev, byte[]! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.PutRecordAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, object! record, bool? validate = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.RegisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.RegisterNotifyResponse!>!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.UnregisterNotifyAsync(ATProtoNet.Spaces.SpaceUri! space, string! service, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.RemoveWriterAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient.UpdateSpaceAsync(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy! policy, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceCreateOp
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceCreateOp.Rkey.get -> ATProtoNet.Identity.RecordKey?
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceCreateOp.Rkey.init -> void
@@ -4841,7 +4830,20 @@ ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeleteOp
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeleteOp.Rkey.get -> ATProtoNet.Identity.RecordKey!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeleteOp.Rkey.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeleteOp.SpaceDeleteOp() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeletedUpdate
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceDeletedUpdate.SpaceDeletedUpdate() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Deconstruct(out string! Endpoint, out string! Token) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Endpoint.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Endpoint.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint? other) -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.SpaceNotifyEndpoint(string! Endpoint, string! Token) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Token.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Token.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy
+ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy.SpacePolicy() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.Cid.get -> ATProtoNet.Identity.Cid!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.Cid.init -> void
@@ -4853,6 +4855,17 @@ ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.Rkey.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.SpaceRecordView() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.Value.get -> System.Text.Json.JsonElement?
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView.Value.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Space) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.Equals(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference? other) -> bool
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.SpaceReference(ATProtoNet.Spaces.SpaceUri! Space) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRegistrationExpired
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRegistrationExpired.SpaceRegistrationExpired() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRegistrationExpired.SpaceRev.get -> ATProtoNet.Identity.Tid!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRegistrationExpired.SpaceRev.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.Cid.get -> ATProtoNet.Identity.Cid?
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.Cid.init -> void
@@ -4868,16 +4881,23 @@ ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.SpaceRepoOpEntry() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.ToRepoOp() -> ATProtoNet.Spaces.SpaceRepoOp
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.Value.get -> System.Text.Json.JsonElement?
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry.Value.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.Did.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.Did.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.Hash.get -> byte[]!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.Hash.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.RepoRev.get -> ATProtoNet.Identity.Tid!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.RepoRev.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.SpaceRepoView() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.SpaceRev.get -> ATProtoNet.Identity.Tid!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView.SpaceRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoRemoved
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoRemoved.SpaceRepoRemoved() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.Commit.get -> ATProtoNet.Spaces.SpaceCommit?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.Content.get -> System.IO.Stream!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.ContentLength.get -> long?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.Dispose() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.DisposeAsync() -> System.Threading.Tasks.ValueTask
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoResponse.ReadAsync(long maxBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.VerifiedSpaceRepo!>!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite.Data.get -> byte[]!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite.Data.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite.RepoRev.get -> ATProtoNet.Identity.Tid!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite.RepoRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoWrite.SpaceRepoWrite() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate.SpaceUpdate() -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdateOp
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdateOp.Rkey.get -> ATProtoNet.Identity.RecordKey!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdateOp.Rkey.init -> void
@@ -4886,9 +4906,15 @@ ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdateOp.Value.get -> object!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdateOp.Value.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceValidationStatus
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Data.get -> byte[]?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Data.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.RepoRev.get -> ATProtoNet.Identity.Tid?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.RepoRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.SpaceRev.get -> ATProtoNet.Identity.Tid?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.SpaceRev.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.SpaceView() -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Uri.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView.Uri.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteOp
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteOp.Collection.get -> ATProtoNet.Identity.Nsid!
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteOp.Collection.init -> void
@@ -4911,12 +4937,28 @@ ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult.Uri.get -> ATProtoNet.Spac
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult.Uri.init -> void
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult.ValidationStatus.get -> string?
 ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriteResult.ValidationStatus.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest.Service.get -> string!
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest.Service.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest.Space.init -> void
-ATProtoNet.Lexicon.Com.AtProto.Space.UnregisterNotifyRequest.UnregisterNotifyRequest() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.PrevSpaceRev.get -> ATProtoNet.Identity.Tid?
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.PrevSpaceRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.Repo.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.Repo.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.SpaceRev.get -> ATProtoNet.Identity.Tid!
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.SpaceRev.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate.SpaceWriterUpdate() -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpacePolicy
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpacePolicy.Raw.get -> System.Text.Json.JsonElement
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpacePolicy.Type.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpacePolicy.UnknownSpacePolicy(string! type, System.Text.Json.JsonElement raw) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpaceUpdate
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpaceUpdate.Raw.get -> System.Text.Json.JsonElement
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpaceUpdate.Type.get -> string!
+ATProtoNet.Lexicon.Com.AtProto.Space.UnknownSpaceUpdate.UnknownSpaceUpdate(string! type, System.Text.Json.JsonElement raw) -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest.Policy.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpacePolicy!
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest.Policy.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest.Space.init -> void
+ATProtoNet.Lexicon.Com.AtProto.Space.UpdateSpaceRequest.UpdateSpaceRequest() -> void
 ATProtoNet.Lexicon.Com.AtProto.Sync.AccountEvent
 ATProtoNet.Lexicon.Com.AtProto.Sync.AccountEvent.AccountEvent() -> void
 ATProtoNet.Lexicon.Com.AtProto.Sync.AccountEvent.Active.get -> bool
@@ -7160,35 +7202,19 @@ ATProtoNet.Spaces.LtHash.LtHash() -> void
 ATProtoNet.Spaces.LtHash.LtHash(System.ReadOnlySpan<byte> state) -> void
 ATProtoNet.Spaces.LtHash.Remove(string! element) -> ATProtoNet.Spaces.LtHash!
 ATProtoNet.Spaces.LtHash.WriteState(System.Span<byte> destination) -> void
-ATProtoNet.Spaces.SignedSpaceCommit
-ATProtoNet.Spaces.SignedSpaceCommit.Hash.get -> byte[]!
-ATProtoNet.Spaces.SignedSpaceCommit.Hash.init -> void
-ATProtoNet.Spaces.SignedSpaceCommit.Ikm.get -> byte[]!
-ATProtoNet.Spaces.SignedSpaceCommit.Ikm.init -> void
-ATProtoNet.Spaces.SignedSpaceCommit.Mac.get -> byte[]!
-ATProtoNet.Spaces.SignedSpaceCommit.Mac.init -> void
-ATProtoNet.Spaces.SignedSpaceCommit.Rev.get -> ATProtoNet.Identity.Tid!
-ATProtoNet.Spaces.SignedSpaceCommit.Rev.init -> void
-ATProtoNet.Spaces.SignedSpaceCommit.Sig.get -> byte[]!
-ATProtoNet.Spaces.SignedSpaceCommit.Sig.init -> void
-ATProtoNet.Spaces.SignedSpaceCommit.SignedSpaceCommit() -> void
-ATProtoNet.Spaces.SignedSpaceCommit.ToDagCbor() -> byte[]!
-ATProtoNet.Spaces.SignedSpaceCommit.Ver.get -> int
-ATProtoNet.Spaces.SignedSpaceCommit.Ver.init -> void
 ATProtoNet.Spaces.SpaceAuthority
-ATProtoNet.Spaces.SpaceCommitContext
-ATProtoNet.Spaces.SpaceCommitContext.Author.get -> ATProtoNet.Identity.Did!
-ATProtoNet.Spaces.SpaceCommitContext.Author.init -> void
-ATProtoNet.Spaces.SpaceCommitContext.Deconstruct(out ATProtoNet.Spaces.SpaceUri! Space, out ATProtoNet.Identity.Did! Author, out ATProtoNet.Identity.Tid! Rev) -> void
-ATProtoNet.Spaces.SpaceCommitContext.Encode(System.ReadOnlySpan<byte> ikm) -> byte[]!
-ATProtoNet.Spaces.SpaceCommitContext.Equals(ATProtoNet.Spaces.SpaceCommitContext other) -> bool
-ATProtoNet.Spaces.SpaceCommitContext.Rev.get -> ATProtoNet.Identity.Tid!
-ATProtoNet.Spaces.SpaceCommitContext.Rev.init -> void
-ATProtoNet.Spaces.SpaceCommitContext.Space.get -> ATProtoNet.Spaces.SpaceUri!
-ATProtoNet.Spaces.SpaceCommitContext.Space.init -> void
-ATProtoNet.Spaces.SpaceCommitContext.SpaceCommitContext() -> void
-ATProtoNet.Spaces.SpaceCommitContext.SpaceCommitContext(ATProtoNet.Spaces.SpaceUri! Space, ATProtoNet.Identity.Did! Author, ATProtoNet.Identity.Tid! Rev) -> void
-ATProtoNet.Spaces.SpaceCommitVerifier
+ATProtoNet.Spaces.SpaceCommit
+ATProtoNet.Spaces.SpaceCommit.Data.get -> byte[]!
+ATProtoNet.Spaces.SpaceCommit.Data.init -> void
+ATProtoNet.Spaces.SpaceCommit.Repo.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Spaces.SpaceCommit.Repo.init -> void
+ATProtoNet.Spaces.SpaceCommit.Rev.get -> ATProtoNet.Identity.Tid!
+ATProtoNet.Spaces.SpaceCommit.Rev.init -> void
+ATProtoNet.Spaces.SpaceCommit.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Spaces.SpaceCommit.Space.init -> void
+ATProtoNet.Spaces.SpaceCommit.SpaceCommit() -> void
+ATProtoNet.Spaces.SpaceCommit.Ver.get -> int
+ATProtoNet.Spaces.SpaceCommit.Ver.init -> void
 ATProtoNet.Spaces.SpaceCredential
 ATProtoNet.Spaces.SpaceCredential.Dispose() -> void
 ATProtoNet.Spaces.SpaceCredential.ExpiresAt.get -> System.DateTimeOffset
@@ -7196,6 +7222,7 @@ ATProtoNet.Spaces.SpaceCredential.IsExpired(System.DateTimeOffset? now = null) -
 ATProtoNet.Spaces.SpaceCredential.Key.get -> ATProtoNet.Crypto.AtProtoKey!
 ATProtoNet.Spaces.SpaceCredential.Raw.get -> string!
 ATProtoNet.Spaces.SpaceCredential.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Spaces.SpaceCredential.SpaceRev.get -> ATProtoNet.Identity.Tid?
 ATProtoNet.Spaces.SpaceCredential.Token.get -> ATProtoNet.Spaces.SpaceToken!
 ATProtoNet.Spaces.SpaceCredentialException
 ATProtoNet.Spaces.SpaceCredentialException.Error.get -> string?
@@ -7206,6 +7233,8 @@ ATProtoNet.Spaces.SpaceCredentialOptions.ClientAttestationFactory.get -> System.
 ATProtoNet.Spaces.SpaceCredentialOptions.ClientAttestationFactory.init -> void
 ATProtoNet.Spaces.SpaceCredentialOptions.HostResolver.get -> System.Func<ATProtoNet.Identity.Did!, System.Threading.CancellationToken, System.Threading.Tasks.Task<string!>!>?
 ATProtoNet.Spaces.SpaceCredentialOptions.HostResolver.init -> void
+ATProtoNet.Spaces.SpaceCredentialOptions.NotifyEndpointFactory.get -> System.Func<ATProtoNet.Spaces.SpaceUri!, System.Threading.CancellationToken, System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint?>!>?
+ATProtoNet.Spaces.SpaceCredentialOptions.NotifyEndpointFactory.init -> void
 ATProtoNet.Spaces.SpaceCredentialOptions.RenewalWindow.get -> System.TimeSpan
 ATProtoNet.Spaces.SpaceCredentialOptions.RenewalWindow.init -> void
 ATProtoNet.Spaces.SpaceCredentialOptions.SpaceCredentialOptions() -> void
@@ -7216,13 +7245,12 @@ ATProtoNet.Spaces.SpaceCredentialProvider.Dispose() -> void
 ATProtoNet.Spaces.SpaceCredentialProvider.DisposeAsync() -> System.Threading.Tasks.ValueTask
 ATProtoNet.Spaces.SpaceCredentialProvider.GetCredentialAsync(ATProtoNet.Spaces.SpaceUri! space, bool forceRenew = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SpaceCredential!>!
 ATProtoNet.Spaces.SpaceCredentialProvider.ResolveHostAsync(ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
-ATProtoNet.Spaces.SpaceCredentialProvider.SpaceCredentialProvider(ATProtoNet.AtProtoClient! client, ATProtoNet.Spaces.SpaceCredentialOptions? options = null, System.Net.Http.HttpClient? httpClient = null, ATProtoNet.Identity.IDidResolver? didResolver = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+ATProtoNet.Spaces.SpaceCredentialProvider.SpaceCredentialProvider(ATProtoNet.AtProtoClient? client, ATProtoNet.Spaces.SpaceCredentialOptions? options = null, System.Net.Http.HttpClient? httpClient = null, ATProtoNet.Identity.IDidResolver? didResolver = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 ATProtoNet.Spaces.SpaceHttpSignature
 ATProtoNet.Spaces.SpaceReader
 ATProtoNet.Spaces.SpaceReader.Credential.get -> ATProtoNet.Spaces.SpaceCredential!
 ATProtoNet.Spaces.SpaceReader.Dispose() -> void
 ATProtoNet.Spaces.SpaceReader.HostUrl.get -> string!
-ATProtoNet.Spaces.SpaceReader.SimpleSpace.get -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceClient!
 ATProtoNet.Spaces.SpaceReader.Space.get -> ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient!
 ATProtoNet.Spaces.SpaceRecordUri
 ATProtoNet.Spaces.SpaceRecordUri.<Clone>$() -> ATProtoNet.Spaces.SpaceRecordUri!
@@ -7234,18 +7262,17 @@ ATProtoNet.Spaces.SpaceRecordUri.Path.get -> string!
 ATProtoNet.Spaces.SpaceRecordUri.Rkey.get -> ATProtoNet.Identity.RecordKey!
 ATProtoNet.Spaces.SpaceRecordUri.Space.get -> ATProtoNet.Spaces.SpaceUri!
 ATProtoNet.Spaces.SpaceRecordUri.Value.get -> string!
-ATProtoNet.Spaces.SpaceRepoCar
 ATProtoNet.Spaces.SpaceRepoCommit
 ATProtoNet.Spaces.SpaceRepoCommit.Add(ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, ATProtoNet.Identity.Cid! cid) -> ATProtoNet.Spaces.SpaceRepoCommit!
 ATProtoNet.Spaces.SpaceRepoCommit.ApplyOp(ATProtoNet.Spaces.SpaceRepoOp op) -> ATProtoNet.Spaces.SpaceRepoCommit!
 ATProtoNet.Spaces.SpaceRepoCommit.ApplyOps(System.Collections.Generic.IEnumerable<ATProtoNet.Spaces.SpaceRepoOp>! ops) -> ATProtoNet.Spaces.SpaceRepoCommit!
 ATProtoNet.Spaces.SpaceRepoCommit.Digest() -> byte[]!
-ATProtoNet.Spaces.SpaceRepoCommit.Matches(ATProtoNet.Spaces.SignedSpaceCommit! commit) -> bool
+ATProtoNet.Spaces.SpaceRepoCommit.Matches(ATProtoNet.Spaces.SpaceCommit! commit) -> bool
 ATProtoNet.Spaces.SpaceRepoCommit.Remove(ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, ATProtoNet.Identity.Cid! cid) -> ATProtoNet.Spaces.SpaceRepoCommit!
 ATProtoNet.Spaces.SpaceRepoCommit.SetHash.get -> ATProtoNet.Spaces.LtHash!
-ATProtoNet.Spaces.SpaceRepoCommit.Sign(ATProtoNet.Spaces.SpaceCommitContext context, ATProtoNet.Crypto.AtProtoKey! signingKey) -> ATProtoNet.Spaces.SignedSpaceCommit!
 ATProtoNet.Spaces.SpaceRepoCommit.SpaceRepoCommit() -> void
 ATProtoNet.Spaces.SpaceRepoCommit.SpaceRepoCommit(ATProtoNet.Spaces.LtHash! setHash) -> void
+ATProtoNet.Spaces.SpaceRepoCommit.ToCommit(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, ATProtoNet.Identity.Tid! rev) -> ATProtoNet.Spaces.SpaceCommit!
 ATProtoNet.Spaces.SpaceRepoCursor
 ATProtoNet.Spaces.SpaceRepoCursor.Commit.get -> ATProtoNet.Spaces.SpaceRepoCommit!
 ATProtoNet.Spaces.SpaceRepoCursor.GetState() -> byte[]!
@@ -7280,6 +7307,7 @@ ATProtoNet.Spaces.SpaceRepoRecord.Rkey.get -> ATProtoNet.Identity.RecordKey!
 ATProtoNet.Spaces.SpaceRepoRecord.Rkey.init -> void
 ATProtoNet.Spaces.SpaceRepoRecord.SpaceRepoRecord() -> void
 ATProtoNet.Spaces.SpaceRepoRecord.SpaceRepoRecord(ATProtoNet.Identity.Nsid! Collection, ATProtoNet.Identity.RecordKey! Rkey, ATProtoNet.Identity.Cid! Cid, byte[]! Bytes) -> void
+ATProtoNet.Spaces.SpaceRepoStar
 ATProtoNet.Spaces.SpaceRepoVerificationException
 ATProtoNet.Spaces.SpaceRepoVerificationException.SpaceRepoVerificationException(string! message) -> void
 ATProtoNet.Spaces.SpaceRepoVerificationException.SpaceRepoVerificationException(string! message, System.Exception! innerException) -> void
@@ -7296,15 +7324,15 @@ ATProtoNet.Spaces.SpaceSignatureHeaders.SignatureInput.get -> string!
 ATProtoNet.Spaces.SpaceSignatureHeaders.SignatureInput.init -> void
 ATProtoNet.Spaces.SpaceSignatureHeaders.SpaceSignatureHeaders(string! SignatureInput, string! Signature) -> void
 ATProtoNet.Spaces.SpaceSyncOutcome
-ATProtoNet.Spaces.SpaceSyncOutcome.NoRepo = 3 -> ATProtoNet.Spaces.SpaceSyncOutcome
-ATProtoNet.Spaces.SpaceSyncOutcome.Partial = 1 -> ATProtoNet.Spaces.SpaceSyncOutcome
-ATProtoNet.Spaces.SpaceSyncOutcome.Recovered = 2 -> ATProtoNet.Spaces.SpaceSyncOutcome
+ATProtoNet.Spaces.SpaceSyncOutcome.NoRepo = 2 -> ATProtoNet.Spaces.SpaceSyncOutcome
+ATProtoNet.Spaces.SpaceSyncOutcome.Recovered = 1 -> ATProtoNet.Spaces.SpaceSyncOutcome
+ATProtoNet.Spaces.SpaceSyncOutcome.Unavailable = 3 -> ATProtoNet.Spaces.SpaceSyncOutcome
 ATProtoNet.Spaces.SpaceSyncOutcome.UpToDate = 0 -> ATProtoNet.Spaces.SpaceSyncOutcome
 ATProtoNet.Spaces.SpaceSyncResult
 ATProtoNet.Spaces.SpaceSyncResult.<Clone>$() -> ATProtoNet.Spaces.SpaceSyncResult!
-ATProtoNet.Spaces.SpaceSyncResult.Commit.get -> ATProtoNet.Spaces.SignedSpaceCommit?
+ATProtoNet.Spaces.SpaceSyncResult.Commit.get -> ATProtoNet.Spaces.SpaceCommit?
 ATProtoNet.Spaces.SpaceSyncResult.Commit.init -> void
-ATProtoNet.Spaces.SpaceSyncResult.Deconstruct(out ATProtoNet.Spaces.SpaceSyncOutcome Outcome, out ATProtoNet.Identity.Tid? Rev, out ATProtoNet.Spaces.SignedSpaceCommit? Commit, out System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>! Ops, out ATProtoNet.Spaces.VerifiedSpaceRepo? RecoveredRepo) -> void
+ATProtoNet.Spaces.SpaceSyncResult.Deconstruct(out ATProtoNet.Spaces.SpaceSyncOutcome Outcome, out ATProtoNet.Identity.Tid? Rev, out ATProtoNet.Spaces.SpaceCommit? Commit, out System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>! Ops, out ATProtoNet.Spaces.VerifiedSpaceRepo? RecoveredRepo) -> void
 ATProtoNet.Spaces.SpaceSyncResult.Equals(ATProtoNet.Spaces.SpaceSyncResult? other) -> bool
 ATProtoNet.Spaces.SpaceSyncResult.Ops.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>!
 ATProtoNet.Spaces.SpaceSyncResult.Ops.init -> void
@@ -7314,13 +7342,13 @@ ATProtoNet.Spaces.SpaceSyncResult.RecoveredRepo.get -> ATProtoNet.Spaces.Verifie
 ATProtoNet.Spaces.SpaceSyncResult.RecoveredRepo.init -> void
 ATProtoNet.Spaces.SpaceSyncResult.Rev.get -> ATProtoNet.Identity.Tid?
 ATProtoNet.Spaces.SpaceSyncResult.Rev.init -> void
-ATProtoNet.Spaces.SpaceSyncResult.SpaceSyncResult(ATProtoNet.Spaces.SpaceSyncOutcome Outcome, ATProtoNet.Identity.Tid? Rev, ATProtoNet.Spaces.SignedSpaceCommit? Commit, System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>! Ops, ATProtoNet.Spaces.VerifiedSpaceRepo? RecoveredRepo) -> void
+ATProtoNet.Spaces.SpaceSyncResult.SpaceSyncResult(ATProtoNet.Spaces.SpaceSyncOutcome Outcome, ATProtoNet.Identity.Tid? Rev, ATProtoNet.Spaces.SpaceCommit? Commit, System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>! Ops, ATProtoNet.Spaces.VerifiedSpaceRepo? RecoveredRepo) -> void
 ATProtoNet.Spaces.SpaceSyncer
-ATProtoNet.Spaces.SpaceSyncer.ListChangedReposAsync(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient! client, ATProtoNet.Identity.Tid? checkpoint, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView!>!
+ATProtoNet.Spaces.SpaceSyncer.ListChangedReposAsync(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient! client, ATProtoNet.Identity.Tid? checkpoint, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceWriterUpdate!>!
 ATProtoNet.Spaces.SpaceSyncer.MaxRepoSize.get -> long
 ATProtoNet.Spaces.SpaceSyncer.MaxRepoSize.set -> void
 ATProtoNet.Spaces.SpaceSyncer.RecoverAsync(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient! client, ATProtoNet.Spaces.SpaceRepoCursor! cursor, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SpaceSyncResult!>!
-ATProtoNet.Spaces.SpaceSyncer.SpaceSyncer(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Spaces.ISpaceRepoStore! store, ATProtoNet.Identity.IDidResolver! didResolver, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+ATProtoNet.Spaces.SpaceSyncer.SpaceSyncer(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Spaces.ISpaceRepoStore! store, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 ATProtoNet.Spaces.SpaceSyncer.SyncRepoAsync(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceClient! client, ATProtoNet.Spaces.SpaceRepoCursor! cursor, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.SpaceSyncResult!>!
 ATProtoNet.Spaces.SpaceToken
 ATProtoNet.Spaces.SpaceToken.Algorithm.get -> string!
@@ -7350,14 +7378,14 @@ ATProtoNet.Spaces.SpaceTypeDeclaration.Collections.get -> System.Collections.Gen
 ATProtoNet.Spaces.SpaceTypeDeclaration.Collections.init -> void
 ATProtoNet.Spaces.SpaceTypeDeclaration.Description.get -> string?
 ATProtoNet.Spaces.SpaceTypeDeclaration.Description.init -> void
-ATProtoNet.Spaces.SpaceTypeDeclaration.GetName(string? language) -> string!
+ATProtoNet.Spaces.SpaceTypeDeclaration.GetTitle(string? language) -> string?
 ATProtoNet.Spaces.SpaceTypeDeclaration.Key.get -> string!
 ATProtoNet.Spaces.SpaceTypeDeclaration.Key.init -> void
-ATProtoNet.Spaces.SpaceTypeDeclaration.LocalizedNames.get -> System.Collections.Generic.Dictionary<string!, string!>?
-ATProtoNet.Spaces.SpaceTypeDeclaration.LocalizedNames.init -> void
-ATProtoNet.Spaces.SpaceTypeDeclaration.Name.get -> string!
-ATProtoNet.Spaces.SpaceTypeDeclaration.Name.init -> void
+ATProtoNet.Spaces.SpaceTypeDeclaration.LocalizedTitles.get -> System.Collections.Generic.Dictionary<string!, string!>?
+ATProtoNet.Spaces.SpaceTypeDeclaration.LocalizedTitles.init -> void
 ATProtoNet.Spaces.SpaceTypeDeclaration.SpaceTypeDeclaration() -> void
+ATProtoNet.Spaces.SpaceTypeDeclaration.Title.get -> string?
+ATProtoNet.Spaces.SpaceTypeDeclaration.Title.init -> void
 ATProtoNet.Spaces.SpaceTypeDeclaration.Type.get -> string!
 ATProtoNet.Spaces.SpaceTypeDeclaration.Type.init -> void
 ATProtoNet.Spaces.SpaceUri
@@ -7372,15 +7400,13 @@ ATProtoNet.Spaces.SpaceUri.SpaceType.get -> ATProtoNet.Identity.Nsid!
 ATProtoNet.Spaces.SpaceUri.Value.get -> string!
 ATProtoNet.Spaces.VerifiedSpaceRepo
 ATProtoNet.Spaces.VerifiedSpaceRepo.<Clone>$() -> ATProtoNet.Spaces.VerifiedSpaceRepo!
-ATProtoNet.Spaces.VerifiedSpaceRepo.Commit.get -> ATProtoNet.Spaces.SignedSpaceCommit!
+ATProtoNet.Spaces.VerifiedSpaceRepo.Commit.get -> ATProtoNet.Spaces.SpaceCommit!
 ATProtoNet.Spaces.VerifiedSpaceRepo.Commit.init -> void
-ATProtoNet.Spaces.VerifiedSpaceRepo.Deconstruct(out ATProtoNet.Spaces.SignedSpaceCommit! Commit, out System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, ATProtoNet.Identity.Cid!>>! Index, out System.Collections.Generic.IReadOnlyList<ATProtoNet.Spaces.SpaceRepoRecord>! Records) -> void
+ATProtoNet.Spaces.VerifiedSpaceRepo.Deconstruct(out ATProtoNet.Spaces.SpaceCommit! Commit, out System.Collections.Generic.IReadOnlyList<ATProtoNet.Spaces.SpaceRepoRecord>! Records) -> void
 ATProtoNet.Spaces.VerifiedSpaceRepo.Equals(ATProtoNet.Spaces.VerifiedSpaceRepo? other) -> bool
-ATProtoNet.Spaces.VerifiedSpaceRepo.Index.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, ATProtoNet.Identity.Cid!>>!
-ATProtoNet.Spaces.VerifiedSpaceRepo.Index.init -> void
 ATProtoNet.Spaces.VerifiedSpaceRepo.Records.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Spaces.SpaceRepoRecord>!
 ATProtoNet.Spaces.VerifiedSpaceRepo.Records.init -> void
-ATProtoNet.Spaces.VerifiedSpaceRepo.VerifiedSpaceRepo(ATProtoNet.Spaces.SignedSpaceCommit! Commit, System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, ATProtoNet.Identity.Cid!>>! Index, System.Collections.Generic.IReadOnlyList<ATProtoNet.Spaces.SpaceRepoRecord>! Records) -> void
+ATProtoNet.Spaces.VerifiedSpaceRepo.VerifiedSpaceRepo(ATProtoNet.Spaces.SpaceCommit! Commit, System.Collections.Generic.IReadOnlyList<ATProtoNet.Spaces.SpaceRepoRecord>! Records) -> void
 ATProtoNet.Streaming.ChatModerationEventConsumer
 ATProtoNet.Streaming.ChatModerationEventConsumer.ChatModerationEventConsumer(ATProtoNet.Streaming.ChatModerationEventConsumerOptions! options) -> void
 ATProtoNet.Streaming.ChatModerationEventConsumer.ConsumeAsync(string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Chat.Bsky.Moderation.ChatModerationEvent!>!
@@ -8227,6 +8253,7 @@ const ATProtoNet.Lexicon.Chat.Bsky.Group.RequestJoinStatus.Pending = "pending" -
 const ATProtoNet.Lexicon.Chat.Bsky.Notification.ChatPreferenceInclude.All = "all" -> string!
 const ATProtoNet.Lexicon.Chat.Bsky.Notification.ChatPreferenceInclude.Follows = "follows" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconPermissionSet.DefinitionType = "permission-set" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Memberspace.MemberspaceClient.MaxMembersPerCall = 100 -> int
 const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.Appeal = "com.atproto.moderation.defs#reasonAppeal" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.ChildSafetyCsam = "tools.ozone.report.defs#reasonChildSafetyCSAM" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.ChildSafetyGroom = "tools.ozone.report.defs#reasonChildSafetyGroom" -> string!
@@ -8275,18 +8302,7 @@ const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.ViolenceOther = "t
 const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.ViolenceThreats = "tools.ozone.report.defs#reasonViolenceThreats" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons.ViolenceTrafficking = "tools.ozone.report.defs#reasonViolenceTrafficking" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Server.ServerDefs.InviteCodeTypeAdmin = "admin" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAccess.Read = "read" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceAccess.Write = "write" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors.NotSpaceOwner = "NotSpaceOwner" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors.SpaceAlreadyExists = "SpaceAlreadyExists" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors.SpaceNotFound = "SpaceNotFound" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors.UnsupportedAppAccess = "UnsupportedAppAccess" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceErrors.UnsupportedPolicy = "UnsupportedPolicy" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes.AllowList = "com.atproto.simplespace.defs#allowList" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes.ManagingAppPolicy = "com.atproto.simplespace.defs#managingAppPolicy" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes.MemberListPolicy = "com.atproto.simplespace.defs#memberListPolicy" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes.Open = "com.atproto.simplespace.defs#open" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceTypes.PublicPolicy = "com.atproto.simplespace.defs#publicPolicy" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.AccountNotAuthorized = "AccountNotAuthorized" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.AppNotAuthorized = "AppNotAuthorized" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.BadSpaceAudience = "BadSpaceAudience" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.BadSpaceSignature = "BadSpaceSignature" -> string!
@@ -8294,18 +8310,25 @@ const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.BlobNotFound = "BlobNotFo
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.CredentialRevoked = "CredentialRevoked" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.FutureRev = "FutureRev" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidClientAttestation = "InvalidClientAttestation" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidCursor = "InvalidCursor" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidDelegationToken = "InvalidDelegationToken" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidRepoFile = "InvalidRepoFile" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidSpaceMac = "InvalidSpaceMac" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.InvalidSpaceMeta = "InvalidSpaceMeta" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.NotAuthorized = "NotAuthorized" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.PolicyMismatch = "PolicyMismatch" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RecordAlreadyExists = "RecordAlreadyExists" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RecordNotFound = "RecordNotFound" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RegistrationNotConfirmed = "RegistrationNotConfirmed" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RepoDeactivated = "RepoDeactivated" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RepoMismatch = "RepoMismatch" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RepoNotFound = "RepoNotFound" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RepoSuspended = "RepoSuspended" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.RepoTakendown = "RepoTakendown" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.ServiceNotResolvable = "ServiceNotResolvable" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.SpaceAlreadyExists = "SpaceAlreadyExists" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.SpaceDeleted = "SpaceDeleted" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.SpaceNotFound = "SpaceNotFound" -> string!
-const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.UserNotAuthorized = "UserNotAuthorized" -> string!
+const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceErrors.UnsupportedPolicy = "UnsupportedPolicy" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceValidationStatus.Unknown = "unknown" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Space.SpaceValidationStatus.Valid = "valid" -> string!
 const ATProtoNet.Lexicon.Com.AtProto.Sync.AccountHostingStatus.Deactivated = "deactivated" -> string!
@@ -8362,19 +8385,18 @@ const ATProtoNet.Lexicon.Tools.Ozone.Team.TeamMemberRole.Verifier = "tools.ozone
 const ATProtoNet.Repo.RepoCommit.CurrentVersion = 3 -> int
 const ATProtoNet.Spaces.LtHash.Lanes = 1024 -> int
 const ATProtoNet.Spaces.LtHash.StateBytes = 2048 -> int
-const ATProtoNet.Spaces.SignedSpaceCommit.CurrentVersion = 1 -> int
-const ATProtoNet.Spaces.SpaceAuthority.HostServiceId = "#atproto_space_host" -> string!
-const ATProtoNet.Spaces.SpaceAuthority.HostServiceType = "AtprotoSpaceHost" -> string!
-const ATProtoNet.Spaces.SpaceAuthority.SigningKeyId = "#atproto_space" -> string!
-const ATProtoNet.Spaces.SpaceCommitContext.ProtocolTag = "atproto-space-v1" -> string!
+const ATProtoNet.Spaces.SpaceAuthority.KemKeyId = "#atproto_kem" -> string!
+const ATProtoNet.Spaces.SpaceCommit.CurrentVersion = 1 -> int
 const ATProtoNet.Spaces.SpaceHttpSignature.Algorithm = "ecdsa-p256-sha256" -> string!
 const ATProtoNet.Spaces.SpaceHttpSignature.AudienceHeader = "Atproto-Space-Audience" -> string!
-const ATProtoNet.Spaces.SpaceHttpSignature.CredentialScheme = "Atproto-Space" -> string!
-const ATProtoNet.Spaces.SpaceHttpSignature.Label = "atproto-space" -> string!
+const ATProtoNet.Spaces.SpaceHttpSignature.CredentialScheme = "Atproto-Space-Credential" -> string!
+const ATProtoNet.Spaces.SpaceHttpSignature.Tag = "atproto-space-credential" -> string!
+const ATProtoNet.Spaces.SpaceRepoStar.ContentType = "application/vnd.dasl.star" -> string!
+const ATProtoNet.Spaces.SpaceRepoStar.DefaultMaxBytes = 268435456 -> long
 const ATProtoNet.Spaces.SpaceTokens.ClientAttestationType = "atproto-client-attestation+jwt" -> string!
 const ATProtoNet.Spaces.SpaceTokens.CredentialType = "atproto-space-credential+jwt" -> string!
 const ATProtoNet.Spaces.SpaceTokens.DelegationType = "atproto-space-delegation+jwt" -> string!
-const ATProtoNet.Spaces.SpaceUri.Marker = "space" -> string!
+const ATProtoNet.Spaces.SpaceUri.Prefix = "at:space/" -> string!
 const ATProtoNet.Streaming.ChatModerationEventConsumer.BeginningCursor = "2222222222222" -> string!
 const ATProtoNet.Streaming.EventStreamErrors.ConsumerTooSlow = "ConsumerTooSlow" -> string!
 const ATProtoNet.Streaming.EventStreamErrors.FutureCursor = "FutureCursor" -> string!
@@ -8650,6 +8672,11 @@ override ATProtoNet.Lexicon.Com.AtProto.Label.QueryLabelsResponse.Equals(object?
 override ATProtoNet.Lexicon.Com.AtProto.Label.QueryLabelsResponse.GetHashCode() -> int
 override ATProtoNet.Lexicon.Com.AtProto.Label.QueryLabelsResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Models.Label!>!
 override ATProtoNet.Lexicon.Com.AtProto.Label.QueryLabelsResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse!
+override ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.GetHashCode() -> int
+override ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>!
+override ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.ToString() -> string!
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse!
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.Equals(object? obj) -> bool
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.GetHashCode() -> int
@@ -8660,11 +8687,9 @@ override ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.Equals(object? 
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.GetHashCode() -> int
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Repo.RecordEntry!>!
 override ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.ToString() -> string!
-override ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse!
-override ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Equals(object? obj) -> bool
-override ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.GetHashCode() -> int
-override ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember!>!
-override ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.GetHashCode() -> int
+override ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.ToString() -> string!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.Equals(object? obj) -> bool
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.GetHashCode() -> int
@@ -8680,16 +8705,22 @@ override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Equals(ob
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.GetHashCode() -> int
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.ToString() -> string!
-override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse!
-override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Equals(object? obj) -> bool
-override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.GetHashCode() -> int
-override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView!>!
-override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse!
+override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.GetHashCode() -> int
+override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate!>!
+override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.ToString() -> string!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Equals(object? obj) -> bool
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.GetHashCode() -> int
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView!>!
 override ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.GetHashCode() -> int
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.ToString() -> string!
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.GetHashCode() -> int
+override ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.ToString() -> string!
 override ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.<Clone>$() -> ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse!
 override ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.Equals(object? obj) -> bool
 override ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.GetHashCode() -> int
@@ -8843,7 +8874,6 @@ override ATProtoNet.Serialization.LexBytesJsonConverter.Read(ref System.Text.Jso
 override ATProtoNet.Serialization.LexBytesJsonConverter.Write(System.Text.Json.Utf8JsonWriter! writer, byte[]! value, System.Text.Json.JsonSerializerOptions! options) -> void
 override ATProtoNet.Spaces.LtHash.Equals(object? obj) -> bool
 override ATProtoNet.Spaces.LtHash.GetHashCode() -> int
-override ATProtoNet.Spaces.SpaceCommitContext.GetHashCode() -> int
 override ATProtoNet.Spaces.SpaceRecordUri.Equals(object? obj) -> bool
 override ATProtoNet.Spaces.SpaceRecordUri.GetHashCode() -> int
 override ATProtoNet.Spaces.SpaceRecordUri.ToString() -> string!
@@ -8928,13 +8958,13 @@ override sealed ATProtoNet.Lexicon.Chat.Bsky.Group.ListMutualGroupsResponse.Equa
 override sealed ATProtoNet.Lexicon.Com.AtProto.Admin.GetInviteCodesResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Server.InviteCode!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Admin.SearchAccountsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Admin.AccountInfo!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Label.QueryLabelsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Models.Label!>? other) -> bool
+override sealed ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Memberspace.SpaceMember!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Repo.MissingBlob!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Repo.RecordEntry!>? other) -> bool
-override sealed ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.SimpleSpaceMember!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Identity.Cid!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRecordView!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoOpEntry!>? other) -> bool
-override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceRepoView!>? other) -> bool
+override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Space.SpaceView!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Identity.Cid!>? other) -> bool
 override sealed ATProtoNet.Lexicon.Com.AtProto.Sync.ListHostsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Com.AtProto.Sync.HostInfo!>? other) -> bool
@@ -9195,22 +9225,28 @@ static ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconResolver.GetDnsName(ATProto
 static ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconResolverExtensions.ResolveIncludeScopeAsync(this ATProtoNet.Lexicon.Com.AtProto.Lexicon.ILexiconResolver! resolver, string! scope, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconPermissionSet!>!
 static ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconResolverExtensions.ResolvePermissionSetAsync(this ATProtoNet.Lexicon.Com.AtProto.Lexicon.ILexiconResolver! resolver, ATProtoNet.Identity.Nsid! nsid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconPermissionSet!>!
 static ATProtoNet.Lexicon.Com.AtProto.Lexicon.LexiconSchemaRecord.Collection.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse? left, ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse? left, ATProtoNet.Lexicon.Com.AtProto.Memberspace.ListSpaceMembersResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Repo.ListMissingBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Repo.ListRecordsResponse? right) -> bool
-static ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse? left, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse? right) -> bool
-static ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse? left, ATProtoNet.Lexicon.Com.AtProto.SimpleSpace.ListSimpleSpaceMembersResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ConfirmSpaceRegistrationResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRecordsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceRepoOpsResponse? right) -> bool
-static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse? right) -> bool
-static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceReposResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpaceWritersResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse? left, ATProtoNet.Lexicon.Com.AtProto.Space.ListSpacesResponse? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint? left, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint? left, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceNotifyEndpoint? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.operator !=(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference? left, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference? right) -> bool
+static ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference.operator ==(ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference? left, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceReference? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse.operator ==(ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Sync.ListBlobsResponse? right) -> bool
 static ATProtoNet.Lexicon.Com.AtProto.Sync.ListHostsResponse.operator !=(ATProtoNet.Lexicon.Com.AtProto.Sync.ListHostsResponse? left, ATProtoNet.Lexicon.Com.AtProto.Sync.ListHostsResponse? right) -> bool
@@ -9311,20 +9347,10 @@ static ATProtoNet.Repo.SignedRepoCommit.operator ==(ATProtoNet.Repo.SignedRepoCo
 static ATProtoNet.Serialization.AtProtoJsonDefaults.ApplyRecordTypeDiscriminator(System.Text.Json.Serialization.Metadata.JsonTypeInfo! typeInfo) -> void
 static ATProtoNet.Serialization.AtProtoJsonDefaults.Options.get -> System.Text.Json.JsonSerializerOptions!
 static ATProtoNet.Serialization.LexiconTypeRegistry.Instance.get -> ATProtoNet.Serialization.LexiconTypeRegistry!
-static ATProtoNet.Spaces.SignedSpaceCommit.FromDagCbor(System.ReadOnlyMemory<byte> dagCbor) -> ATProtoNet.Spaces.SignedSpaceCommit!
-static ATProtoNet.Spaces.SpaceAuthority.GetHostEndpoint(ATProtoNet.Identity.DidDocument! didDocument) -> System.Uri?
-static ATProtoNet.Spaces.SpaceAuthority.GetServiceEndpoint(ATProtoNet.Identity.DidDocument! didDocument, string? serviceId) -> System.Uri?
-static ATProtoNet.Spaces.SpaceAuthority.GetSigningKey(ATProtoNet.Identity.DidDocument! didDocument) -> string?
 static ATProtoNet.Spaces.SpaceAuthority.HostAudience(ATProtoNet.Identity.Did! authorityDid) -> string!
 static ATProtoNet.Spaces.SpaceAuthority.ParseServiceIdentifier(string! serviceIdentifier) -> (ATProtoNet.Identity.Did! Did, string? Fragment)
-static ATProtoNet.Spaces.SpaceCommitContext.operator !=(ATProtoNet.Spaces.SpaceCommitContext left, ATProtoNet.Spaces.SpaceCommitContext right) -> bool
-static ATProtoNet.Spaces.SpaceCommitContext.operator ==(ATProtoNet.Spaces.SpaceCommitContext left, ATProtoNet.Spaces.SpaceCommitContext right) -> bool
-static ATProtoNet.Spaces.SpaceCommitVerifier.ComputeMac(System.ReadOnlySpan<byte> ikm, System.ReadOnlySpan<byte> encodedContext, System.ReadOnlySpan<byte> hash) -> byte[]!
-static ATProtoNet.Spaces.SpaceCommitVerifier.Verify(ATProtoNet.Spaces.SignedSpaceCommit! commit, ATProtoNet.Spaces.SpaceCommitContext context, string! didKey) -> bool
-static ATProtoNet.Spaces.SpaceHttpSignature.SignExchange(ATProtoNet.Crypto.AtProtoKey! key, string! authorization) -> ATProtoNet.Spaces.SpaceSignatureHeaders!
 static ATProtoNet.Spaces.SpaceHttpSignature.SignRequest(ATProtoNet.Crypto.AtProtoKey! key, string! authorization, ATProtoNet.Identity.Did! audience) -> ATProtoNet.Spaces.SpaceSignatureHeaders!
-static ATProtoNet.Spaces.SpaceHttpSignature.VerifyExchange(string! authorization, string! signatureInput, string! signature) -> string!
-static ATProtoNet.Spaces.SpaceHttpSignature.VerifyRequest(string! authorization, ATProtoNet.Identity.Did! audience, string! signatureInput, string! signature, string! credentialKeyId) -> string!
+static ATProtoNet.Spaces.SpaceHttpSignature.VerifyRequest(string! authorization, ATProtoNet.Identity.Did! audience, string! signatureInput, string! signature, string! credentialKeyId) -> void
 static ATProtoNet.Spaces.SpaceRecordUri.Create(ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! author, ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey) -> ATProtoNet.Spaces.SpaceRecordUri!
 static ATProtoNet.Spaces.SpaceRecordUri.Parse(string! value) -> ATProtoNet.Spaces.SpaceRecordUri!
 static ATProtoNet.Spaces.SpaceRecordUri.TryParse(string? value, out ATProtoNet.Spaces.SpaceRecordUri? recordUri) -> bool
@@ -9332,9 +9358,6 @@ static ATProtoNet.Spaces.SpaceRecordUri.explicit operator ATProtoNet.Spaces.Spac
 static ATProtoNet.Spaces.SpaceRecordUri.implicit operator string?(ATProtoNet.Spaces.SpaceRecordUri? recordUri) -> string?
 static ATProtoNet.Spaces.SpaceRecordUri.operator !=(ATProtoNet.Spaces.SpaceRecordUri? left, ATProtoNet.Spaces.SpaceRecordUri? right) -> bool
 static ATProtoNet.Spaces.SpaceRecordUri.operator ==(ATProtoNet.Spaces.SpaceRecordUri? left, ATProtoNet.Spaces.SpaceRecordUri? right) -> bool
-static ATProtoNet.Spaces.SpaceRepoCar.Serialize(ATProtoNet.Spaces.SignedSpaceCommit! commit, System.Collections.Generic.IEnumerable<ATProtoNet.Spaces.SpaceRepoRecord>! records, bool excludeValues = false) -> byte[]!
-static ATProtoNet.Spaces.SpaceRepoCar.Verify(System.ReadOnlySpan<byte> car, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! author, string! didKey, bool expectValues = true) -> ATProtoNet.Spaces.VerifiedSpaceRepo!
-static ATProtoNet.Spaces.SpaceRepoCommit.FromIndex(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, ATProtoNet.Identity.Cid!>>! index) -> ATProtoNet.Spaces.SpaceRepoCommit!
 static ATProtoNet.Spaces.SpaceRepoCommit.FromRecords(System.Collections.Generic.IEnumerable<(ATProtoNet.Identity.Nsid! Collection, ATProtoNet.Identity.RecordKey! Rkey, ATProtoNet.Identity.Cid! Cid)>! records) -> ATProtoNet.Spaces.SpaceRepoCommit!
 static ATProtoNet.Spaces.SpaceRepoCommit.FromState(System.ReadOnlySpan<byte> state) -> ATProtoNet.Spaces.SpaceRepoCommit!
 static ATProtoNet.Spaces.SpaceRepoCommit.SetHashElement(ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, ATProtoNet.Identity.Cid! cid) -> string!
@@ -9343,11 +9366,13 @@ static ATProtoNet.Spaces.SpaceRepoOp.operator ==(ATProtoNet.Spaces.SpaceRepoOp l
 static ATProtoNet.Spaces.SpaceRepoRecord.Create(ATProtoNet.Identity.Nsid! collection, ATProtoNet.Identity.RecordKey! rkey, System.Text.Json.JsonElement value) -> ATProtoNet.Spaces.SpaceRepoRecord
 static ATProtoNet.Spaces.SpaceRepoRecord.operator !=(ATProtoNet.Spaces.SpaceRepoRecord left, ATProtoNet.Spaces.SpaceRepoRecord right) -> bool
 static ATProtoNet.Spaces.SpaceRepoRecord.operator ==(ATProtoNet.Spaces.SpaceRepoRecord left, ATProtoNet.Spaces.SpaceRepoRecord right) -> bool
+static ATProtoNet.Spaces.SpaceRepoStar.ReadAsync(System.IO.Stream! star, ATProtoNet.Spaces.SpaceUri! space, ATProtoNet.Identity.Did! repo, long maxBytes = 268435456, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Spaces.VerifiedSpaceRepo!>!
+static ATProtoNet.Spaces.SpaceRepoStar.Serialize(ATProtoNet.Spaces.SpaceCommit! commit, System.Collections.Generic.IEnumerable<ATProtoNet.Spaces.SpaceRepoRecord>! records) -> byte[]!
 static ATProtoNet.Spaces.SpaceSignatureHeaders.operator !=(ATProtoNet.Spaces.SpaceSignatureHeaders? left, ATProtoNet.Spaces.SpaceSignatureHeaders? right) -> bool
 static ATProtoNet.Spaces.SpaceSignatureHeaders.operator ==(ATProtoNet.Spaces.SpaceSignatureHeaders? left, ATProtoNet.Spaces.SpaceSignatureHeaders? right) -> bool
 static ATProtoNet.Spaces.SpaceSyncResult.operator !=(ATProtoNet.Spaces.SpaceSyncResult? left, ATProtoNet.Spaces.SpaceSyncResult? right) -> bool
 static ATProtoNet.Spaces.SpaceSyncResult.operator ==(ATProtoNet.Spaces.SpaceSyncResult? left, ATProtoNet.Spaces.SpaceSyncResult? right) -> bool
-static ATProtoNet.Spaces.SpaceSyncer.NeedsCatchUp(ATProtoNet.Identity.Tid? checkpoint, ATProtoNet.Lexicon.Com.AtProto.Space.NotifyWriteRequest! notification) -> bool
+static ATProtoNet.Spaces.SpaceSyncer.NeedsCatchUp(ATProtoNet.Identity.Tid? checkpoint, ATProtoNet.Lexicon.Com.AtProto.Space.SpaceUpdate! update) -> bool
 static ATProtoNet.Spaces.SpaceTokens.Create(ATProtoNet.Spaces.SpaceTokenType type, string! issuer, string! subject, ATProtoNet.Crypto.AtProtoKey! signingKey, string? audience = null, string? confirmationKeyId = null, System.TimeSpan? lifetime = null, string? keyId = null) -> string!
 static ATProtoNet.Spaces.SpaceTokens.Parse(ATProtoNet.Spaces.SpaceTokenType type, string! jwt) -> ATProtoNet.Spaces.SpaceToken!
 static ATProtoNet.Spaces.SpaceTokens.TypeHeader(ATProtoNet.Spaces.SpaceTokenType type) -> string!
@@ -9406,8 +9431,6 @@ virtual ATProtoNet.Models.CursorPage<T>.EqualityContract.get -> System.Type!
 virtual ATProtoNet.Models.CursorPage<T>.Equals(ATProtoNet.Models.CursorPage<T>? other) -> bool
 virtual ATProtoNet.Models.CursorPage<T>.PrintMembers(System.Text.StringBuilder! builder) -> bool
 ~override ATProtoNet.Identity.AtDatetime.Equals(object obj) -> bool
-~override ATProtoNet.Spaces.SpaceCommitContext.Equals(object obj) -> bool
-~override ATProtoNet.Spaces.SpaceCommitContext.ToString() -> string
 ~override ATProtoNet.Spaces.SpaceRepoOp.Equals(object obj) -> bool
 ~override ATProtoNet.Spaces.SpaceRepoOp.ToString() -> string
 ~override ATProtoNet.Spaces.SpaceRepoRecord.Equals(object obj) -> bool

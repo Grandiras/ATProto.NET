@@ -1,3 +1,4 @@
+using System.Numerics;
 using System.Text;
 using ATProtoNet.Crypto;
 using ATProtoNet.Identity;
@@ -6,289 +7,134 @@ using ATProtoNet.Spaces;
 namespace ATProtoNet.Tests.Spaces;
 
 /// <summary>
-/// The HTTP message signatures of the Spaces alpha (<c>atproto-space</c>, RFC 9421).
+/// The HTTP message signature that binds a space credential to its holder's key and to one audience
+/// (RFC 9421, tag <c>atproto-space-credential</c>).
 /// </summary>
 /// <remarks>
-/// <para>The vectors are not this SDK's own output. They were produced by running
-/// <c>packages/space/src/http-signature.ts</c> from bluesky-social/atproto at <c>679724ad</c>
-/// (the reference implementation of the 2026-10-01 alpha) — <c>createSpaceSigHeaders</c> over a
-/// fixed P-256 key, with structured-headers 1.0.1 and the signing of @atproto/crypto, whose
-/// ECDSA is deterministic — and the reference verifier accepted every one before it was pinned here.
-/// So these tests fail if the SDK's signature base, component names, labels, parameter
-/// canonicalization or encodings drift from the reference.</para>
-/// <para>The negative tests are the reference's own cases (<c>http-signature.test.ts</c>), plus
-/// the checks this SDK makes beyond it, which are marked.</para>
+/// The pinned signatures are RFC 6979 ones by a fixed key, SHA-256("atproto.net space vector key 1"), over
+/// signature bases written out by hand. The negative tests are the reference implementation's own cases
+/// (<c>http-signature.test.ts</c>), plus the checks this SDK makes beyond it, which are marked.
 /// </remarks>
 public class SpaceHttpSignatureTests
 {
-    // The fixed key the vectors were signed with: SHA-256("atproto.net space vector key 1").
     private const string KeyId = "did:key:zDnaehpewypegZXBqk8rh1EGpfU5c2vmdP6bXvg7sE2B2XiCW";
-
     private const string K256KeyId = "did:key:zQ3shUAFRuXMv1vipFqLoFXTZhmEwwva1mQ4R4iXqF3882H8U";
 
-    private const string Credential =
-        "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0cHJvdG8tc3BhY2UtY3JlZGVudGlhbCtqd3QifQ.eyJzdWIiOiJhdDovL2RpZDpwbGM6YXV0aG9yaXR5L3NwYWNlL2NvbS5leGFtcGxlLmZvcnVtL2RlZmF1bHQifQ.c2ln";
+    private const string Token =
+        "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0cHJvdG8tc3BhY2UtY3JlZGVudGlhbCtqd3QiLCJraWQiOiIjYXRwcm90byJ9.eyJzdWIiOiJhdDpzcGFjZS9kaWQ6cGxjOmF1dGhvcml0eS9jb20uZXhhbXBsZS5mb3J1bS9kZWZhdWx0In0.c2ln";
 
-    private const string Delegation =
-        "eyJhbGciOiJFUzI1NiIsInR5cCI6ImF0cHJvdG8tc3BhY2UtZGVsZWdhdGlvbitqd3QifQ.eyJhdWQiOiJkaWQ6cGxjOmF1dGhvcml0eSNhdHByb3RvX3NwYWNlX2hvc3QifQ.c2ln";
+    private const string Authorization = $"Atproto-Space-Credential {Token}";
+    private const string Components = "(\"authorization\" \"atproto-space-audience\")";
+    private const string Tag = ";tag=\"atproto-space-credential\"";
+    private const string Input = $"sig={Components}{Tag}";
+    private const string Signature = "sig=:2sZzVrKPDuob7RX69h+oawbmGodHB/ZRsnAG0ZImt6MbqzEN8Fj+9mIVH6nvEdp4Ob/6fo8OBYnvKdRKJj+h+w==:";
 
     private static readonly Did Audience = Did.Parse("did:plc:repoowner");
 
-    private static readonly string UseAuthorization = $"Atproto-Space {Credential}";
-    private static readonly string ExchangeAuthorization = $"Bearer {Delegation}";
+    private static void Verify(
+        string input = Input, string signature = Signature, string authorization = Authorization, string? audience = null, string keyId = KeyId) =>
+        SpaceHttpSignature.VerifyRequest(authorization, audience is null ? Audience : Did.Parse(audience), input, signature, keyId);
 
-    // ── Reference vectors ────────────────────────────────────────
+    private static string AssertRefused(Action verify) => Assert.Throws<SpaceSignatureException>(verify).Message;
 
-    private const string UseInput = "atproto-space=(\"authorization\" \"atproto-space-audience\")";
+    private static byte[] Decode(string signatureHeader) => Convert.FromBase64String(signatureHeader["sig=:".Length..^1]);
 
-    private const string UseSignature =
-        "atproto-space=:GVrrfzolwFMAI0SLxkSfOq71Ep4SkUNaLTAZ9SRp1pML+wBKwoVmjxRkNYF9idRAr51SihpapFxUHlgmRFWzkw==:";
+    // Signs a request under these parameters, as another implementation might.
+    private static (string Input, string Signature) SignedWith(AtProtoKey key, string parameters, string label = "sig") =>
+        ($"{label}={parameters}",
+         $"{label}=:{Convert.ToBase64String(key.Sign(Encoding.ASCII.GetBytes($"\"authorization\": {Authorization}\n\"atproto-space-audience\": {Audience}\n\"@signature-params\": {parameters}")))}:");
 
-    // The same signature with s replaced by n - s.
-    private const string UseSignatureHighS =
-        "atproto-space=:GVrrfzolwFMAI0SLxkSfOq71Ep4SkUNaLTAZ9SRp1pP0BP+0PXqZceubyn6Cdiu/DUmoI4y8+iifm3KcuA1xvg==:";
-
-    private const string ExchangeInput = $"atproto-space=(\"authorization\");keyid=\"{KeyId}\"";
-
-    private const string ExchangeSignature =
-        "atproto-space=:CLjYMdudKnilQaMTbySLMwviYwKs2S93frm4q29MIEckBviUGogVBZ4SogYQBBbHl9ycIkR/WxaiEyn34TW9Xg==:";
+    // ── What verifies ────────────────────────────────────────────
 
     [Fact]
-    public void VerifyRequest_AReferenceSignature_Verifies()
-    {
-        var verified = SpaceHttpSignature.VerifyRequest(UseAuthorization, Audience, UseInput, UseSignature, KeyId);
+    public void VerifyRequest_TheVector_Verifies() => Verify();
 
-        Assert.Equal(KeyId, verified);
+    [Fact]
+    public void VerifyRequest_AHighSSignature_IsAccepted() =>
+        // The low-S rule is for content-addressed data: "verifiers MUST accept both".
+        Verify(signature: "sig=:2sZzVrKPDuob7RX69h+oawbmGodHB/ZRsnAG0ZImt6PkVM7xD6cBCp3q4FYQ7iWHgycALxgJmPsEj/Z41iODVg==:");
+
+    [Fact]
+    public void VerifyRequest_AnySpellingOfTheScheme_IsCoveredAsItWasSent()
+    {
+        const string lowerCase = $"atproto-space-credential {Token}";
+
+        Verify(authorization: lowerCase, signature: "sig=:Xam7QreWBEq80dbG0+Blng+qlzPab7zrRJ4LsM9jfltod48+v9AGxQN/zSzYG9MAnfp01cyKCNke0D+s+Q/4bg==:");
+        // No case normalization: the signature over one spelling does not cover the other.
+        AssertRefused(() => Verify(authorization: lowerCase));
     }
 
     [Fact]
-    public void VerifyExchange_AReferenceSignature_ReturnsTheKeyItNames()
+    public void VerifyRequest_EveryParameterType_IsSignedInItsCanonicalForm()
     {
-        var verified = SpaceHttpSignature.VerifyExchange(ExchangeAuthorization, ExchangeInput, ExchangeSignature);
-
-        Assert.Equal(KeyId, verified);
+        // created (integer), nonce (string with escapes), flag (boolean), b (bytes), d (decimal) and t (token),
+        // with a spelling that only its canonical form undoes. The signature is found under any label.
+        Verify(
+            $"other=(\"authorization\");keyid=\"other\", renamed=( \"authorization\"   \"atproto-space-audience\" ); created=1618884473;alg=\"ecdsa-p256-sha256\"; keyid=\"{KeyId}\";nonce=\"a\\\"b\\\\c\";flag=?1;b=:YWJj:;d=1.50;t=tok;tag=\"atproto-space-credential\"",
+            "other=:YWJj:,  renamed=:RW4XQMmPrq3BY2+cSu6YwiUnuMGobjaCKbnJxl02swFUQLtofGLMXPDKqspY6CSFMSP0EWU1EQPZ7tRwgSuZSQ==:");
     }
 
     [Fact]
-    public void VerifyRequest_HighSSignature_IsAccepted()
-    {
-        // The rule against high-S is for content-addressed data; a request signature is not one.
-        SpaceHttpSignature.VerifyRequest(UseAuthorization, Audience, UseInput, UseSignatureHighS, KeyId);
-    }
+    public void VerifyRequest_WhitespaceAroundTheCoveredValue_IsIgnored() => Verify(authorization: $" {Authorization}  ");
 
     [Fact]
-    public void VerifyRequest_OptionalParametersAndOtherLabels_AreAccepted()
+    public void VerifyRequest_TheSameSignatureAgain_StillVerifies()
     {
-        // An optional alg and keyid, signed over the canonical input, next to a label that is not ours.
-        SpaceHttpSignature.VerifyRequest(
-            UseAuthorization,
-            Audience,
-            $"other=(\"authorization\");keyid=\"other\", atproto-space=(\"authorization\" \"atproto-space-audience\");alg=\"ecdsa-p256-sha256\";keyid=\"{KeyId}\"",
-            "other=:YWJj:, atproto-space=:RP1GzeKEeoo6nbEFV79relUTq9+0znynm/MsejW8SM1Iro48zrMxYHlEwBDv6D226zuPQHb41nWGnJLqoOpzGw==:",
-            KeyId);
-    }
-
-    [Fact]
-    public void VerifyRequest_InputSpelledLooselyButSignedCanonically_IsAccepted()
-    {
-        // The reference verifies over the canonical re-serialization of the parsed input, so extra
-        // spaces and a swapped parameter order do not matter to the signer who signed the canonical form.
-        SpaceHttpSignature.VerifyRequest(
-            UseAuthorization,
-            Audience,
-            $"atproto-space=(  \"authorization\"   \"atproto-space-audience\"  );  keyid=\"{KeyId}\";alg=\"ecdsa-p256-sha256\"",
-            "atproto-space=:fFS8K19Z5q5npJDUMlONqvHVCEBwUGj/MfQCe9Ufvl4/LxNFPvoQZDMH6CV958IJKCBMgNyxmU5bewsabBSKCw==:",
-            KeyId);
-    }
-
-    [Fact]
-    public void VerifyExchange_EveryParameterType_IsSignedInItsCanonicalForm()
-    {
-        // created (integer), nonce (string with escapes), tag (token), flag (boolean), b (bytes) and
-        // d (decimal, 1.50 canonically 1.5), as the reference's structured-headers serializes them.
-        var input = $"atproto-space=(\"authorization\");keyid=\"{KeyId}\";created=1618884473;nonce=\"a\\\"b\\\\c\";tag=tok;flag;b=:YWJj:;d=1.50";
-
-        var verified = SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization,
-            input,
-            "atproto-space=:js2fWnFHG5zngTwyuK97JQvBz1Kla9qZwNjvY4FylZEdlKc8gMeveIrK6cpFRlu6sfabAf0l5HjswO9/m9zGmg==:");
-
-        Assert.Equal(KeyId, verified);
+        // Replay against the same audience is allowed: it is how a syncer may reuse one per host.
+        for (var i = 0; i < 3; i++)
+            Verify();
     }
 
     // ── What this SDK signs ──────────────────────────────────────
 
     [Fact]
-    public void SignRequest_SignsTheReferenceSignatureBase()
+    public void SignRequest_SignsTheProtocolsSignatureBase()
     {
         using var key = AtProtoCrypto.GenerateP256Key();
 
-        var signature = SpaceHttpSignature.SignRequest(key, UseAuthorization, Audience);
+        var signed = SpaceHttpSignature.SignRequest(key, Authorization, Audience);
 
-        Assert.Equal(UseInput, signature.SignatureInput);
+        Assert.Equal(Input, signed.SignatureInput);
+        Assert.StartsWith("sig=:", signed.Signature, StringComparison.Ordinal);
+        Assert.Equal(64, Decode(signed.Signature).Length);
 
-        // Verified against a base written out by hand from the reference: RFC 9421 lines joined by
-        // LF, no trailing LF.
-        var expectedBase =
-            $"\"authorization\": {UseAuthorization}\n\"atproto-space-audience\": did:plc:repoowner\n\"@signature-params\": (\"authorization\" \"atproto-space-audience\")";
-        Assert.True(AtProtoCrypto.VerifySignature(key.ToDidKey(), Encoding.UTF8.GetBytes(expectedBase), Decode(signature.Signature)));
+        // RFC 9421 lines joined by LF, no trailing LF.
+        var signatureBase = $"\"authorization\": {Authorization}\n\"atproto-space-audience\": did:plc:repoowner\n\"@signature-params\": {Components}{Tag}";
+        Assert.True(AtProtoCrypto.VerifySignature(key.ToDidKey(), Encoding.UTF8.GetBytes(signatureBase), Decode(signed.Signature)));
+        Verify(signed.SignatureInput, signed.Signature, keyId: key.ToDidKey());
     }
 
     [Fact]
-    public void SignExchange_SignsTheReferenceSignatureBase()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var signature = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        Assert.Equal($"atproto-space=(\"authorization\");keyid=\"{key.ToDidKey()}\"", signature.SignatureInput);
-
-        var expectedBase =
-            $"\"authorization\": {ExchangeAuthorization}\n\"@signature-params\": (\"authorization\");keyid=\"{key.ToDidKey()}\"";
-        Assert.True(AtProtoCrypto.VerifySignature(key.ToDidKey(), Encoding.UTF8.GetBytes(expectedBase), Decode(signature.Signature)));
-    }
-
-    [Fact]
-    public void Sign_ProducesA64ByteBase64SignatureUnderTheLabel()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var signature = SpaceHttpSignature.SignRequest(key, UseAuthorization, Audience).Signature;
-
-        Assert.StartsWith("atproto-space=:", signature, StringComparison.Ordinal);
-        Assert.EndsWith(":", signature, StringComparison.Ordinal);
-        Assert.Equal(64, Decode(signature).Length);
-    }
-
-    [Fact]
-    public void SignAndVerify_RoundTrip()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        var request = SpaceHttpSignature.SignRequest(key, UseAuthorization, Audience);
-        var exchange = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        SpaceHttpSignature.VerifyRequest(UseAuthorization, Audience, request.SignatureInput, request.Signature, key.ToDidKey());
-        Assert.Equal(key.ToDidKey(), SpaceHttpSignature.VerifyExchange(ExchangeAuthorization, exchange.SignatureInput, exchange.Signature));
-    }
-
-    [Fact]
-    public void Sign_WithAKeyThatIsNotP256_Throws()
+    public void SignRequest_WithAKeyThatIsNotP256_Throws()
     {
         using var key = AtProtoCrypto.GenerateK256Key();
 
-        Assert.Throws<ArgumentException>(() => SpaceHttpSignature.SignExchange(key, ExchangeAuthorization));
-        Assert.Throws<ArgumentException>(() => SpaceHttpSignature.SignRequest(key, UseAuthorization, Audience));
+        Assert.Throws<ArgumentException>(() => SpaceHttpSignature.SignRequest(key, Authorization, Audience));
     }
 
-    // ── Verification refuses what the reference refuses ──────────
-
-    private static SpaceSignatureHeaders Signed(AtProtoKey key) =>
-        SpaceHttpSignature.SignRequest(key, UseAuthorization, Audience);
-
-    private static void VerifyUse(
-        string authorization, string audience, SpaceSignatureHeaders signature, string keyId) =>
-        SpaceHttpSignature.VerifyRequest(authorization, Did.Parse(audience), signature.SignatureInput, signature.Signature, keyId);
+    // ── What is refused ──────────────────────────────────────────
 
     [Fact]
-    public void VerifyRequest_ChangedAuthorization_IsRejected()
+    public void VerifyRequest_ForAnotherCredentialAudienceOrKey_IsRefused()
     {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        Assert.Throws<SpaceSignatureException>(
-            () => VerifyUse(UseAuthorization + "-changed", Audience.Value, Signed(key), key.ToDidKey()));
-    }
-
-    [Fact]
-    public void VerifyRequest_ChangedAudience_IsRejected()
-    {
-        // A signature made for one account's repo does not read another's.
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        Assert.Throws<SpaceSignatureException>(
-            () => VerifyUse(UseAuthorization, "did:plc:someoneelse", Signed(key), key.ToDidKey()));
-    }
-
-    [Fact]
-    public void VerifyRequest_AnotherSigningKey_IsRejected()
-    {
-        using var signer = AtProtoCrypto.GenerateP256Key();
-        using var holder = AtProtoCrypto.GenerateP256Key();
-
-        var ex = Assert.Throws<SpaceSignatureException>(
-            () => VerifyUse(UseAuthorization, Audience.Value, Signed(signer), holder.ToDidKey()));
-
-        Assert.Contains("Invalid HTTP message signature", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void VerifyRequest_KeyidDifferingFromTheCredentialKey_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
         using var other = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
 
-        var ex = Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput + $";keyid=\"{other.ToDidKey()}\"", signed.Signature, key.ToDidKey()));
-
-        Assert.Contains("keyid does not match the credential key", ex.Message, StringComparison.Ordinal);
+        AssertRefused(() => Verify(authorization: Authorization + "-changed"));
+        AssertRefused(() => Verify(authorization: "Atproto-Space-Credential another.credential.jwt"));
+        AssertRefused(() => Verify(audience: "did:plc:someoneelse"));
+        AssertRefused(() => Verify(keyId: other.ToDidKey()));
     }
 
     [Theory]
-    [InlineData(";keyid=1")]
-    [InlineData(";keyid")]
-    [InlineData(";keyid=tok")]
-    public void VerifyRequest_KeyidThatIsNotAString_IsRejected(string parameter)
-    {
-        // The reference compares the parameter with the credential key as a value, so a boolean,
-        // integer or token never equals the did:key string.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput + parameter, signed.Signature, key.ToDidKey()));
-    }
-
-    [Fact]
-    public void VerifyRequest_AChangedSignatureParameter_IsRejected()
-    {
-        // A parameter added after signing is part of the base, so the signature no longer covers it.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput + ";alg=\"ecdsa-p256-sha256\"", signed.Signature, key.ToDidKey()));
-    }
-
-    [Fact]
-    public void VerifyRequest_AudienceNotCoveredBySignature_IsRejected()
-    {
-        // Signed over the authorization alone, the audience header is attacker-controlled.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var authorizationOnly = SpaceHttpSignature.SignExchange(key, UseAuthorization);
-
-        var ex = Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, authorizationOnly.SignatureInput, authorizationOnly.Signature, key.ToDidKey()));
-
-        Assert.Contains("must cover exactly", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void VerifyExchange_ACredentialSignature_IsRejected()
-    {
-        // The exchange covers the authorization alone and names its key; a credential-use
-        // signature is neither.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        var ex = Assert.Throws<SpaceSignatureException>(
-            () => SpaceHttpSignature.VerifyExchange(UseAuthorization, signed.SignatureInput, signed.Signature));
-
-        Assert.Contains("must cover exactly", ex.Message, StringComparison.Ordinal);
-    }
+    [InlineData(K256KeyId)]
+    [InlineData("did:key:nope")]
+    [InlineData("did:plc:repoowner")]
+    public void VerifyRequest_AgainstAKeyThatIsNotAP256DidKey_IsRefused(string keyId) =>
+        Assert.Contains("P-256", AssertRefused(() => Verify(keyId: keyId)), StringComparison.Ordinal);
 
     [Theory]
     [InlineData("(\"atproto-space-audience\")")]
+    [InlineData("(\"authorization\")")] // signed over the credential alone, the audience is anyone's to set
     [InlineData("(\"atproto-space-audience\" \"authorization\")")]
     [InlineData("(\"authorization\" \"atproto-space-audience\" \"content-type\")")]
     [InlineData("(\"authorization\" \"authorization\" \"atproto-space-audience\")")]
@@ -297,225 +143,107 @@ public class SpaceHttpSignatureTests
     [InlineData("(\"Authorization\" \"atproto-space-audience\")")]
     [InlineData("(\"@method\" \"atproto-space-audience\")")]
     [InlineData("()")]
-    public void VerifyRequest_WrongComponents_AreRejected(string components)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
+    public void VerifyRequest_OtherComponents_AreRefused(string components) =>
+        Assert.Contains("must cover exactly", AssertRefused(() => Verify($"sig={components}{Tag}")), StringComparison.Ordinal);
 
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, $"atproto-space={components}", Signed(key).Signature, key.ToDidKey()));
+    [Theory]
+    [InlineData("")]
+    [InlineData(";tag=\"other\"")]
+    [InlineData(";tag=atproto-space-credential")] // a token is not the string
+    [InlineData(";tag=\"Atproto-Space-Credential\"")]
+    public void VerifyRequest_WithoutTheTag_IsRefused(string parameters)
+    {
+        // Signed as given, so that nothing but the tag is at fault.
+        using var key = AtProtoCrypto.GenerateP256Key();
+        var (input, signature) = SignedWith(key, Components + parameters);
+
+        AssertRefused(() => Verify(input, signature, keyId: key.ToDidKey()));
     }
 
     [Theory]
-    [InlineData("not-a-list")]
-    [InlineData("")]
-    [InlineData("atproto-space")]
-    [InlineData("atproto-space=1")]
-    [InlineData("atproto-space=\"authorization\"")]
-    [InlineData("other=(\"authorization\" \"atproto-space-audience\")")]
-    public void VerifyRequest_MalformedOrMissingInput_IsRejected(string input)
+    [InlineData(";alg=\"ecdsa-p384-sha384\"")]
+    [InlineData(";alg=\"ed25519\"")]
+    [InlineData(";alg=ecdsa-p256-sha256")] // a token is not the string
+    [InlineData(";alg")]
+    [InlineData($";keyid=\"{K256KeyId}\"")]
+    [InlineData(";keyid=1")]
+    [InlineData(";keyid")]
+    [InlineData(";keyid=tok")]
+    public void VerifyRequest_AnAlgorithmOrKeyThatIsNotTheCredentials_IsRefusedHoweverItIsSigned(string parameter)
     {
         using var key = AtProtoCrypto.GenerateP256Key();
+        var (input, signature) = SignedWith(key, Components + Tag + parameter);
 
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, input, Signed(key).Signature, key.ToDidKey()));
+        AssertRefused(() => Verify(input, signature, keyId: key.ToDidKey()));
     }
+
+    [Theory]
+    [InlineData(";alg=\"ecdsa-p256-sha256\"")]
+    [InlineData(";created=1618884473")]
+    public void VerifyRequest_AParameterAddedAfterSigning_IsRefused(string parameter) =>
+        AssertRefused(() => Verify(Input + parameter));
+
+    [Theory]
+    [InlineData("sig=(\"authorization\"")]
+    [InlineData("")]
+    [InlineData("sig")]
+    [InlineData("sig=1;tag=\"atproto-space-credential\"")]
+    [InlineData("sig=\"authorization\";tag=\"atproto-space-credential\"")]
+    [InlineData($"other={Components}{Tag}")] // tagged, but there is no signature under its label
+    public void VerifyRequest_AMalformedInput_IsRefused(string input) => AssertRefused(() => Verify(input));
 
     [Theory]
     [InlineData("")]
     [InlineData("not-a-byte-sequence")]
-    [InlineData("atproto-space=not-a-byte-sequence")]
-    [InlineData("atproto-space=:YWJj:")]               // 3 bytes
-    [InlineData("atproto-space=:!!!:")]                // not base64
-    [InlineData("atproto-space=1")]
-    [InlineData("other=:YWJj:")]                       // our label is absent
-    [InlineData("atproto-space=:YWJj:;x=1")]           // a signature carries no parameters
-    [InlineData("atproto-space=(:YWJj:)")]             // an inner list, not a byte sequence
-    public void VerifyRequest_InvalidSignatureField_IsRejected(string signature)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
+    [InlineData("sig=not-a-byte-sequence")]
+    [InlineData("sig=:YWJj:")]   // 3 bytes
+    [InlineData("sig=:!!!:")]    // not base64
+    [InlineData("sig=1")]
+    [InlineData("other=:YWJj:")]
+    [InlineData("sig=:YWJj:;x=1")]
+    [InlineData("sig=(:YWJj:)")]
+    public void VerifyRequest_AMalformedSignature_IsRefused(string signature) => AssertRefused(() => Verify(signature: signature));
 
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, Signed(key).SignatureInput, signature, key.ToDidKey()));
+    [Fact]
+    public void VerifyRequest_TheSignatureInAnotherEncoding_IsRefused()
+    {
+        var compact = Decode(Signature);
+
+        AssertRefused(() => Verify(signature: $"sig=:{Convert.ToBase64String(Der(compact))}:"));
+        AssertRefused(() => Verify(signature: $"sig=:{Convert.ToBase64String([.. compact, 0])}:"));
+        AssertRefused(() => Verify(signature: $"sig=:{Convert.ToBase64String(compact[..63])}:"));
+        AssertRefused(() => Verify(signature: $"sig=:{Convert.ToBase64String(compact)}:;x"));
     }
 
     [Fact]
-    public void VerifyRequest_DerEncodedSignature_IsRejected()
+    public void VerifyRequest_ScalarsOutOfRange_AreRefusedNotFaulted()
     {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-        var compact = Decode(signed.Signature);
+        var order = BigInteger.Parse("0ffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551", System.Globalization.NumberStyles.HexNumber)
+            .ToByteArray(isUnsigned: true, isBigEndian: true);
+        var r = Decode(Signature)[..32];
 
-        // The same signature, DER-encoded: it would verify under another parser.
-        var der = Der(compact);
-        Assert.NotEqual(64, der.Length);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput, $"atproto-space=:{Convert.ToBase64String(der)}:", key.ToDidKey()));
+        foreach (var bytes in new byte[][] { new byte[64], [.. Enumerable.Repeat((byte)0xff, 64)], [.. r, .. new byte[32]], [.. r, .. order], [.. order, .. r] })
+            AssertRefused(() => Verify(signature: $"sig=:{Convert.ToBase64String(bytes)}:"));
     }
 
     [Fact]
-    public void VerifyRequest_SignatureWithScalarsOutOfRange_IsRejectedNotFaulted()
+    public void VerifyRequest_TwoSignaturesWithTheTag_AreRefused()
     {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var zeros = Convert.ToBase64String(new byte[64]);
-        var ones = Convert.ToBase64String(Enumerable.Repeat((byte)0xff, 64).ToArray());
-
-        foreach (var sig in new[] { zeros, ones })
-            Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-                UseAuthorization, Audience, Signed(key).SignatureInput, $"atproto-space=:{sig}:", key.ToDidKey()));
-    }
-
-    [Theory]
-    [InlineData("ecdsa-p384-sha384")]
-    [InlineData("ed25519")]
-    [InlineData("rsa-pss-sha512")]
-    public void VerifyRequest_OtherAlgorithms_AreRejected(string algorithm)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        var ex = Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput + $";alg=\"{algorithm}\"", signed.Signature, key.ToDidKey()));
-
-        Assert.Contains("algorithm", ex.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void VerifyExchange_OtherAlgorithm_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization, signed.SignatureInput + ";alg=\"ecdsa-p384-sha384\"", signed.Signature));
-    }
-
-    [Fact]
-    public void VerifyRequest_AlgSuppliedAsAToken_IsRejected()
-    {
-        // The reference compares the value with the string, and a token is not one.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput + ";alg=ecdsa-p256-sha256", signed.Signature, key.ToDidKey()));
-    }
-
-    [Fact]
-    public void Verify_AKeyThatIsNotP256_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-        var exchange = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        var ex = Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput, signed.Signature, K256KeyId));
-        Assert.Contains("P-256", ex.Message, StringComparison.Ordinal);
-
-        Assert.Contains("P-256", Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization,
-            exchange.SignatureInput.Replace(key.ToDidKey(), K256KeyId, StringComparison.Ordinal),
-            exchange.Signature)).Message, StringComparison.Ordinal);
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData(";keyid")]
-    [InlineData(";keyid=123")]
-    [InlineData(";keyid=\"not-a-key\"")]
-    [InlineData(";keyid=\"did:key:z\"")]
-    [InlineData(";keyid=\"did:web:example.com\"")]
-    public void VerifyExchange_MissingOrInvalidKeyid_IsRejected(string parameters)
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization, $"atproto-space=(\"authorization\"){parameters}", signed.Signature));
-    }
-
-    [Fact]
-    public void VerifyExchange_SignedByAKeyOtherThanTheKeyid_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        using var other = AtProtoCrypto.GenerateP256Key();
-        var signed = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization,
-            signed.SignatureInput.Replace(key.ToDidKey(), other.ToDidKey(), StringComparison.Ordinal),
-            signed.Signature));
-    }
-
-    [Fact]
-    public void VerifyExchange_ChangedDelegationToken_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = SpaceHttpSignature.SignExchange(key, ExchangeAuthorization);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            ExchangeAuthorization + "x", signed.SignatureInput, signed.Signature));
-    }
-
-    [Fact]
-    public void Verify_EmptyAuthorization_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            string.Empty, Audience, signed.SignatureInput, signed.Signature, key.ToDidKey()));
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyExchange(
-            string.Empty, signed.SignatureInput, signed.Signature));
+        // Under labels of their own, whichever of the two would verify.
+        AssertRefused(() => Verify($"{Input}, other={Components}{Tag}", $"{Signature}, other=:YWJj:"));
+        AssertRefused(() => Verify($"other={Components}{Tag}, {Input}", $"other=:YWJj:, {Signature}"));
     }
 
     // ── Beyond the reference ─────────────────────────────────────
 
     [Fact]
-    public void VerifyRequest_LabelRepeatedInSignatureInput_IsRejected()
+    public void VerifyRequest_ALabelRepeated_IsRefused()
     {
-        // RFC 8941 lets the last of a repeated key win; across several field lines that is
-        // ambiguous, so the SDK refuses it where the reference takes the last.
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, $"{signed.SignatureInput}, {signed.SignatureInput}", signed.Signature, key.ToDidKey()));
+        // RFC 8941 lets the last of a repeated key win; across several field lines that is ambiguous, so
+        // the SDK refuses it where the reference takes the last.
+        AssertRefused(() => Verify($"{Input}, {Input}"));
+        AssertRefused(() => Verify(signature: $"{Signature}, {Signature}"));
     }
-
-    [Fact]
-    public void VerifyRequest_LabelRepeatedInSignature_IsRejected()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        Assert.Throws<SpaceSignatureException>(() => SpaceHttpSignature.VerifyRequest(
-            UseAuthorization, Audience, signed.SignatureInput, $"{signed.Signature}, {signed.Signature}", key.ToDidKey()));
-    }
-
-    [Fact]
-    public void VerifyRequest_SignatureIsReusableForTheSameCredentialAndAudience()
-    {
-        // Nothing binds a signature to a method, URL, nonce or moment: replaying it is how a syncer
-        // may cache one per (credential, audience).
-        using var key = AtProtoCrypto.GenerateP256Key();
-        var signed = Signed(key);
-
-        for (var i = 0; i < 3; i++)
-            VerifyUse(UseAuthorization, Audience.Value, signed, key.ToDidKey());
-    }
-
-    [Fact]
-    public void VerifyRequest_SignatureDoesNotTransferToAnotherCredential()
-    {
-        using var key = AtProtoCrypto.GenerateP256Key();
-
-        Assert.Throws<SpaceSignatureException>(
-            () => VerifyUse("Atproto-Space another.credential.jwt", Audience.Value, Signed(key), key.ToDidKey()));
-    }
-
-    private static byte[] Decode(string signatureHeader) =>
-        Convert.FromBase64String(signatureHeader["atproto-space=:".Length..^1]);
 
     // The DER SEQUENCE of two INTEGERs a verifier that takes DER would read this r || s as.
     private static byte[] Der(byte[] compact)

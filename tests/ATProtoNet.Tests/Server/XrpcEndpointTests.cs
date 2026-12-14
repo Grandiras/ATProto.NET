@@ -707,8 +707,9 @@ public class XrpcEndpointRegistrationTests
         services
             .AddAtProtoSpaces()
             .AddSpaceAuthority<InMemorySpaceAuthorityStore>(key)
-            .AddSimpleSpace<InMemorySimpleSpaceStore>()
-            .AddSpaceRepoHost<ISpaceRepoHost>();
+            .AddSpaceManagement<InMemorySpaceManagementStore>()
+            .AddSpaceRepoHost<ISpaceRepoHost>()
+            .AddSpaceNotificationReceiver<ISpaceNotificationHandler>();
 
         // The labeler's queryLabels is the one endpoint outside the space server.
         services.AddXrpcEndpoint<ATProtoNet.Server.Labeling.QueryLabelsEndpoint>();
@@ -717,7 +718,7 @@ public class XrpcEndpointRegistrationTests
         var scanned = Registry(new ServiceCollection().AddXrpcEndpointsFromAssembly(typeof(SpaceNsids).Assembly))
             .Registrations;
 
-        Assert.Equal(21, registered.Count);
+        Assert.Equal(22, registered.Count);
         Assert.Equal(Describe(registered), Describe(scanned));
     }
 
