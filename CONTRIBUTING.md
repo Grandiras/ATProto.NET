@@ -39,28 +39,16 @@ dotnet test tests/ATProtoNet.Tests/
 The build also compiles every C# sample in `README.md` and `docs/` (see [Documentation](#documentation)),
 so a change that breaks one shows up as a build error at its Markdown line.
 
-**Integration tests** (requires a local PDS):
+**Integration tests**:
 
 ```bash
-# Start a local PDS
-podman run -d --name atproto-pds \
-  -p 2583:3000 \
-  -e PDS_HOSTNAME=pds.test \
-  -e PDS_DATA_DIRECTORY=/pds \
-  -e PDS_BLOBSTORE_DISK_LOCATION=/pds/blocks \
-  -e PDS_JWT_SECRET=$(openssl rand -hex 16) \
-  -e PDS_ADMIN_PASSWORD=admin-pass \
-  -e PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$(openssl rand -hex 32) \
-  -e PDS_DEV_MODE=true \
-  -v pds-data:/pds \
-  ghcr.io/bluesky-social/pds:0.4.5037   # the version CI runs against
-
-# Run integration tests — AuthenticatedClientFixture and SpaceNetworkFixture provision their
-# own throwaway accounts through the admin API, so no account needs creating by hand.
-ATPROTO_PDS_URL=http://localhost:2583 \
-ATPROTO_PDS_ADMIN_PASSWORD=admin-pass \
-dotnet test tests/ATProtoNet.IntegrationTests/
+# What CI runs: the PDS and Spaces tests, inside the reference PDS's image
+podman run --rm -v "$PWD":/src:ro,z --entrypoint sh \
+  ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 \
+  -c 'apk add -q --no-cache dotnet10-sdk && cp -r /src /repo && sh /repo/tests/ATProtoNet.IntegrationTests/run.sh'
 ```
+
+To run them against a PDS of your own, see [Testing against a real space host](docs/testing-spaces.md#standing-one-up).
 
 Each integration test declares what it needs with `[RequiresFact(IntegrationRequirement.X)]` and is
 skipped when the environment does not provide it:

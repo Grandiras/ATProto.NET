@@ -50,63 +50,29 @@ jobs:
           ATPROTO_REQUIRE_INTEGRATION: "1"
 
   # Exercises the SDK against the real reference PDS: PdsAdminClient's wire format and admin
-  # auth scheme, account provisioning, login/session/refresh, and record CRUD — seams a scripted
-  # HTTP stub cannot cover.
+  # auth scheme, account provisioning, login/session/refresh, record CRUD, and Spaces from both
+  # sides — seams a scripted HTTP stub cannot cover.
   pds-integration:
     runs-on: ubuntu-latest
+    # The tests run inside the PDS image: the PDS calls services they host on http://localhost, and it publishes
+    # its accounts at a http://localhost URL, so the two have to share one. run.sh starts the PDS and a PLC
+    # directory of its own. The image is pinned here, in release.yml and in docs/testing-spaces.md; update the three together.
     container:
-      image: mcr.microsoft.com/dotnet/sdk:10.0
-    services:
-      pds:
-        image: ghcr.io/bluesky-social/pds:0.4.5037
-        env:
-          PDS_HOSTNAME: localhost
-          PDS_DEV_MODE: "true"
-          # A service container gets no volume, and the PDS will not create its data
-          # directory — pointing it at /pds would exit with "Cannot open database because
-          # the directory does not exist". /tmp already exists and the server is
-          # ephemeral, so nothing needs to outlive the job.
-          PDS_DATA_DIRECTORY: /tmp
-          PDS_BLOBSTORE_DISK_LOCATION: /tmp/blocks
-          PDS_ADMIN_PASSWORD: ci-admin-password
-          # Fixed values: this server is torn down with the job.
-          PDS_JWT_SECRET: 00112233445566778899aabbccddeeff
-          PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      image: ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 # 0.4.6000
+    defaults:
+      run:
+        shell: sh # The image has no bash.
     steps:
+      - name: Install Git and the .NET SDK
+        run: apk add -q --no-cache git dotnet10-sdk
+
       - name: Checkout
         run: |
           git config --global --add safe.directory "$(pwd)"
           git init
           git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
           git fetch --depth=1 origin "${GITHUB_SHA}"
-          git checkout "${GITHUB_SHA}"
+          git checkout FETCH_HEAD
 
-      - name: Wait for the PDS to come up
-        run: |
-          for i in $(seq 1 60); do
-            if curl -sf "http://pds:3000/xrpc/_health"; then
-              echo "PDS is up"
-              exit 0
-            fi
-            sleep 2
-          done
-          echo "PDS did not become healthy in time"
-          exit 1
-
-      - name: Run PDS integration tests
-        # Beyond PdsAdminTests: login/refresh/session (AuthenticationTests), custom and
-        # well-known record CRUD (RepositoryTests, CustomRecordTests), and handle resolution
-        # (IdentityResolutionTests) — everything AuthenticatedClientFixture's own provisioned
-        # account can reach on a bare PDS. BlueskyFeatureTests' app-view-gated cases
-        # (IntegrationRequirement.Bluesky) stay out: this container has no app.bsky.* services,
-        # so ATPROTO_REQUIRE_INTEGRATION would fail them rather than skip.
-        run: |
-          dotnet test tests/ATProtoNet.IntegrationTests/ --configuration Release \
-            --filter "FullyQualifiedName~PdsAdminTests|FullyQualifiedName~AuthenticationTests|FullyQualifiedName~RepositoryTests|FullyQualifiedName~CustomRecordTests|FullyQualifiedName~IdentityResolutionTests" \
-            --verbosity normal \
-            -- RunConfiguration.TreatNoTestsAsError=true
-        env:
-          ATPROTO_PDS_URL: http://pds:3000
-          ATPROTO_PDS_ADMIN_PASSWORD: ci-admin-password
-          # Refuse to pass by skipping if the variables above ever drift.
-          ATPROTO_REQUIRE_INTEGRATION: "1"
+      - name: Run the integration tests
+        run: sh tests/ATProtoNet.IntegrationTests/run.sh

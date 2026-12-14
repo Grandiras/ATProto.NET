@@ -12,7 +12,34 @@ on:
         required: true
 
 jobs:
+  # A release goes out only once the same tests as ci.yml's pds-integration pass on it.
+  pds-integration:
+    runs-on: ubuntu-latest
+    # The tests run inside the PDS image: the PDS calls services they host on http://localhost, and it publishes
+    # its accounts at a http://localhost URL, so the two have to share one. run.sh starts the PDS and a PLC
+    # directory of its own. The image is pinned here, in ci.yml and in docs/testing-spaces.md; update the three together.
+    container:
+      image: ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 # 0.4.6000
+    defaults:
+      run:
+        shell: sh # The image has no bash.
+    steps:
+      - name: Install Git and the .NET SDK
+        run: apk add -q --no-cache git dotnet10-sdk
+
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$(pwd)"
+          git init
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git fetch --depth=1 origin "${GITHUB_REF}"
+          git checkout FETCH_HEAD
+
+      - name: Run the integration tests
+        run: sh tests/ATProtoNet.IntegrationTests/run.sh
+
   release:
+    needs: pds-integration
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/dotnet/sdk:10.0

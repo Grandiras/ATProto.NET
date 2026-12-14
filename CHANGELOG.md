@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **CI runs the Spaces tests against a real PDS** — all 67 of them, on every pull request and before every release (#253)
 - **Packages are published on the Forgejo feed only** — nuget.org stops at 0.8.0. Add `https://git.grandiras.net/api/packages/Grandiras/nuget/index.json` as a package source (#250)
 
 ## [0.8.1] - 2026-12-14

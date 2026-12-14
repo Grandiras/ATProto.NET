@@ -16,6 +16,22 @@ They need a PDS that serves Spaces, and skip without one.
 - **The PDS's admin password.** The tests provision their own accounts and delete them afterwards, so run them
   against a PDS kept for testing, never one with real accounts.
 
+## In one command
+
+CI runs these tests, with the others that need a PDS, on every pull request and before every release. The same
+run locally, from the repository's root:
+
+```bash
+podman run --rm -v "$PWD":/src:ro,z --entrypoint sh \
+  ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 \
+  -c 'apk add -q --no-cache dotnet10-sdk && cp -r /src /repo && sh /repo/tests/ATProtoNet.IntegrationTests/run.sh'
+```
+
+`tests/ATProtoNet.IntegrationTests/run.sh` starts the PLC directory and the PDS inside the PDS's own image and
+runs the tests there too. They have to share one `localhost`, because the PDS calls services the tests host.
+
+To keep a network running between test runs, stand one up yourself, as follows.
+
 ## Standing one up
 
 With Node.js, in an empty directory, start the PLC directory and leave it running:
@@ -40,7 +56,7 @@ podman run -d --name spaces-pds --network host --tmpfs /pds \
   -e PDS_ADMIN_PASSWORD=admin-pass \
   -e PDS_JWT_SECRET=$(openssl rand -hex 16) \
   -e PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=$(openssl rand -hex 32) \
-  ghcr.io/bluesky-social/pds:latest
+  ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2
 
 curl http://localhost:2583/xrpc/_health
 ```
