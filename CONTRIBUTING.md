@@ -21,9 +21,20 @@ CI is one script, so every check runs the same way locally:
 ./build.sh aot        # publish tests/AotSmoke with NativeAOT
 ```
 
-`build.sh` lists the other jobs (`integration-pds`, `integration-spaces`, `api`, `aspire`,
+`build.sh` lists the other jobs (`integration`, `api`, `aspire`,
 `changelog`, `nightly`, `release`); `.forgejo/workflows/` only calls them. For a quick loop,
 `dotnet build` and `dotnet test <project>` work as usual.
+
+`integration` runs inside the reference PDS's image, because the PDS calls services the tests host on
+`http://localhost`:
+
+```bash
+podman run --rm -v "$PWD":/src:ro,z --entrypoint sh \
+  ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 \
+  -c 'apk add -q --no-cache bash git icu-libs && cp -r /src /repo && cd /repo &&
+      wget -qO- https://dot.net/v1/dotnet-install.sh | bash -s -- --jsonfile global.json --install-dir /usr/share/dotnet &&
+      ln -s /usr/share/dotnet/dotnet /usr/bin/dotnet && ./build.sh integration'
+```
 
 ## Workflow
 

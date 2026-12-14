@@ -153,10 +153,10 @@ for planning only.
 - **Lexicons.** `scripts/vendor-lexicons.py` stands in for `install`/`update` until phase 3, and
   CI's `lexicons` job checks `lexicons.json` against the files. The Spaces Lexicons come from the
   Spaces pin ([specs/spaces.md](specs/spaces.md), SPC-1).
-- **CI.** `build.sh` holds every job; `integration-pds`, `integration-spaces`, `aspire` and
-  `nightly` are no-ops until their projects exist. Forgejo triggers `schedule` only on the
-  default branch, so on `next` the nightly workflow runs by manual dispatch until `next` replaces
-  `main`.
+- **CI.** `build.sh` holds every job; `aspire` and `nightly` are no-ops until their projects
+  exist, and `integration` starts its network but has no tests until phase 5. Forgejo triggers
+  `schedule` only on the default branch, so on `next` the nightly workflow runs by manual dispatch
+  until `next` replaces `main`.
 
 ### Phase 1 — Primitives (`ATProtoNet`, `ATProtoNet.Data`, `ATProtoNet.Crypto`)
 

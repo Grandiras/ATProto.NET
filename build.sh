@@ -2,7 +2,7 @@
 # The CI of ATProto.NET: every job is a function here, and .forgejo/workflows/*.yml only call
 # them, so the same checks run locally (design/04-testing.md, "CI shape").
 #
-#   ./build.sh <job> [args]     jobs: build test lexicons integration-pds integration-spaces
+#   ./build.sh <job> [args]     jobs: build test lexicons integration
 #                               api aot aspire changelog nightly release <version>
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -50,9 +50,40 @@ job_lexicons() {
     || { echo "src/ATProtoNet/Generated is stale: run atproto-lexgen generate --unit AtProto --out src/ATProtoNet/Generated --clean"; exit 1; }
 }
 
-job_integration-pds() { integration "Requirement=Pds|Requirement=PdsAdmin"; }
+# Starts the reference PDS and an in-memory PLC directory, and sets the variables that point the integration
+# tests at them. Only inside the PDS image: the PDS calls services the tests host on http://localhost, and its
+# accounts' DID documents name a http://localhost URL, so everything has to share one localhost.
+test_network() {
+  local network tries=0
+  [[ -f /app/index.ts ]] || { echo "Run this job inside the reference PDS image (CONTRIBUTING.md, Build and test)."; exit 1; }
+  network=$(mktemp -d)
+  trap 'kill $(jobs -p) 2> /dev/null || true' EXIT
 
-job_integration-spaces() { integration "Requirement=Spaces"; }
+  (cd "$network" && npm install --no-audit --no-fund --loglevel=error @did-plc/server@0.0.1)
+  (cd "$network" && exec node -e "const plc = require('@did-plc/server'); plc.PlcServer.create({ db: plc.Database.mock(), port: 2582 }).start()") &> "$network/plc.log" &
+
+  export ATPROTO_PDS_URL=http://localhost:2583 ATPROTO_PLC_URL=http://localhost:2582
+  export ATPROTO_PDS_ADMIN_PASSWORD=ci-admin-password ATPROTO_TEST_SPACES=true
+  # Fixed secrets: the server and everything on it are gone when the job ends.
+  (cd /app && mkdir "$network/pds" && PDS_HOSTNAME=localhost PDS_PORT=2583 PDS_DEV_MODE=true \
+    PDS_DATA_DIRECTORY="$network/pds" PDS_BLOBSTORE_DISK_LOCATION="$network/pds/blocks" \
+    PDS_DID_PLC_URL="$ATPROTO_PLC_URL" PDS_SERVICE_HANDLE_DOMAINS=.test PDS_ADMIN_PASSWORD="$ATPROTO_PDS_ADMIN_PASSWORD" \
+    PDS_JWT_SECRET=00112233445566778899aabbccddeeff \
+    PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+    LOG_ENABLED=true LOG_LEVEL=warn exec node index.ts) &> "$network/pds.log" &
+
+  until wget -qO /dev/null "$ATPROTO_PLC_URL/_health" && wget -qO /dev/null "$ATPROTO_PDS_URL/xrpc/_health"; do
+    (( ++tries < 60 )) || { echo "The test network did not come up."; cat "$network"/*.log; exit 1; }
+    sleep 1
+  done 2> /dev/null
+}
+
+# Every test that needs a PDS. Two runs, so that neither set can be missing unnoticed.
+job_integration() {
+  test_network
+  integration "Requirement=Pds|Requirement=PdsAdmin"
+  integration "Requirement=Spaces"
+}
 
 # The baseline itself is enforced by the build (RS0016/RS0017). From 0.9.0 on, this job also
 # validates the packages against the last release.

@@ -23,7 +23,7 @@ dotnet test tests/ATProtoNet.Conformance/Adapter.Legacy   # the conformance suit
 dotnet test tests/ATProtoNet.Tests --filter "FullyQualifiedName~FakeXrpcServerTests"
 ```
 
-Other jobs: `lexicons`, `aot`, `api`, `integration-pds`, `integration-spaces`, `aspire`,
+Other jobs: `lexicons`, `aot`, `api`, `integration`, `aspire`,
 `changelog`, `nightly`, `release <version>`.
 
 ## Layout

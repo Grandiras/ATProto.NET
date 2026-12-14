@@ -839,10 +839,9 @@ are replaced by tests for SPC-54…60.
 - account-status handling;
 - `AtAddress` parsing for both address kinds.
 
-**Integration:** `Requirement=Spaces` runs in PR CI against the pinned reference PDS image once
-a GA image exists (nightly before that). It uses its own PLC directory (`ATPROTO_PLC_URL`),
-self-provisioned accounts (`ATPROTO_PDS_ADMIN_PASSWORD`) and `ATPROTO_SPACES_PDS_URL`. Phase 10
-adds end-to-end flows: an OAuth login with `space:` scopes, space creation, writes by several
+**Integration:** `Requirement=Spaces` runs in PR CI and before a release, inside the pinned
+reference PDS image (`build.sh integration`). It uses its own PLC directory (`ATPROTO_PLC_URL`),
+self-provisioned accounts (`ATPROTO_PDS_ADMIN_PASSWORD`) and `ATPROTO_PDS_URL`. Phase 10 adds end-to-end flows: an OAuth login with `space:` scopes, space creation, writes by several
 members, notification, sync, recovery, revocation and deletion.
 
 ## Changes from 0.8

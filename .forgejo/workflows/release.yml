@@ -12,7 +12,25 @@ on:
         required: true
 
 jobs:
+  # Inside the reference PDS's image, so that the PDS and the tests share one localhost (test_network in
+  # build.sh). The image is pinned here, in ci.yml and in CONTRIBUTING.md; update the three together.
+  integration:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 # 0.4.6000
+    defaults:
+      run:
+        shell: sh # The image has no bash until the first step installs it.
+    steps:
+      - name: Checkout
+        run: apk add -q --no-cache bash git icu-libs && git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
+      - name: Install the .NET SDK
+        run: wget -qO- https://dot.net/v1/dotnet-install.sh | bash -s -- --jsonfile global.json --install-dir /usr/share/dotnet && ln -s /usr/share/dotnet/dotnet /usr/bin/dotnet
+      - name: Integration tests
+        run: ./build.sh integration
+
   release:
+    needs: integration
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/dotnet/sdk:11.0.101

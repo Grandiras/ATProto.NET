@@ -44,46 +44,22 @@ jobs:
       - name: Publish the AOT smoke app
         run: ./build.sh aot
 
-  integration-pds:
+  # Inside the reference PDS's image, so that the PDS and the tests share one localhost (test_network in
+  # build.sh). The image is pinned here, in release.yml and in CONTRIBUTING.md; update the three together.
+  integration:
     runs-on: ubuntu-latest
     container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.101
-    services:
-      pds:
-        image: ghcr.io/bluesky-social/pds:0.4.5037
-        env:
-          PDS_HOSTNAME: localhost
-          PDS_DEV_MODE: "true"
-          # A service container gets no volume and the PDS does not create its data directory.
-          PDS_DATA_DIRECTORY: /tmp
-          PDS_BLOBSTORE_DISK_LOCATION: /tmp/blocks
-          PDS_ADMIN_PASSWORD: ci-admin-password
-          # Fixed values: this server is torn down with the job.
-          PDS_JWT_SECRET: 00112233445566778899aabbccddeeff
-          PDS_PLC_ROTATION_KEY_K256_PRIVATE_KEY_HEX: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      image: ghcr.io/bluesky-social/pds@sha256:5094def7910176782d073dd0c291015d642ae98028ff231f4f180f87907128e2 # 0.4.6000
+    defaults:
+      run:
+        shell: sh # The image has no bash until the first step installs it.
     steps:
       - name: Checkout
-        run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
-      - name: Wait for the PDS
-        run: |
-          for i in $(seq 1 60); do curl -sf http://pds:3000/xrpc/_health && exit 0; sleep 2; done
-          echo "PDS did not become healthy in time"; exit 1
-      - name: PDS integration tests
-        run: ./build.sh integration-pds
-        env:
-          ATPROTO_PDS_URL: http://pds:3000
-          ATPROTO_PDS_ADMIN_PASSWORD: ci-admin-password
-
-  # Gets the Spaces reference PDS as a service container once a GA image exists.
-  integration-spaces:
-    runs-on: ubuntu-latest
-    container:
-      image: mcr.microsoft.com/dotnet/sdk:11.0.101
-    steps:
-      - name: Checkout
-        run: git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
-      - name: Spaces integration tests
-        run: ./build.sh integration-spaces
+        run: apk add -q --no-cache bash git icu-libs && git config --global --add safe.directory "$PWD" && git init -q && git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" && git fetch -q --depth=1 origin "$GITHUB_SHA" && git checkout -q "$GITHUB_SHA"
+      - name: Install the .NET SDK
+        run: wget -qO- https://dot.net/v1/dotnet-install.sh | bash -s -- --jsonfile global.json --install-dir /usr/share/dotnet && ln -s /usr/share/dotnet/dotnet /usr/bin/dotnet
+      - name: Integration tests
+        run: ./build.sh integration
 
   aspire:
     if: github.event_name == 'pull_request'

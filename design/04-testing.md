@@ -161,11 +161,11 @@ tests/
   a new test class runs without editing the workflow. One gate implementation, shared through
   TestKit (today there are two).
 - `ATPROTO_REQUIRE_INTEGRATION=1` and `TreatNoTestsAsError` keep their meaning.
-- PR CI: the official PDS as a service container (pinned version) runs every `Pds` and
-  `PdsAdmin` test.
+- PR CI runs every `Pds`, `PdsAdmin` and `Spaces` test inside the reference PDS's image (pinned by
+  digest), next to an in-memory PLC directory. The PDS calls services the tests host on
+  `http://localhost`, so a service container would not do.
 - Nightly or manual: Jetstream (live), Jetstream archive (needs an API key), Bluesky AppView,
-  Tranquil PDS. The Spaces reference PDS runs in PR CI next to the official PDS once a GA image
-  exists, so Spaces integration is not nightly-only.
+  Tranquil PDS.
 
 ### Benchmarks
 
@@ -257,8 +257,7 @@ One build script (`build.sh`), run by Forgejo Actions, the only CI
 | `build` | PR, push | Restore with locked SDK (`global.json`), build with `-warnaserror`, docs and samples included |
 | `test` | PR, push | Unit + conformance + architecture tests, coverage (Cobertura), TRX, `--blame-hang-timeout` |
 | `lexicons` | PR, push | Regenerate first-party code, `git diff --exit-code`; generator compiles all vendored Lexicons |
-| `integration-pds` | PR, push | PDS service container, `Requirement=Pds\|PdsAdmin`, REQUIRE=1 |
-| `integration-spaces` | PR, push | Spaces reference PDS service container (GA image), `Requirement=Spaces`, REQUIRE=1 |
+| `integration` | PR, push, release | In the reference PDS image: `Requirement=Pds\|PdsAdmin`, then `Requirement=Spaces`, REQUIRE=1 |
 | `api` | PR | Public API baseline diff; from 0.9.0 on, package validation against the last release |
 | `aot` | PR | Publish `AotSmoke` with NativeAOT, fail on warnings |
 | `aspire` | PR | Aspire manifest publish + check |
