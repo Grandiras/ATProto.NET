@@ -19,6 +19,7 @@ public sealed class EmitPlan
     private readonly Dictionary<string, UnionPlan> _unionsBySignature = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UnionPlan> _basesByRef = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<UnionPlan>> _basesByOwner = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _spaceDefs = new(StringComparer.Ordinal);
 
     public EmitPlan(IReadOnlyList<LexiconDocument> documents, string namespacePrefix, IList<string> warnings)
     {
@@ -63,6 +64,7 @@ public sealed class EmitPlan
         }
 
         PlanUnions(documents, warnings);
+        PlanSpaceDefs(warnings);
     }
 
     /// <summary>A definition that this generation run emits a C# type for.</summary>
@@ -82,6 +84,9 @@ public sealed class EmitPlan
     public DefEntry? FindDef(string normalizedRef)
         => _defs.TryGetValue(normalizedRef, out var entry) ? entry : null;
 
+    /// <summary>Whether a definition is a record kept in a space, or an object only such records use, so that its <c>at-uri</c> fields are addresses in the space.</summary>
+    public bool IsInSpace(string normalizedRef) => _spaceDefs.Contains(normalizedRef);
+
     /// <summary>The union base class planned for a set of normalized refs, if any.</summary>
     public UnionPlan? FindUnion(IEnumerable<string> normalizedRefs)
         => _unionsBySignature.TryGetValue(Signature(normalizedRefs), out var plan) ? plan : null;
@@ -99,6 +104,42 @@ public sealed class EmitPlan
         => _defs.Values.Where(d => d.Namespace == @namespace).Select(d => d.TypeName)
             .Concat(_basesByRef.Values.Where(p => p.Namespace == @namespace).Select(p => p.BaseName))
             .Distinct(StringComparer.Ordinal);
+
+    // The records that a space type of this run lists as its collections, and the objects they are made of. An
+    // object that a record outside of them uses too has one C# type for both, and stays with public addresses.
+    private void PlanSpaceDefs(IList<string> warnings)
+    {
+        var collections = _defs.Values.Where(d => d.Kind == "space").SelectMany(d => d.Schema.Collections ?? []).ToHashSet(StringComparer.Ordinal);
+        var publicDefs = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (key, record) in _defs.Where(d => d.Value.Kind == "record"))
+            Reach(key, record.Schema.Record, record.Nsid, collections.Contains(record.Nsid) ? _spaceDefs : publicDefs);
+
+        foreach (var shared in _spaceDefs.Intersect(publicDefs, StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList())
+        {
+            _spaceDefs.Remove(shared);
+            if (HoldsAtUri(_defs[shared].Schema))
+                warnings.Add($"{shared}: used by records inside and outside of a space — its at-uri fields are emitted as AtUri, which reads no at:space/ address");
+        }
+    }
+
+    private void Reach(string key, LexiconSchema? schema, string nsid, HashSet<string> reached)
+    {
+        if (!reached.Add(key))
+            return;
+
+        foreach (var normalizedRef in RefsIn(schema).Select(r => TypeMapper.NormalizeRef(r, nsid)))
+            if (FindDef(normalizedRef) is { Kind: not "record" } def)
+                Reach(normalizedRef, def.Schema, def.Nsid, reached);
+    }
+
+    private static IEnumerable<string> RefsIn(LexiconSchema? schema) => schema is null
+        ? []
+        : (schema.Refs ?? []).Concat(schema.Ref is null ? [] : [schema.Ref])
+            .Concat(RefsIn(schema.Items))
+            .Concat((schema.Properties?.Values ?? Enumerable.Empty<LexiconSchema>()).SelectMany(RefsIn));
+
+    private static bool HoldsAtUri(LexiconSchema? schema) => schema is not null &&
+        (schema.Format == "at-uri" || HoldsAtUri(schema.Items) || schema.Properties?.Values.Any(HoldsAtUri) == true);
 
     private static string Signature(IEnumerable<string> normalizedRefs)
         => string.Join("|", normalizedRefs.Distinct(StringComparer.Ordinal).OrderBy(r => r, StringComparer.Ordinal));

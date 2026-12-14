@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **CI runs the Spaces tests against a real PDS** — all 67 of them, on every pull request and before every release (#253)
 - **Packages are published on the Forgejo feed only** — nuget.org stops at 0.8.0. Add `https://git.grandiras.net/api/packages/Grandiras/nuget/index.json` as a package source (#250)
 
+### Fixed
+
+- **`atproto-lexgen csharp` types references inside a space** — the `at-uri` fields of a space type's collections become `SpaceRecordUri`, which reads `at:space/` addresses. Migration: regenerate, and change a field that refers to a public record back to `AtUri` (#255)
+
 ## [0.8.1] - 2026-12-14
 
 Spaces move from the October alpha to the public beta, which is meant for production and which released PDSes serve (`@atproto/pds` 0.6.0 and later). The beta changed the whole wire format, so the Spaces API breaks in this patch release; everything else stays compatible with 0.8.0.

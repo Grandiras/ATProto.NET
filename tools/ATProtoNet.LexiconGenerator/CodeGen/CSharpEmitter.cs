@@ -52,6 +52,9 @@ public sealed class CSharpEmitter
         public required string Namespace { get; init; }
         public required EmitPlan Plan { get; init; }
 
+        /// <summary>Whether the definition being emitted belongs to records kept in a space.</summary>
+        public bool InSpace { get; set; }
+
         public bool NeedsJson { get; set; }
         public bool NeedsSdkModels { get; set; }
         public bool NeedsSdkIdentity { get; set; }
@@ -100,6 +103,7 @@ public sealed class CSharpEmitter
 
         foreach (var (defName, def) in doc.Defs)
         {
+            ctx.InSpace = plan.IsInSpace(TypeMapper.NormalizeRef($"#{defName}", doc.Id));
             switch (def.Type)
             {
                 case "record":
@@ -559,6 +563,8 @@ public sealed class CSharpEmitter
             default:
             {
                 var mapped = TypeMapper.GetCSharpType(schema, ctx.Nsid, _namespacePrefix);
+                if (ctx.InSpace)
+                    mapped = TypeMapper.InSpace(mapped);
                 if (mapped.Contains("JsonElement", StringComparison.Ordinal))
                     ctx.NeedsJson = true;
                 if (TypeMapper.IsIdentityType(mapped))
@@ -602,6 +608,8 @@ public sealed class CSharpEmitter
                 default:
                 {
                     var mapped = TypeMapper.GetCSharpType(def.Schema, def.Nsid, _namespacePrefix);
+                    if (ctx.InSpace)
+                        mapped = TypeMapper.InSpace(mapped);
                     if (mapped.Contains("JsonElement", StringComparison.Ordinal))
                         ctx.NeedsJson = true;
                     if (mapped.Contains("BlobRef", StringComparison.Ordinal))

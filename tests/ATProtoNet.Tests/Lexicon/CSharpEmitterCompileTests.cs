@@ -236,6 +236,9 @@ public class CSharpEmitterCompileTests
     /// platform assemblies plus the SDK assembly the generated code targets.
     /// </summary>
     private static ImmutableArray<Diagnostic> CompileAll(List<(string Path, string Content)> files)
+        => Compile(files).GetDiagnostics();
+
+    internal static CSharpCompilation Compile(List<(string Path, string Content)> files)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
         var trees = files
@@ -250,14 +253,12 @@ public class CSharpEmitterCompileTests
             .Append(MetadataReference.CreateFromFile(typeof(AtProtoClient).Assembly.Location))
             .ToList();
 
-        var compilation = CSharpCompilation.Create(
+        return CSharpCompilation.Create(
             "LexgenCompileTest",
             trees,
             references,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary,
                 nullableContextOptions: NullableContextOptions.Enable));
-
-        return compilation.GetDiagnostics();
     }
 }

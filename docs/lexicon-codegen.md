@@ -209,9 +209,12 @@ which the space proposal forbids — is left out of the declaration with a `WARN
 `title:lang` are optional: without a `title`, `Title` is `null` and consent screens show the NSID.
 `lint` warns about a `title` longer than the 64 characters the proposal allows.
 
-A field of a record used inside a space that refers to another record there has the format `at-uri`,
-which generates an `AtUri`. That type does not parse `at:space/` addresses, so change the property to
-`SpaceRecordUri`; see [Space addresses inside records](spaces.md#space-addresses-inside-records).
+A record in a space usually refers to others there, by `at:space/` addresses. So the `at-uri` fields of a
+record that a space type lists in its `collections`, and of the objects the record is made of, generate
+`SpaceRecordUri` instead of `AtUri`. That takes both schemas in one run. Two cases still need a property changed
+by hand: a field that refers to a public record, and one in an object that records outside of any space use too,
+which stays an `AtUri` with a warning. `com.atproto.repo.strongRef` reads public addresses only.
+See [Space addresses inside records](spaces.md#space-addresses-inside-records).
 
 ### Permission sets
 

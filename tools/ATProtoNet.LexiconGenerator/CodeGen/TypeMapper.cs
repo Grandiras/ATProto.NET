@@ -215,10 +215,17 @@ public static class TypeMapper
     }
 
     /// <summary>
-    /// Whether a C# type from <see cref="StringType"/>, or a list of one, is <c>SpaceUri</c>, so the
-    /// generated file needs <c>ATProtoNet.Spaces</c>.
+    /// The type a field of a record in a space gets in place of <paramref name="csharpType"/>: such a record
+    /// refers to others in its space, whose <c>at:space/</c> addresses <c>AtUri</c> does not parse.
     /// </summary>
-    public static bool IsSpacesType(string csharpType) => csharpType.Contains("SpaceUri", StringComparison.Ordinal);
+    public static string InSpace(string csharpType) => csharpType.Replace("AtUri", "SpaceRecordUri", StringComparison.Ordinal);
+
+    /// <summary>
+    /// Whether a C# type from <see cref="StringType"/> or <see cref="InSpace"/>, or a list of one, is
+    /// <c>SpaceUri</c> or <c>SpaceRecordUri</c>, so the generated file needs <c>ATProtoNet.Spaces</c>.
+    /// </summary>
+    public static bool IsSpacesType(string csharpType) =>
+        csharpType.Contains("SpaceUri", StringComparison.Ordinal) || csharpType.Contains("SpaceRecordUri", StringComparison.Ordinal);
 
     /// <summary>
     /// Splits an identifier into words on camel-case humps and <c>_</c>/<c>-</c>/<c>.</c> separators.

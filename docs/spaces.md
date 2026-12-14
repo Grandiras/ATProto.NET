@@ -60,7 +60,8 @@ There is no `at://` form of these, and neither the authority nor the author may 
 
 A Lexicon string of format `at-uri` may hold either kind of address, but the SDK's type for it,
 `AtUri`, parses only `at://`. Where a record type is used inside a space, declare a field that points at
-another record there as `SpaceRecordUri`, including in code `atproto-lexgen` generated with an `AtUri`:
+another record there as `SpaceRecordUri`. `atproto-lexgen` does so for the
+[collections of a space type](lexicon-codegen.md#space-type-declarations) it generates in the same run:
 
 ```csharp
 public class Reply : AtProtoRecord, IAtProtoRecord
