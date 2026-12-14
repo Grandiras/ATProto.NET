@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-14
+
 ### Changed
 
 - **CI runs the Spaces tests against a real PDS** — all 67 of them, on every pull request and before every release (#253)

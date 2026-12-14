@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using System.Text.RegularExpressions;
 using ATProtoNet.LexiconGenerator.Schema;
 
 namespace ATProtoNet.LexiconGenerator.CodeGen;
@@ -218,7 +219,7 @@ public static class TypeMapper
     /// The type a field of a record in a space gets in place of <paramref name="csharpType"/>: such a record
     /// refers to others in its space, whose <c>at:space/</c> addresses <c>AtUri</c> does not parse.
     /// </summary>
-    public static string InSpace(string csharpType) => csharpType.Replace("AtUri", "SpaceRecordUri", StringComparison.Ordinal);
+    public static string InSpace(string csharpType) => Regex.Replace(csharpType, @"\bAtUri\b", "SpaceRecordUri");
 
     /// <summary>
     /// Whether a C# type from <see cref="StringType"/> or <see cref="InSpace"/>, or a list of one, is
