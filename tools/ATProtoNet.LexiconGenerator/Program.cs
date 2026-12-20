@@ -850,9 +850,10 @@ public static class Program
                 are the 'main' definition
               - no 'null' type (removed from the Lexicon language)
               - space defs list NSIDs in 'collections', never '*'
-              - permission sets: only repo and rpc permissions (no blob, account or identity),
-                no wildcards, only NSIDs under the set's own namespace, 'action' values from
-                create/update/delete, and an rpc 'aud' of '*' or 'inheritAud' — not both
+              - permission sets: only repo, rpc and space permissions (no blob, account or
+                identity), no wildcards, only NSIDs under the set's own namespace (for space,
+                its 'spaceType'; its collections may be anywhere), known 'action' and 'manage'
+                values, and an rpc 'aud' of '*' or 'inheritAud' — not both
 
             OPTIONS:
                 -i, --input <dir>   Directory containing Lexicon .json files (required)

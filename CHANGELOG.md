@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`atproto-lexgen lint` accepts `space` permissions in permission sets** — it checks them as authorization servers read them (`@atproto/oauth-scopes` 0.6): the space type in the set's namespace, collections from anywhere. Before, it warned that servers ignore them, which failed `--strict` (#258)
+
 ## [0.8.2] - 2026-12-14
 
 ### Changed

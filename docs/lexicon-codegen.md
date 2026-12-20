@@ -304,10 +304,13 @@ atproto-lexgen lint --input ./lexicons
 | a definition type outside the Lexicon vocabulary | warning |
 | a `space` def's `collections` lists NSIDs, never `*`, and its `title` has at most 64 characters | warning |
 | permission sets have `permissions`; a set without a `title` or with no permissions | error / warning |
-| permission sets hold only `repo` and `rpc` permissions: `blob`, `account` and `identity` must be requested directly | error |
+| permission sets hold only `repo`, `rpc` and `space` permissions: `blob`, `account` and `identity` must be requested directly | error |
 | no wildcards in `collection` or `lxm` | error |
 | every `collection` and `lxm` NSID is in the set's own NSID group or below it — `app.example.feed.authPosts` may name `app.example.feed.post`, not `app.example.actor.profile` | error |
 | `action` values are `create`, `update` or `delete`, without repeats | error |
+| a `space` permission names its `spaceType`: an NSID in the set's own group, no wildcard. Its `collection` may come from any namespace, as servers check only the space type | error |
+| a `space` permission's `authority` is `*`, `self` or a DID, its `skey` is `*` or a record key, its `action` values are `read_self`, `read`, `create`, `update` or `delete`, and its `manage` values are `create`, `update` or `delete` | error |
+| a `space` permission's `collection` is `*` | warning |
 | an `rpc` permission has `aud: "*"` or `inheritAud: true` — never a service DID, and never both | error |
 | a resource or parameter authorization servers do not know (they drop the whole permission) | warning |
 

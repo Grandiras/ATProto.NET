@@ -30,11 +30,13 @@ public sealed record LintDiagnostic(LintSeverity Severity, string Nsid, string? 
 /// declarations, and — in most detail — <c>permission-set</c> definitions.
 /// </summary>
 /// <remarks>
-/// Permission sets follow https://atproto.com/specs/permission#permission-sets: only <c>repo</c>
-/// and <c>rpc</c> permissions, no wildcards, only resources under the set's own NSID namespace,
-/// and an <c>rpc</c> audience that is either <c>*</c> or inherited from the <c>include:</c> scope.
-/// An authorization server silently drops a permission that breaks these rules, so each is an
-/// error here rather than a surprise at consent time.
+/// Permission sets follow https://atproto.com/specs/permission#permission-sets: only <c>repo</c>,
+/// <c>rpc</c> and <c>space</c> permissions, no wildcards, only resources under the set's own NSID
+/// namespace, and an <c>rpc</c> audience that is either <c>*</c> or inherited from the
+/// <c>include:</c> scope. A <c>space</c> permission is checked as <c>@atproto/oauth-scopes</c> 0.6
+/// reads it: only its space type has to be in the set's namespace, and its collections may be
+/// anywhere. An authorization server silently drops a permission that breaks these rules, so each
+/// is an error here rather than a surprise at consent time.
 /// </remarks>
 public static class LexiconLinter
 {
@@ -51,6 +53,10 @@ public static class LexiconLinter
     };
 
     private static readonly HashSet<string> RepoActions = new(StringComparer.Ordinal) { "create", "update", "delete" };
+
+    private static readonly string[] SpaceActions = ["read_self", "read", "create", "update", "delete"];
+
+    private static readonly string[] SpaceManageOps = ["create", "update", "delete"];
 
     /// <summary>Lints one document.</summary>
     /// <param name="document">The document.</param>
@@ -161,12 +167,19 @@ public static class LexiconLinter
                     CheckNsids(setNsid, permission.Collection, "collection", Error);
                     CheckActions(permission.Action, Error);
                     CheckNotApplicable(permission, "repo", Warn, ("lxm", permission.Lxm), ("aud", permission.Aud), ("inheritAud", permission.InheritAud));
+                    CheckNotApplicable(permission, "repo", Warn, SpaceOnly(permission));
                     break;
 
                 case "rpc":
                     CheckNsids(setNsid, permission.Lxm, "lxm", Error);
                     CheckAudience(permission, Error);
                     CheckNotApplicable(permission, "rpc", Warn, ("collection", permission.Collection), ("action", permission.Action));
+                    CheckNotApplicable(permission, "rpc", Warn, SpaceOnly(permission));
+                    break;
+
+                case "space":
+                    CheckSpace(setNsid, permission, Error, Warn);
+                    CheckNotApplicable(permission, "space", Warn, ("lxm", permission.Lxm), ("aud", permission.Aud), ("inheritAud", permission.InheritAud));
                     break;
 
                 default:
@@ -202,6 +215,69 @@ public static class LexiconLinter
             else if (!value.StartsWith(group, StringComparison.Ordinal))
                 error($"'{value}' is outside the permission set's namespace '{setNsid.Authority}'");
 
+            if (!seen.Add(value))
+                error($"'{field}' lists '{value}' twice");
+        }
+    }
+
+    private static (string Name, object? Value)[] SpaceOnly(LexiconPermission permission) =>
+    [
+        ("spaceType", permission.SpaceType), ("authority", permission.Authority),
+        ("skey", permission.Skey), ("manage", permission.Manage),
+    ];
+
+    /// <summary>
+    /// A <c>space</c> permission: a space type in the set's own NSID group (the only part an
+    /// authorization server checks against the set's namespace), an authority of <c>*</c>,
+    /// <c>self</c> or a DID, a space key of <c>*</c> or a record key, collections from any
+    /// namespace, and the space actions and manage operations.
+    /// </summary>
+    private static void CheckSpace(Nsid setNsid, LexiconPermission permission, Action<string> error, Action<string> warn)
+    {
+        var spaceType = permission.SpaceType;
+        if (string.IsNullOrEmpty(spaceType))
+            error("'spaceType' is required");
+        else if (spaceType == "*" || spaceType.EndsWith(".*", StringComparison.Ordinal))
+            error($"'spaceType' may not use wildcards in a permission set ('{spaceType}')");
+        else if (!Nsid.TryParse(spaceType, out _))
+            error($"'spaceType' '{spaceType}' is not an NSID");
+        else if (!spaceType.StartsWith(setNsid.Authority + ".", StringComparison.Ordinal))
+            error($"'{spaceType}' is outside the permission set's namespace '{setNsid.Authority}'");
+
+        if (permission.Authority is { } authority && authority != "*" && authority != "self" && !Did.TryParse(authority, out _))
+            error($"'authority' must be '*', 'self' or a DID, not '{authority}'");
+
+        if (permission.Skey is { } skey && skey != "*" && !RecordKey.TryParse(skey, out _))
+            error($"'skey' must be '*' or a record key, not '{skey}'");
+
+        if (permission.Collection is { } collections)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var collection in collections)
+            {
+                if (collection == "*")
+                    warn("'collection' '*' lets the app write any collection in the space; list the collections it writes");
+                else if (!Nsid.TryParse(collection, out _))
+                    error($"'collection' entry '{collection}' is not an NSID");
+                if (!seen.Add(collection))
+                    error($"'collection' lists '{collection}' twice");
+            }
+        }
+
+        CheckValues(permission.Action, "action", SpaceActions, error);
+        CheckValues(permission.Manage, "manage", SpaceManageOps, error);
+    }
+
+    private static void CheckValues(List<string>? values, string field, string[] allowed, Action<string> error)
+    {
+        if (values is null)
+            return;
+
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var value in values)
+        {
+            if (!allowed.Contains(value, StringComparer.Ordinal))
+                error($"'{field}' '{value}' is not one of {string.Join(", ", allowed)}");
             if (!seen.Add(value))
                 error($"'{field}' lists '{value}' twice");
         }

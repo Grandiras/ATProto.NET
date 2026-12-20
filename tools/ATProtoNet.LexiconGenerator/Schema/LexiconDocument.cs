@@ -178,13 +178,29 @@ public sealed class LexiconPermission
     [JsonPropertyName("description")]
     public string? Description { get; set; }
 
-    /// <summary><c>repo</c>: the record collections (NSIDs).</summary>
+    /// <summary><c>repo</c> and <c>space</c>: the record collections (NSIDs).</summary>
     [JsonPropertyName("collection")]
     public List<string>? Collection { get; set; }
 
-    /// <summary><c>repo</c>: the record operations allowed; all of them when absent.</summary>
+    /// <summary><c>repo</c> and <c>space</c>: the record operations allowed; for <c>repo</c> all of them when absent.</summary>
     [JsonPropertyName("action")]
     public List<string>? Action { get; set; }
+
+    /// <summary><c>space</c>: the space type (an NSID).</summary>
+    [JsonPropertyName("spaceType")]
+    public string? SpaceType { get; set; }
+
+    /// <summary><c>space</c>: whose spaces — <c>*</c>, <c>self</c> (the default) or a DID.</summary>
+    [JsonPropertyName("authority")]
+    public string? Authority { get; set; }
+
+    /// <summary><c>space</c>: one space key, or <c>*</c> (the default).</summary>
+    [JsonPropertyName("skey")]
+    public string? Skey { get; set; }
+
+    /// <summary><c>space</c>: the operations on the space itself (<c>create</c>, <c>update</c>, <c>delete</c>).</summary>
+    [JsonPropertyName("manage")]
+    public List<string>? Manage { get; set; }
 
     /// <summary><c>rpc</c>: the XRPC methods (NSIDs).</summary>
     [JsonPropertyName("lxm")]

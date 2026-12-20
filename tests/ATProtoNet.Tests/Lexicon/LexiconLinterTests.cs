@@ -129,15 +129,66 @@ public sealed class LexiconLinterTests
     {
         var diagnostics = LintSet(
             """
-            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.space" },
+            { "type": "permission", "resource": "chat", "lxm": ["com.example.feed.get"] },
             { "type": "permission", "resource": "repo", "collection": ["com.example.feed.post"], "limit": 3 },
-            { "type": "permission", "resource": "repo", "collection": ["com.example.feed.post"], "lxm": ["com.example.feed.get"] }
+            { "type": "permission", "resource": "repo", "collection": ["com.example.feed.post"], "lxm": ["com.example.feed.get"] },
+            { "type": "permission", "resource": "repo", "collection": ["com.example.feed.post"], "spaceType": "com.example.feed.board" },
+            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "aud": "*" }
             """);
 
         Assert.DoesNotContain(diagnostics, d => d.Severity == LintSeverity.Error);
-        AssertWarning(diagnostics, "'space' is not a resource authorization servers know");
+        AssertWarning(diagnostics, "'chat' is not a resource authorization servers know");
         AssertWarning(diagnostics, "unknown parameter 'limit'");
         AssertWarning(diagnostics, "'lxm' does not apply to 'repo' permissions");
+        AssertWarning(diagnostics, "'spaceType' does not apply to 'repo' permissions");
+        AssertWarning(diagnostics, "'aud' does not apply to 'space' permissions");
+    }
+
+    // ── Space permissions in sets ────────────────────────────
+
+    [Fact]
+    public void Lint_SpacePermission_IsClean()
+    {
+        // As @atproto/oauth-scopes 0.6 reads a set: only the space type is checked against the
+        // set's namespace, so a collection of another namespace is fine.
+        var diagnostics = LintSet(
+            """
+            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "authority": "*",
+              "collection": ["com.example.feed.card", "org.other.note"], "action": ["read_self", "create", "update", "delete"] },
+            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "authority": "self",
+              "skey": "3jzfcijpj2z2a", "manage": ["create", "update", "delete"] },
+            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "authority": "did:plc:ewvi7nxzyoun6zhxrhs64oiz", "action": ["read"] },
+            { "type": "permission", "resource": "space", "spaceType": "com.example.feed.board" }
+            """);
+
+        Assert.Empty(diagnostics);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "permission", "resource": "space", "collection": ["com.example.feed.card"] }""", "'spaceType' is required")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "*" }""", "'spaceType' may not use wildcards")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.*" }""", "'spaceType' may not use wildcards")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "not an nsid" }""", "is not an NSID")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.actor.board" }""", "outside the permission set's namespace 'com.example.feed'")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "authority": "anyone" }""", "'authority' must be '*', 'self' or a DID")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "skey": "a/b" }""", "'skey' must be '*' or a record key")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "collection": ["not an nsid"] }""", "'collection' entry 'not an nsid' is not an NSID")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "collection": ["com.example.feed.card", "com.example.feed.card"] }""", "'collection' lists 'com.example.feed.card' twice")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "action": ["write"] }""", "'action' 'write' is not one of read_self, read, create, update, delete")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "action": ["read", "read"] }""", "'action' lists 'read' twice")]
+    [InlineData("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "manage": ["read"] }""", "'manage' 'read' is not one of create, update, delete")]
+    public void Lint_MalformedSpacePermission_IsAnError(string permission, string fragment)
+    {
+        AssertError(LintSet(permission), fragment);
+    }
+
+    [Fact]
+    public void Lint_SpacePermissionWithWildcardCollection_Warns()
+    {
+        var diagnostics = LintSet("""{ "type": "permission", "resource": "space", "spaceType": "com.example.feed.board", "collection": ["*"] }""");
+
+        Assert.DoesNotContain(diagnostics, d => d.Severity == LintSeverity.Error);
+        AssertWarning(diagnostics, "'collection' '*' lets the app write any collection in the space");
     }
 
     [Fact]
