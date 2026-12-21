@@ -140,6 +140,7 @@ public class TypedIdentifierGuardTests
         // Jetstream collection filters accept NSID prefix wildcards (`app.bsky.graph.*`).
         ["ATProtoNet.Streaming.JetstreamConsumerOptions.WantedCollections"] = "NSIDs or NSID prefix wildcards.",
         ["ATProtoNet.Streaming.JetstreamSnapshotRequest.Collections"] = "NSIDs or NSID prefix wildcards.",
+        ["ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef.Collection"] = "An NSID, or `*` for any collection.",
 
         // An archive row is the segment's raw columns, for mirrors and auditors; ToEvent() parses
         // them into the typed event, and a row is often filtered out before that.

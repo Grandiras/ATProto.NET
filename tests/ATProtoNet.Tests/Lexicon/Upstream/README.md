@@ -7,6 +7,7 @@ SDK's hand-written surface against it (see "What the drift test checks" below).
 |---|---|---|
 | [bluesky-social/atproto](https://github.com/bluesky-social/atproto) `lexicons/`, copied unchanged | `app.bsky.*`, `chat.bsky.*`, `com.atproto.*`, `tools.ozone.*` | commit `a7c8604d876a200a1e4fa4aec83d4189ac4f1c12` (2026-10-02, "Version packages (#5566)") |
 | The same repository: `com.atproto.space.*`, `com.atproto.personalspace.*`, `com.atproto.memberspace.*`, `com.atproto.managedspace.*` and `com.atproto.server.reserveKemKey` | permissioned data | commit `fd0f815af7cbbd4db21301449e1036ae70e2c2ce` (2026-11-30, "Version packages (#6083)", the `@atproto/pds@0.6.0` release) |
+| The group host's repository ([knotless.dev/chadtmiller.com/group-host](https://knotless.dev/chadtmiller.com/group-host)) `lexicons/org/atgrp/`, copied unchanged | `org.atgrp.*` (Atmosphere Groups) | commit `538c4f5cf3e0977852679e29f6ca2b3e53e52b13` (2026-12-08, "Release 0.15.0") |
 | The `com.atproto.lexicon.schema` records of the `standard.site` Lexicon authority (`_lexicon.standard.site` → `did:plc:re3ebnp5v7ffagz6rb6xfei4`) | `site.standard.*` | the record CIDs below |
 
 - **Fetched:** 2026-10-05.
@@ -16,6 +17,11 @@ SDK's hand-written surface against it (see "What the drift test checks" below).
   schemas are also in the atproto repository under its license.
 - Permissioned data was added on 2026-12-14, ahead of a full refresh, which will bring everything
   back to one commit.
+- `org.atgrp.*` was added on 2026-12-20. It comes from the group host's repository rather than
+  the schema records `atgrp.org` publishes (`_lexicon.atgrp.org` → `did:plc:4pt2cnpyvfgn5b7uxwn2shwv`),
+  because those lag behind the release (on 2026-12-20 they lacked `org.atgrp.role`'s `bot` and part
+  of `org.atgrp.authParticipate`) and leave out `org.atgrp.internal.*`, which a group host serves
+  and its own console calls. The repository is dual MIT / Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`).
 - `app.bsky.notification.getGroupedNotifications` is in the snapshot but deliberately not modeled:
   its Lexicon is flagged unstable ("DO NOT USE THIS ENDPOINT WHILE THIS NOTE IS HERE"). The drift
   test checks the SDK against upstream, not the reverse, so it needs no allow-list entry.
@@ -40,9 +46,10 @@ Do not edit the files by hand.
 
 ```bash
 tests/ATProtoNet.Tests/Lexicon/Upstream/refresh.sh <atproto commit>   # usually the current main
+tests/ATProtoNet.Tests/Lexicon/Upstream/refresh.sh <atproto commit> <group-host commit>   # to move org.atgrp.* too
 ```
 
-The script (needs `curl`, `tar` and `jq`) replaces `lexicons/` and prints the commit and the
+The script (needs `curl`, `tar`, `jq` and `git`) replaces `lexicons/` and prints the commits and the
 `site.standard` record CIDs; update the tables above with them and the fetch date. Then run the
 unit tests. Each drift failure is an upstream change: model it, or add a commented allow-list
 entry in `LexiconDriftTests.Allowlists.cs` saying why the SDK differs.

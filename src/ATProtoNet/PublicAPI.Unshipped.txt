@@ -1,1 +1,363 @@
 #nullable enable
+ATProtoNet.AtProtoClient.Groups.get -> ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient!
+ATProtoNet.Auth.OAuth.OAuthAuthorizationOptions.Scope.get -> string?
+ATProtoNet.Auth.OAuth.OAuthAuthorizationOptions.Scope.set -> void
+ATProtoNet.Auth.OAuth.OAuthClient.ProvisionGroupAsync(System.Uri! hostUrl, string! founderServiceAuth, ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.<Clone>$() -> ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.AtmosphereGroupHost(System.Uri! Endpoint, ATProtoNet.Identity.Did! ServiceDid) -> void
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Deconstruct(out System.Uri! Endpoint, out ATProtoNet.Identity.Did! ServiceDid) -> void
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Endpoint.get -> System.Uri!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Endpoint.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Equals(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost? other) -> bool
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Proxy.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.ServiceDid.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.ServiceDid.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.AddFounderAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! did, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.CancelJoinRequestAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.DenyJoinRequestAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, ATProtoNet.Identity.Did! member, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.EnumerateMembersAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, int? pageSize = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IAsyncEnumerable<ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.GetGroupAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.LeaveGroupAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.ListJoinRequestsAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.ListMembersAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, string? query = null, int? limit = null, string? cursor = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.RequestJoinAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Identity.Did! group, string? message = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse!>!
+ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupsClient.RequestJoinAsync(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost! host, ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest! request, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse!>!
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.GetGroupResponse() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Group.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed!
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Group.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.JoinRequests.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest!>?
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.JoinRequests.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Roles.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView!>?
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Roles.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Spaces.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView!>?
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Spaces.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.Did.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.Did.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.GroupActorView() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.Handle.get -> ATProtoNet.Identity.Handle?
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.Handle.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord
+ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.CreatedAt.get -> ATProtoNet.Identity.AtDatetime
+ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.CreatedAt.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.GroupConfirmationRecord() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.Type.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinPolicy
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Actor.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupActorView?
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Actor.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.CreatedAt.get -> ATProtoNet.Identity.AtDatetime
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.CreatedAt.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.GroupJoinRequest() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Member.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Member.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Message.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest.Message.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupJoinStatus
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView.Actor.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupActorView!
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView.Actor.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView.GroupMemberView() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView.Roles.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView.Roles.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.CreatedAt.get -> ATProtoNet.Identity.AtDatetime
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.CreatedAt.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.GroupMembershipRecord() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.Roles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.Roles.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.Type.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.GroupPolicyGrant() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Permissions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Permissions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Read.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Read.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Role.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Role.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Write.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant.Write.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef.Cid.get -> ATProtoNet.Identity.Cid!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef.Cid.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef.GroupRecordRef() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef.Uri.get -> ATProtoNet.Spaces.SpaceRecordUri!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef.Uri.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.CanAssign.get -> System.Collections.Generic.IReadOnlyList<string!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.CanAssign.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Default.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Default.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Description.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Description.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.DisplayName.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.DisplayName.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.GroupRoleRecord() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Permissions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Permissions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Type.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef.GroupRoleRef() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef.Role.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef.Role.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Default.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Default.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Description.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Description.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.GroupRoleView() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Key.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Key.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Name.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Name.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoles
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.Grants.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupPolicyGrant!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.Grants.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.GroupSpacePolicy() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.PublicRead.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.PublicRead.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.Unlisted.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy.Unlisted.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.GroupSpaceView() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.Policy.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupSpacePolicy?
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.Policy.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.SpaceType.get -> ATProtoNet.Identity.Nsid!
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.SpaceType.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.Uri.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceView.Uri.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Deactivated.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Deactivated.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Description.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Description.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Did.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Did.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.DisplayName.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.DisplayName.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.GroupViewDetailed() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Handle.get -> ATProtoNet.Identity.Handle!
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Handle.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.JoinPolicy.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.JoinPolicy.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.MemberCount.get -> int?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.MemberCount.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Members.get -> ATProtoNet.Spaces.SpaceUri?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Members.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Meta.get -> ATProtoNet.Spaces.SpaceUri?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Meta.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Equals(ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse? other) -> bool
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.ListGroupJoinRequestsResponse() -> void
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Requests.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest!>!
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Requests.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Equals(ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse? other) -> bool
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.ListGroupMembersResponse() -> void
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Members.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView!>!
+ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Members.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Description.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Description.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.DisplayName.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.DisplayName.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Handle.get -> ATProtoNet.Identity.Handle!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Handle.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.JoinPolicy.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.JoinPolicy.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.MetaPublicRead.get -> bool?
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.MetaPublicRead.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.ProvisionGroupRequest() -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Scope.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Scope.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Stewards.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Identity.Did!>?
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionGroupRequest.Stewards.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.<Clone>$() -> ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Deconstruct(out ATProtoNet.Identity.Did! Did, out ATProtoNet.Spaces.SpaceUri! Meta, out ATProtoNet.Spaces.SpaceUri! Members, out ATProtoNet.Auth.OAuthSession! Session) -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Did.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Did.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Equals(ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup? other) -> bool
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Members.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Members.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Meta.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Meta.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.ProvisionedGroup(ATProtoNet.Identity.Did! Did, ATProtoNet.Spaces.SpaceUri! Meta, ATProtoNet.Spaces.SpaceUri! Members, ATProtoNet.Auth.OAuthSession! Session) -> void
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Session.get -> ATProtoNet.Auth.OAuthSession!
+ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Session.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Group.get -> ATProtoNet.Identity.Did!
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Group.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Invite.get -> ATProtoNet.Spaces.SpaceRecordUri?
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Invite.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Message.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.Message.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupRequest.RequestJoinGroupRequest() -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.IsAdmitted.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Membership.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupRecordRef?
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Membership.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Request.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest?
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Request.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.RequestJoinGroupResponse() -> void
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Status.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.RequestJoinGroupResponse.Status.init -> void
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.GroupNotFound = "GroupNotFound" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.HandleTaken = "HandleTaken" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.InvalidInvite = "InvalidInvite" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.InvalidScope = "InvalidScope" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.JoinClosed = "JoinClosed" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.JoinRequestNotFound = "JoinRequestNotFound" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.LastConfigurer = "LastConfigurer" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.NotAMember = "NotAMember" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.NotAllowed = "NotAllowed" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.RoleInUse = "RoleInUse" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupErrors.UntrustedApp = "UntrustedApp" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.ServiceFragment = "#atgrp" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupJoinPolicy.Approval = "approval" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupJoinPolicy.Invite = "invite" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupJoinPolicy.Open = "open" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupJoinStatus.Admitted = "admitted" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupJoinStatus.Pending = "pending" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupRoles.Admin = "admin" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupRoles.MaxIdLength = 64 -> int
+const ATProtoNet.Lexicon.Org.Atgrp.GroupRoles.Member = "member" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupRoles.MinIdLength = 3 -> int
+override ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.GetHashCode() -> int
+override ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.ToString() -> string!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.<Clone>$() -> ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.GetHashCode() -> int
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest!>!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.<Clone>$() -> ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.GetHashCode() -> int
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Items.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView!>!
+override ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.ToString() -> string!
+override ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.Equals(object? obj) -> bool
+override ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.GetHashCode() -> int
+override ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.ToString() -> string!
+override sealed ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest!>? other) -> bool
+override sealed ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.Equals(ATProtoNet.Models.CursorPage<ATProtoNet.Lexicon.Org.Atgrp.GroupMemberView!>? other) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.DescribeAsync(System.Uri! endpoint, System.Net.Http.HttpClient? httpClient = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost!>!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.ResolveAsync(ATProtoNet.Identity.Did! group, ATProtoNet.Identity.IDidResolver! didResolver, System.Net.Http.HttpClient? httpClient = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost!>!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.operator !=(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost? left, ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost.operator ==(ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost? left, ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupHost? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.Inbox(ATProtoNet.Identity.Did! person) -> ATProtoNet.Spaces.SpaceUri!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.InboxType.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.Members(ATProtoNet.Identity.Did! group) -> ATProtoNet.Spaces.SpaceUri!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.MembersType.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.Meta(ATProtoNet.Identity.Did! group) -> ATProtoNet.Spaces.SpaceUri!
+static ATProtoNet.Lexicon.Org.Atgrp.AtmosphereGroupSpaces.MetaType.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.Collection.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.GroupConfirmationRecord.Key.get -> ATProtoNet.Identity.RecordKey!
+static ATProtoNet.Lexicon.Org.Atgrp.GroupMembershipRecord.Collection.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Collection.get -> ATProtoNet.Identity.Nsid!
+static ATProtoNet.Lexicon.Org.Atgrp.GroupRoles.IsValidId(string? id) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.operator !=(ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse? left, ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse.operator ==(ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse? left, ATProtoNet.Lexicon.Org.Atgrp.ListGroupJoinRequestsResponse? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.operator !=(ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse? left, ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse.operator ==(ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse? left, ATProtoNet.Lexicon.Org.Atgrp.ListGroupMembersResponse? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.operator !=(ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup? left, ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup? right) -> bool
+static ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup.operator ==(ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup? left, ATProtoNet.Lexicon.Org.Atgrp.ProvisionedGroup? right) -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Bindings.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding!>?
+ATProtoNet.Lexicon.Org.Atgrp.GetGroupResponse.Bindings.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupActions
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.CanCreateGroup.get -> bool?
+ATProtoNet.Lexicon.Org.Atgrp.GroupActorView.CanCreateGroup.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef
+ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef.Collection.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef.Collection.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef.GroupCollectionRef() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Actions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Actions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.CanAssign.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.CanAssign.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.GroupRoleBinding() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Permissions.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Permissions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.RepoCollections.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupCollectionRef!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.RepoCollections.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Role.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleBinding.Role.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Bot.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRecord.Bot.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Bot.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupRoleView.Bot.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.CreatedAt.get -> ATProtoNet.Identity.AtDatetime?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.CreatedAt.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.GroupRule() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Rkey.get -> ATProtoNet.Identity.RecordKey!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Rkey.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Text.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Text.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Title.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupRule.Title.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef.Actions.get -> System.Collections.Generic.IReadOnlyList<string!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef.Actions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef.GroupScopeRef() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef.Scope.get -> string!
+ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef.Scope.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceRef
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceRef.GroupSpaceRef() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceRef.Space.get -> ATProtoNet.Spaces.SpaceUri!
+ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceRef.Space.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Address.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Address.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Avatar.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Avatar.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Domain.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Domain.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Labels.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.App.Bsky.Labeler.LabelValueDefinition!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Labels.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Rules.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRule!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Rules.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Viewer.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Viewer.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Website.get -> string?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewDetailed.Website.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Accepted.get -> bool?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Accepted.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Actions.get -> System.Collections.Generic.IReadOnlyList<string!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Actions.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Grantable.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupScopeRef!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Grantable.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.GroupViewerState() -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.LabelSpaces.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupSpaceRef!>?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.LabelSpaces.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Member.get -> bool
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Member.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Request.get -> ATProtoNet.Lexicon.Org.Atgrp.GroupJoinRequest?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Request.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Roles.get -> System.Collections.Generic.IReadOnlyList<ATProtoNet.Lexicon.Org.Atgrp.GroupRoleRef!>!
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Roles.init -> void
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Steward.get -> bool?
+ATProtoNet.Lexicon.Org.Atgrp.GroupViewerState.Steward.init -> void
+const ATProtoNet.Auth.OAuth.AtProtoScopes.PermissionSets.GroupsManageAdmin = "org.atgrp.authManageAdmin" -> string!
+const ATProtoNet.Auth.OAuth.AtProtoScopes.PermissionSets.GroupsManageBasic = "org.atgrp.authManageBasic" -> string!
+const ATProtoNet.Auth.OAuth.AtProtoScopes.PermissionSets.GroupsManageMembers = "org.atgrp.authManageMembers" -> string!
+const ATProtoNet.Auth.OAuth.AtProtoScopes.PermissionSets.GroupsModerate = "org.atgrp.authModerate" -> string!
+const ATProtoNet.Auth.OAuth.AtProtoScopes.PermissionSets.GroupsParticipate = "org.atgrp.authParticipate" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.Admit = "admit" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.Eject = "eject" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.GroupConfigure = "group.configure" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.Invite = "invite" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.Label = "label" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.ModRead = "mod.read" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.ModResolve = "mod.resolve" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.RoleAssign = "role.assign" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.SpaceConfigure = "space.configure" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.SpaceCreate = "space.create" -> string!
+const ATProtoNet.Lexicon.Org.Atgrp.GroupActions.SpaceDelete = "space.delete" -> string!

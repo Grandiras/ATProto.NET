@@ -597,8 +597,8 @@ public static class AtProtoScopes
 
     /// <summary>
     /// The NSIDs of published permission sets, for use with <see cref="Include"/>: Bluesky's
-    /// <c>app.bsky.auth*</c> and <c>chat.bsky.authFullChatClient</c>, and Standard.site's
-    /// <c>site.standard.auth*</c>.
+    /// <c>app.bsky.auth*</c> and <c>chat.bsky.authFullChatClient</c>, Standard.site's
+    /// <c>site.standard.auth*</c>, and Atmosphere Groups' <c>org.atgrp.auth*</c>.
     /// </summary>
     /// <remarks>
     /// An authorization server resolves each set from the Lexicon its authority publishes, so an
@@ -648,6 +648,27 @@ public static class AtProtoScopes
 
         /// <summary>Standard.site: manage publication subscriptions and document recommendations.</summary>
         public const string StandardSiteSocial = "site.standard.authSocial";
+
+        /// <summary>
+        /// Atmosphere Groups, for a person's own session: read their groups' spaces, confirm a
+        /// membership, ask to join, leave, and report and appeal to a group's moderators.
+        /// </summary>
+        public const string GroupsParticipate = "org.atgrp.authParticipate";
+
+        /// <summary>Atmosphere Groups, for a group's session: edit the group's profile and rules.</summary>
+        public const string GroupsManageBasic = "org.atgrp.authManageBasic";
+
+        /// <summary>Atmosphere Groups, for a group's session: manage its members, their roles and invites, and join requests.</summary>
+        public const string GroupsManageMembers = "org.atgrp.authManageMembers";
+
+        /// <summary>
+        /// Atmosphere Groups, for a group's session: everything in its meta and members spaces,
+        /// its roles and what each may do included, and its moderation.
+        /// </summary>
+        public const string GroupsManageAdmin = "org.atgrp.authManageAdmin";
+
+        /// <summary>Atmosphere Groups, for a group's session: label content, remove members and review reports.</summary>
+        public const string GroupsModerate = "org.atgrp.authModerate";
     }
 
     // ─── Helpers ────────────────────────────────────────────────────────

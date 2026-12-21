@@ -38,7 +38,7 @@ ATProto.NET is split into five runtime packages plus one `dotnet tool`. They lay
 
 | Package | Role |
 |---------|------|
-| **`ATProtoNet`** | Core SDK, zero ASP.NET dependency. `AtProtoClient` composes per-Lexicon-domain sub-clients (`Server`, `Repo`, `Identity`, `Sync`, `Admin`, `Label`, `Moderation`, `Space`, `Memberspace`, `Managedspace`, `Temp`, `Lexicon`, `Bsky`, `Chat`, `Ozone`, `Site`) around one internal XRPC transport, exposed to sub-clients of other Lexicons as `IXrpcTransport`. Custom records flow through `RecordCollection<T>` / `GetCollection<T>()`; custom XRPC through `QueryAsync` / `ProcedureAsync`. Also: the OAuth client, identity resolution, the firehose, label-stream and Jetstream consumers, the Tap client, repository structures, labels, and the Spaces client and syncer. |
+| **`ATProtoNet`** | Core SDK, zero ASP.NET dependency. `AtProtoClient` composes per-Lexicon-domain sub-clients (`Server`, `Repo`, `Identity`, `Sync`, `Admin`, `Label`, `Moderation`, `Space`, `Memberspace`, `Managedspace`, `Temp`, `Lexicon`, `Bsky`, `Chat`, `Ozone`, `Site`, `Groups`) around one internal XRPC transport, exposed to sub-clients of other Lexicons as `IXrpcTransport`. Custom records flow through `RecordCollection<T>` / `GetCollection<T>()`; custom XRPC through `QueryAsync` / `ProcedureAsync`. Also: the OAuth client, identity resolution, the firehose, label-stream and Jetstream consumers, the Tap client, repository structures, labels, and the Spaces client and syncer. |
 | **`ATProtoNet.Server`** | ASP.NET Core integration: `AddAtProto()` and the `IAtProtoBuilder` the rest hangs off (`WithOAuth` for the OAuth cookie login with `MapAtProtoOAuth`, `WithClientFactory` for `IAtProtoClientFactory`, the session store, `WithHealthCheck`), service auth (`AddAtProtoServiceAuth`), the in-memory default and file `IAtProtoSessionStore`s, server-side XRPC handler routing, the label endpoint, the Tap webhook, the [space server](spaces.md#serving-a-space) (`AddAtProtoSpaces`), and .NET Aspire client integration (`AddAtProtoClient` with a health check). No NuGet dependency beyond the core package and the ASP.NET Core shared framework. |
 | **`ATProtoNet.Server.EntityFrameworkCore`** | The EF Core stores, namespace `ATProtoNet.Server.EntityFrameworkCore`: the encrypted session store (`WithEfCoreSessionStore<T>()`), the single-use token replay store (`AddAtProtoEfCoreJtiReplayStore<T>()`), the space server's stores, and Sync 1.1 repository state, each with its `DbContext` and `Configure…Model` helper. |
 | **`ATProtoNet.Blazor`** | Blazor components: `LoginForm`, and `FeedView`, `PostCard`, `ProfileCard` and `ComposePost`, which act as the signed-in user through `AddAtProtoBlazor()`. |
@@ -71,6 +71,7 @@ ATProto.NET/
 │   │       ├── Com/AtProto/                     # Admin, Identity, Label, Lexicon, Moderation, Repo, Server, Space, Memberspace, Managedspace, Sync, Temp
 │   │       ├── App/Bsky/                        # Actor, AgeAssurance, Bookmark, Draft, Embed, Feed, Graph, Labeler, Notification, RichText, Unspecced, Video
 │   │       ├── Chat/Bsky/                       # Actor, Convo, Embed, Group, Moderation, Notification
+│   │       ├── Org/Atgrp/                       # Atmosphere Groups: one client and its models
 │   │       ├── Site/Standard/                   # Document, Graph, Publication
 │   │       └── Tools/Ozone/                     # Communication, Hosting, Moderation, Queue, Report, Safelink, Server, Set, Setting, Signature, Team, Verification
 │   ├── ATProtoNet.Server/                       # ASP.NET Core integration
@@ -114,7 +115,7 @@ Lexicon/<TopDomain>/<SubDomain>/<Service>/
     <Service>Models.cs    # DTOs / records
 ```
 
-Examples: `Lexicon/Com/AtProto/Repo/{RepoClient.cs, RepoModels.cs}`, `Lexicon/App/Bsky/Feed/{FeedClient.cs, FeedModels.cs}`. The five top-level domains are `Com/AtProto/*`, `App/Bsky/*`, `Chat/Bsky/*`, `Site/Standard/*`, and `Tools/Ozone/*`. New Lexicons should follow this pattern and register as a property on `AtProtoClient`.
+Examples: `Lexicon/Com/AtProto/Repo/{RepoClient.cs, RepoModels.cs}`, `Lexicon/App/Bsky/Feed/{FeedClient.cs, FeedModels.cs}`. The six top-level domains are `Com/AtProto/*`, `App/Bsky/*`, `Chat/Bsky/*`, `Org/Atgrp/*` (Atmosphere Groups, one client and its models), `Site/Standard/*`, and `Tools/Ozone/*`. New Lexicons should follow this pattern and register as a property on `AtProtoClient`.
 
 Spaces follow the same pattern for their three namespaces (`Space`, `Memberspace` and `Managedspace` under `Lexicon/Com/AtProto/`), but the protocol machinery — space URIs, the `LtHash` set hash and commits, the key-bound credentials and their HTTP message signatures, the MACs, the repo archives, and the syncer — lives outside the Lexicon tree under `Spaces/`, since none of it is a wrapper over an XRPC endpoint. See [Spaces (Permissioned Data)](spaces.md).
 

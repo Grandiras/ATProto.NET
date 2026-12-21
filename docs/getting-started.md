@@ -121,6 +121,7 @@ of each client list its methods.
 | `Chat` | `chat.bsky.*` | [Chat & Direct Messages](chat.md) |
 | `Ozone` | `tools.ozone.*` | [Ozone Moderation](ozone.md) |
 | `Site` | `site.standard.*` | [Standard.site](standard-site.md) |
+| `Groups` | `org.atgrp.*`: joining, reading and running Atmosphere groups | [Atmosphere Groups](groups.md) |
 
 ### Pagination
 

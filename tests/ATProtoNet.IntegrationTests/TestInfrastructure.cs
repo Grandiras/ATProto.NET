@@ -29,6 +29,12 @@ public enum IntegrationRequirement
     /// accounts. See <c>docs/testing-spaces.md</c>.
     /// </summary>
     Spaces,
+
+    /// <summary>
+    /// A group host beside the Spaces PDS (<c>ATPROTO_GROUP_HOST_URL</c>), on the same PLC, making groups
+    /// for any client and without an invite, as run.sh starts it.
+    /// </summary>
+    Groups,
 }
 
 /// <summary>
@@ -47,6 +53,7 @@ internal static class IntegrationRequirements
             IntegrationRequirement.Jetstream => JetstreamReason(),
             IntegrationRequirement.JetstreamArchive => JetstreamArchiveReason(),
             IntegrationRequirement.Spaces => SpacesReason(),
+            IntegrationRequirement.Groups => GroupsReason(),
             _ => throw new ArgumentOutOfRangeException(nameof(requirement), requirement, null),
         };
 
@@ -131,6 +138,11 @@ internal static class IntegrationRequirements
 
         return null;
     }
+
+    private static string? GroupsReason() => SpacesReason() ?? (string.IsNullOrEmpty(TestConfig.GroupHostUrl)
+        ? "Group tests require ATPROTO_GROUP_HOST_URL: a group host on the Spaces PDS's PLC, with " +
+          "INVITE_REQUIRED=false and PROVISIONING_CLIENTS=* (run.sh starts one; see docs/testing-spaces.md)."
+        : null);
 }
 
 /// <summary>
@@ -176,6 +188,20 @@ public static class TestConfig
     /// <summary>The PDS the space tests run against, which is also the space authority's host.</summary>
     public static string SpacesPdsUrl =>
         Environment.GetEnvironmentVariable("ATPROTO_SPACES_PDS_URL") ?? PdsUrl;
+
+    /// <summary>
+    /// The group host for the group tests (<c>ATPROTO_GROUP_HOST_URL</c>), such as
+    /// <c>http://localhost:2600</c>; none by default.
+    /// </summary>
+    public static string GroupHostUrl =>
+        Environment.GetEnvironmentVariable("ATPROTO_GROUP_HOST_URL") ?? "";
+
+    /// <summary>
+    /// The group host's handle domain (<c>ATPROTO_GROUP_HANDLE_DOMAIN</c>, its <c>HANDLE_DOMAIN</c>);
+    /// <c>.groups.test</c> by default.
+    /// </summary>
+    public static string GroupHandleDomain =>
+        Environment.GetEnvironmentVariable("ATPROTO_GROUP_HANDLE_DOMAIN") ?? ".groups.test";
 
     /// <summary>
     /// The PLC directory the space PDS registers its accounts with.

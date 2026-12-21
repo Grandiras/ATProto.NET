@@ -29,6 +29,10 @@ podman run --rm -v "$PWD":/src:ro,z --entrypoint sh \
 
 `tests/ATProtoNet.IntegrationTests/run.sh` starts the PLC directory and the PDS inside the PDS's own image and
 runs the tests there too. They have to share one `localhost`, because the PDS calls services the tests host.
+On linux/amd64 it also starts the reference [Atmosphere Groups](groups.md) host, `group-host` 0.15.0, on port
+2600, for `AtmosphereGroupsTests`. That host is a glibc binary and the PDS image is Alpine, so the script takes
+the binary and the four libraries it links from two of the host's image layers (pinned by digest, about 41 MB) and runs
+it on its own loader. Its image is amd64 only; elsewhere the script says so and leaves those tests out.
 
 To keep a network running between test runs, stand one up yourself, as follows.
 
@@ -84,6 +88,8 @@ dotnet test tests/ATProtoNet.IntegrationTests/ --filter "FullyQualifiedName~Spac
 | `ATPROTO_SPACES_PDS_URL` | The PDS, when it is another than `ATPROTO_PDS_URL`. Default `http://localhost:2583` |
 | `ATPROTO_PLC_URL` | The PLC directory that PDS registers accounts with. Default `http://localhost:2582` |
 | `ATPROTO_PDS_ADMIN_PASSWORD` | Provisions and deletes the test accounts |
+| `ATPROTO_GROUP_HOST_URL` | A group host on the same PLC, with `INVITE_REQUIRED=false` and `PROVISIONING_CLIENTS=*`, for `AtmosphereGroupsTests`. None by default, which skips them |
+| `ATPROTO_GROUP_HANDLE_DOMAIN` | That host's `HANDLE_DOMAIN`. Default `.groups.test` |
 | `ATPROTO_REQUIRE_INTEGRATION` | `1` makes a missing prerequisite a failure instead of a skip. `dotnet test --filter` succeeds when every matched test skips, so set it in a job that is meant to run them |
 
 [`samples/SpacesSample`](../samples/SpacesSample/Program.cs) runs against the same network, with
@@ -121,6 +127,7 @@ others read, and an **outsider** the authority must refuse. Every test creates i
 | `SpaceDeletionTests` | What a deleted space leaves, clearing it, creating it again, and importing exported archives |
 | `SpaceRepoUpdateNotifierTests` | An SDK repo host reporting writes to the reference authority, and what that refuses |
 | `SpaceServerTests` | An SDK authority with a member on the reference PDS, revocation included, and an SDK repo host in a space of the reference authority |
+| `AtmosphereGroupsTests` | A group an app starts with `ProvisionGroupAsync`, its session refreshed at the host, a space under `org.atgrp.policy`, a person asking to join through their PDS, admitted, confirming, writing in the space and leaving |
 
 Not covered, because it takes a credential's ten minutes: the notice that a registration expired.
 

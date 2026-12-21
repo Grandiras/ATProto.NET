@@ -1,6 +1,7 @@
 namespace ATProtoNet.Tests.Lexicon.Upstream;
 
 using AtProto = ATProtoNet.Lexicon.Com.AtProto;
+using Atgrp = ATProtoNet.Lexicon.Org.Atgrp;
 using Bsky = ATProtoNet.Lexicon.App.Bsky;
 using Chat = ATProtoNet.Lexicon.Chat.Bsky;
 using DataModel = ATProtoNet.Models;
@@ -152,6 +153,31 @@ public partial class LexiconDriftTests
         [typeof(Ozone.Safelink.SafelinkEvent)] = "tools.ozone.safelink.defs#event",
         [typeof(Ozone.Setting.SettingOption)] = "tools.ozone.setting.defs#option",
         [typeof(Ozone.Hosting.AccountHistoryEvent)] = "tools.ozone.hosting.getAccountHistory#event",
+
+        [typeof(Atgrp.GroupPolicyGrant)] = "org.atgrp.policy#grant",
+        [typeof(Atgrp.GroupJoinRequest)] = "org.atgrp.defs#joinRequest",
+        [typeof(Atgrp.GroupRecordRef)] = "com.atproto.repo.strongRef",
+        [typeof(Atgrp.RequestJoinGroupRequest)] = "org.atgrp.requestJoin#input",
+        [typeof(Atgrp.RequestJoinGroupResponse)] = "org.atgrp.requestJoin#output",
+        // leaveGroup and cancelJoinRequest take the same input, a group's DID.
+        [typeof(Atgrp.GroupRequest)] = "org.atgrp.leaveGroup#input",
+        [typeof(Atgrp.ListGroupJoinRequestsResponse)] = "org.atgrp.listJoinRequests#output",
+        [typeof(Atgrp.AddFounderRequest)] = "org.atgrp.internal.addFounder#input",
+        [typeof(Atgrp.GetGroupResponse)] = "org.atgrp.internal.getGroup#output",
+        [typeof(Atgrp.ListGroupMembersResponse)] = "org.atgrp.internal.listMembers#output",
+        [typeof(Atgrp.ProvisionGroupInput)] = "org.atgrp.internal.provisionGroup#input",
+        [typeof(Atgrp.ProvisionGroupOutput)] = "org.atgrp.internal.provisionGroup#output",
+        [typeof(Atgrp.ProvisionGroupSteward)] = "org.atgrp.internal.defs#accountRef",
+        [typeof(Atgrp.GroupActorView)] = "org.atgrp.internal.defs#actorView",
+        [typeof(Atgrp.GroupMemberView)] = "org.atgrp.internal.defs#memberView",
+        [typeof(Atgrp.GroupRoleRef)] = "org.atgrp.internal.defs#roleRef",
+        [typeof(Atgrp.GroupRoleView)] = "org.atgrp.internal.defs#roleView",
+        [typeof(Atgrp.GroupSpaceView)] = "org.atgrp.internal.defs#spaceView",
+        [typeof(Atgrp.GroupViewerState)] = "org.atgrp.internal.defs#viewerState",
+        [typeof(Atgrp.GroupRoleBinding)] = "org.atgrp.internal.defs#roleBinding",
+        [typeof(Atgrp.GroupSpaceRef)] = "org.atgrp.internal.defs#spaceRef",
+        [typeof(Atgrp.GroupScopeRef)] = "org.atgrp.internal.defs#scopeRef",
+        [typeof(Atgrp.GroupCollectionRef)] = "org.atgrp.internal.defs#collectionRef",
     };
 
     /// <summary>
@@ -293,6 +319,9 @@ public partial class LexiconDriftTests
         ("ATProtoNet.Lexicon.Chat.Bsky.Group.RequestJoinStatus", "chat.bsky.group.requestJoin#output:status"),
         ("ATProtoNet.Lexicon.Chat.Bsky.Notification.ChatPreferenceInclude", "chat.bsky.notification.defs#chatPreference:include"),
         ("ATProtoNet.Lexicon.Com.AtProto.Moderation.ReportReasons", "com.atproto.moderation.defs#reasonType"),
+        ("ATProtoNet.Lexicon.Org.Atgrp.GroupActions", "org.atgrp.internal.defs#action"),
+        ("ATProtoNet.Lexicon.Org.Atgrp.GroupJoinPolicy", "org.atgrp.internal.defs#joinPolicy"),
+        ("ATProtoNet.Lexicon.Org.Atgrp.GroupJoinStatus", "org.atgrp.requestJoin#output:status"),
         ("ATProtoNet.Lexicon.Com.AtProto.Sync.AccountHostingStatus", "com.atproto.sync.getRepoStatus#output:status"),
         ("ATProtoNet.Lexicon.Com.AtProto.Sync.HostStatus", "com.atproto.sync.defs#hostStatus"),
         ("ATProtoNet.Lexicon.Tools.Ozone.Hosting.AccountHistoryEventType", "tools.ozone.hosting.getAccountHistory#params:events"),

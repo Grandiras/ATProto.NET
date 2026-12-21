@@ -436,6 +436,14 @@ public sealed class OAuthAuthorizationOptions
     public const int MaxAppStateLength = 4096;
 
     /// <summary>
+    /// The scopes to request in this authorization instead of <see cref="OAuthOptions.Scope"/>, for an
+    /// application that signs in to different kinds of account: its users with one scope, and a group
+    /// (Atmosphere Groups) with another. Must include <c>atproto</c>, and every scope must be one the
+    /// client metadata declares.
+    /// </summary>
+    public string? Scope { get; set; }
+
+    /// <summary>
     /// The requester id for a remote address: an IPv4 address as is (an IPv4-mapped IPv6 address
     /// as its IPv4 form), and an IPv6 address by its /64 prefix, the block a single subscriber is
     /// usually given, so one subscriber cannot mint unlimited requesters.

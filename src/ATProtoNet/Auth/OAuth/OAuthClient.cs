@@ -1,7 +1,12 @@
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using ATProtoNet.Http;
 using ATProtoNet.Identity;
+using ATProtoNet.Lexicon.Org.Atgrp;
+using ATProtoNet.Serialization;
+using ATProtoNet.Spaces;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -133,8 +138,9 @@ public sealed class OAuthClient : IDisposable
     /// <returns>The authorization URL, the <c>state</c> the callback will carry, and its expiry.</returns>
     /// <exception cref="ArgumentException">
     /// <paramref name="redirectUri"/> is not an absolute HTTPS URL (or HTTP on a loopback address),
-    /// or the options' <see cref="OAuthAuthorizationOptions.AppState"/> is longer than
-    /// <see cref="OAuthAuthorizationOptions.MaxAppStateLength"/>.
+    /// the options' <see cref="OAuthAuthorizationOptions.AppState"/> is longer than
+    /// <see cref="OAuthAuthorizationOptions.MaxAppStateLength"/>, or their
+    /// <see cref="OAuthAuthorizationOptions.Scope"/> lacks <c>atproto</c>.
     /// </exception>
     /// <exception cref="OAuthException">Resolution, discovery or the pushed authorization request failed.</exception>
     public async Task<OAuthAuthorizationRequest> StartAuthorizationAsync(
@@ -151,6 +157,11 @@ public sealed class OAuthClient : IDisposable
         if (options?.AppState is { Length: > OAuthAuthorizationOptions.MaxAppStateLength })
             throw new ArgumentException(
                 $"AppState is longer than {OAuthAuthorizationOptions.MaxAppStateLength} characters.", nameof(options));
+
+        if (options?.Scope is { } asked && !HasAtProtoScope(asked))
+            throw new ArgumentException("The options' Scope must include 'atproto'.", nameof(options));
+
+        var scope = options?.Scope ?? _options.Scope;
 
         // Validate redirect_uri: must be HTTPS (except localhost for development)
         if (!Uri.TryCreate(redirectUri, UriKind.Absolute, out var redirectUriParsed))
@@ -206,7 +217,7 @@ public sealed class OAuthClient : IDisposable
             ["response_type"] = "code",
             ["redirect_uri"] = redirectUri,
             ["state"] = state,
-            ["scope"] = _options.Scope,
+            ["scope"] = scope,
             ["code_challenge"] = codeChallenge,
             ["code_challenge_method"] = "S256",
         };
@@ -505,6 +516,239 @@ public sealed class OAuthClient : IDisposable
         _logger.LogDebug("Revoked the OAuth session of {Did}", session.Did);
     }
 
+    /// <summary>
+    /// Starts an Atmosphere group on a group host for a person, and signs this client in to it as the
+    /// group in the same request (<c>org.atgrp.internal.provisionGroup</c>).
+    /// </summary>
+    /// <param name="hostUrl">The group host, such as <c>https://groups.example.com</c>.</param>
+    /// <param name="founderServiceAuth">
+    /// Service auth the founder's PDS signed for the host's service DID and the method
+    /// <c>org.atgrp.internal.provisionGroup</c> (<see cref="Lexicon.Com.AtProto.Server.ServerClient.GetServiceAuthAsync"/>
+    /// with the founder's session). The founder becomes the group's first admin.
+    /// </param>
+    /// <param name="request">The group to start, and the scope to sign in to it with.</param>
+    /// <returns>The group, and this client's session as the group.</returns>
+    /// <remarks>
+    /// <para>The host provisions only for the apps it names (<c>PROVISIONING_CLIENTS</c>), and starts
+    /// groups only for its founders unless it asks no invite: an operator makes someone a founder with
+    /// <see cref="Lexicon.Org.Atgrp.AtmosphereGroupsClient.AddFounderAsync"/>.</para>
+    /// <para>This client authenticates as it does at a token endpoint (its client assertion, for a
+    /// confidential client) with a DPoP proof by a fresh key, which the session's tokens are bound to.
+    /// The scope must hold <c>atproto</c> and only scopes the client metadata declares, and the host
+    /// narrows it to what the founder's roles grant. The session is an ordinary grant: refresh, revoke
+    /// and store it as any other. Before it is returned, the group's DID must resolve to the host as its
+    /// PDS, and the host must be its authorization server.</para>
+    /// </remarks>
+    /// <exception cref="OAuthException">
+    /// The host refused, carrying its error as <see cref="OAuthException.Error"/>: one of
+    /// <see cref="Lexicon.Org.Atgrp.AtmosphereGroupErrors"/> (such as <c>NotAllowed</c> for someone who is not a
+    /// founder, <c>UntrustedApp</c>, <c>InvalidScope</c> or <c>HandleTaken</c>) or an OAuth error such as
+    /// <c>invalid_client</c>; or discovery, the request or the checks of its answer failed.
+    /// </exception>
+    public async Task<ProvisionedGroup> ProvisionGroupAsync(
+        Uri hostUrl,
+        string founderServiceAuth,
+        ProvisionGroupRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        ArgumentNullException.ThrowIfNull(hostUrl);
+        ArgumentException.ThrowIfNullOrWhiteSpace(founderServiceAuth);
+        ArgumentNullException.ThrowIfNull(request);
+
+        var scope = request.Scope ?? _options.Scope;
+        if (!HasAtProtoScope(scope))
+            throw new ArgumentException("The scope must include 'atproto'.", nameof(request));
+
+        // The host is the group's PDS and its own authorization server: its metadata names the
+        // issuer the client assertion is for, and the endpoints the session refreshes and revokes at.
+        var metadata = await Discovery.ResolveAuthorizationServerAsync(hostUrl.OriginalString, cancellationToken).ConfigureAwait(false);
+        var clientKey = SelectClientKey(metadata);
+        var endpoint = new Uri(hostUrl, "/xrpc/org.atgrp.internal.provisionGroup");
+        using var dpop = new DPoPProofGenerator();
+
+        var body = await PostProvisionAsync(endpoint, founderServiceAuth, request, scope, clientKey, metadata.Issuer, dpop, cancellationToken).ConfigureAwait(false);
+
+        var tokens = body.Session
+            ?? throw new OAuthException("The provisionGroup response carries no session.", "token_error");
+        Did did;
+        ResolvedIdentity identity;
+        SpaceUri metaSpace, membersSpace;
+        try
+        {
+            if (body.Did is null || !Did.TryParse(body.Did, out var group))
+                throw new OAuthException("The provisionGroup response names no valid group DID.", "invalid_sub");
+
+            did = ValidateTokenResponse(tokens, group, "The provisionGroup session");
+            metaSpace = GroupSpaceOf(body.Meta, AtmosphereGroupSpaces.Meta(did), "meta");
+            membersSpace = GroupSpaceOf(body.Members, AtmosphereGroupSpaces.Members(did), "members");
+            identity = await VerifyIssuerAsync(did, metadata.Issuer, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OAuthException)
+        {
+            await RevokeUnusableTokensAsync(
+                tokens, RevocationEndpointOf(metadata), clientKey, metadata.Issuer, dpop).ConfigureAwait(false);
+            throw;
+        }
+
+        var handle = identity.HandleVerified && identity.Handle is { } verified ? verified : Handle.Invalid;
+
+        _logger.LogInformation("Provisioned group {Did} at {Issuer}", did, metadata.Issuer);
+
+        var session = new Auth.OAuthSession
+        {
+            Did = did,
+            Handle = handle,
+            ServiceEndpoint = identity.PdsEndpoint!,
+            AccessToken = tokens.AccessToken,
+            RefreshToken = tokens.RefreshToken,
+            ExpiresAt = ExpiresAt(tokens),
+            Scope = tokens.Scope,
+            DPoPKey = dpop.ExportPrivateKey(),
+            Issuer = metadata.Issuer,
+            TokenEndpoint = new Uri(metadata.TokenEndpoint, UriKind.Absolute),
+            RevocationEndpoint = RevocationEndpointOf(metadata),
+            ClientKeyId = clientKey?.KeyId,
+        };
+
+        return new ProvisionedGroup(did, metaSpace, membersSpace, session);
+    }
+
+    // A space the provisionGroup response names, or the fixed one when it names none. One that does not
+    // parse is refused like the rest of a response the client cannot use, so its tokens are revoked.
+    private static SpaceUri GroupSpaceOf(string? named, SpaceUri fixedSpace, string which)
+    {
+        if (named is null)
+            return fixedSpace;
+        if (!SpaceUri.TryParse(named, out var space))
+            throw new OAuthException($"The provisionGroup response's {which} space is not a space URI.", "token_error");
+        return space;
+    }
+
+    private static ProvisionGroupError? ParseProvisionError(ReadOnlyMemory<byte> body)
+    {
+        if (body.Length == 0)
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<ProvisionGroupError>(body.Span);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static Uri? RevocationEndpointOf(AuthorizationServerMetadata metadata) =>
+        metadata.RevocationEndpoint is { } revocation ? new Uri(revocation, UriKind.Absolute) : null;
+
+    // POSTs provisionGroup: the founder's service auth as the bearer, this client's identification in the
+    // JSON body with a fresh assertion each attempt, and a DPoP proof, retried once with a nonce the host
+    // asks for. Bounded by OAuthOptions.RequestTimeout, as every authorization server request is.
+    private async Task<ProvisionGroupOutput> PostProvisionAsync(
+        Uri endpoint, string founderServiceAuth, ProvisionGroupRequest request, string scope,
+        OAuthClientKey? clientKey, string issuer, DPoPProofGenerator dpop, CancellationToken cancellationToken)
+    {
+        const string operation = "provisionGroup";
+        if (!AuthorizationServerDiscovery.IsEndpoint(endpoint, _options.AllowPrivateNetworks))
+            throw new OAuthException(
+                $"{operation} refused: '{endpoint}' is not an absolute HTTPS URL without query or fragment.",
+                "invalid_server_url");
+
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        budget.CancelAfter(_options.RequestTimeout);
+
+        try
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var input = new ProvisionGroupInput
+                {
+                    Handle = request.Handle,
+                    DisplayName = request.DisplayName,
+                    Description = request.Description,
+                    JoinPolicy = request.JoinPolicy,
+                    MetaPublicRead = request.MetaPublicRead,
+                    Stewards = request.Stewards?.Select(steward => new ProvisionGroupSteward(steward)).ToArray(),
+                    Scope = scope,
+                    ClientId = _options.ClientMetadata.ClientId,
+                    ClientAssertionType = clientKey is null ? null : ClientAssertionType,
+                    ClientAssertion = clientKey?.CreateAssertion(_options.ClientMetadata.ClientId, issuer, TimeProvider.GetUtcNow()),
+                };
+
+                using var message = new HttpRequestMessage(HttpMethod.Post, endpoint)
+                {
+                    Content = JsonContent.Create(input, options: AtProtoJsonDefaults.Options),
+                };
+                message.Headers.Accept.Add(JsonMediaType);
+                message.Headers.Authorization = new AuthenticationHeaderValue("Bearer", founderServiceAuth);
+                message.Headers.TryAddWithoutValidation(
+                    "DPoP", dpop.GenerateProof("POST", endpoint.AbsoluteUri, NonceCache.Get(endpoint)));
+
+                using var response = await HttpClient.SendAsync(message, HttpCompletionOption.ResponseHeadersRead, budget.Token).ConfigureAwait(false);
+                var freshNonce = NonceCache.Observe(endpoint, response);
+                ReadOnlyMemory<byte>? read;
+                try
+                {
+                    read = await response.Content.ReadBoundedAsync(MaxResponseBytes, budget.Token).ConfigureAwait(false);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    // Brotli reports a body that does not decode this way.
+                    throw new InvalidDataException(ex.Message, ex);
+                }
+                var bytes = read
+                    ?? throw new OAuthException($"The {operation} response is larger than {MaxResponseBytes} bytes.", "token_error");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    try
+                    {
+                        return JsonSerializer.Deserialize<ProvisionGroupOutput>(bytes.Span, AtProtoJsonDefaults.Options)
+                            ?? throw new OAuthException($"The {operation} response is empty.", "token_error");
+                    }
+                    catch (JsonException ex)
+                    {
+                        throw new OAuthException($"The {operation} response is not valid JSON.", "token_error", ex);
+                    }
+                }
+
+                // The host answers OAuth failures by their OAuth code and its own as XRPC errors; both
+                // carry the name in "error".
+                var error = ParseProvisionError(bytes);
+                // The same service auth goes again. The reference host (0.15.0) checks it before the DPoP
+                // proof, but keeps no record of the tokens it has taken (no jti replay check), so it is
+                // taken again.
+                if (attempt == 1 && freshNonce is not null && error?.Error == "use_dpop_nonce")
+                {
+                    _logger.LogDebug("{Operation} asked for a DPoP nonce; retrying with it", operation);
+                    continue;
+                }
+
+                var code = string.IsNullOrEmpty(error?.Error) ? "server_error" : error.Error;
+                var detail = error?.ErrorDescription ?? error?.Message;
+                throw new OAuthException(
+                    $"{operation} failed with {(int)response.StatusCode} {code}" + (string.IsNullOrEmpty(detail) ? "." : $": {detail}"),
+                    code);
+            }
+        }
+        catch (OperationCanceledException ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            throw new OAuthException(
+                $"{operation} did not complete within {_options.RequestTimeout.TotalSeconds:0.#} s.", "request_timeout", ex);
+        }
+        catch (HttpRequestException ex) when (IdentityNetworkPolicy.IsBlocked(ex))
+        {
+            throw new OAuthException(
+                $"{operation} refused: {endpoint.Host} is not a public address.", "invalid_server_url", ex);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException)
+        {
+            throw new OAuthException($"{operation} could not reach {endpoint.Host}: {ex.Message}", "request_failed", ex);
+        }
+    }
+
     // Revokes tokens the client has refused, best effort, as the reference client does: tokens for another
     // account or from the wrong server should not outlive the refusal. The refresh token goes, which ends
     // the grant; failing that, the access token. Nothing is thrown, and without a known revocation
@@ -566,13 +810,16 @@ public sealed class OAuthClient : IDisposable
                 $"{what} is for '{did}', not the expected '{expected}'.",
                 "did_mismatch");
 
-        // An exact token match, not a substring.
-        if (tokens.Scope is null ||
-            !tokens.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(AtProtoScopes.AtProto, StringComparer.Ordinal))
+        if (!HasAtProtoScope(tokens.Scope))
             throw new OAuthException($"{what} does not include the 'atproto' scope.", "invalid_scope");
 
         return did;
     }
+
+    // Whether a space-separated scope holds atproto: an exact token match, not a substring.
+    private static bool HasAtProtoScope(string? scope) =>
+        scope is not null &&
+        scope.Split(' ', StringSplitOptions.RemoveEmptyEntries).Contains(AtProtoScopes.AtProto, StringComparer.Ordinal);
 
     // POSTs a form to an authorization server endpoint with a DPoP proof and reads the answer: the one
     // path every authorization server request takes.
@@ -906,4 +1153,17 @@ public sealed class OAuthClient : IDisposable
                 HttpClient.Dispose();
         }
     }
+}
+
+// An OAuth error (error, error_description) or an XRPC one (error, message): the host answers both.
+internal sealed class ProvisionGroupError
+{
+    [JsonPropertyName("error")]
+    public string? Error { get; init; }
+
+    [JsonPropertyName("error_description")]
+    public string? ErrorDescription { get; init; }
+
+    [JsonPropertyName("message")]
+    public string? Message { get; init; }
 }

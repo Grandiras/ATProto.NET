@@ -327,6 +327,12 @@ An `rpc` or `include` audience is a service: a DID with its service fragment
 (`did:web:api.bsky.app#bsky_appview`), or `*` for `rpc`. Authorization servers reject a bare DID,
 so `Rpc` and `Include` throw `ArgumentException` for one.
 
+One sign-in can ask for another scope than `OAuthOptions.Scope`: set
+`OAuthAuthorizationOptions.Scope`, for an application whose accounts need different access, such as
+its users and a group it signs in as ([Atmosphere Groups](groups.md)). It must include `atproto`
+(`StartAuthorizationAsync` throws `ArgumentException` otherwise), and the authorization server
+refuses a scope the client metadata does not declare.
+
 The transitional scopes (`transition:generic`, `transition:chat.bsky`, `transition:email`) are
 legacy: still accepted, but the specification intends to remove them, and the consent screen
 presents `transition:generic` as access to nearly everything. `AtProtoScopes.Default`

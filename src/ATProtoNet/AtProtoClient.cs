@@ -32,6 +32,7 @@ using ATProtoNet.Lexicon.Com.AtProto.Server;
 using ATProtoNet.Lexicon.Com.AtProto.Space;
 using ATProtoNet.Lexicon.Com.AtProto.Sync;
 using ATProtoNet.Lexicon.Com.AtProto.Temp;
+using ATProtoNet.Lexicon.Org.Atgrp;
 using ATProtoNet.Lexicon.Site.Standard;
 using ATProtoNet.Lexicon.Tools.Ozone;
 using Microsoft.Extensions.Logging;
@@ -145,6 +146,7 @@ public sealed class AtProtoClient : IDisposable, IAsyncDisposable
         Space = new SpaceClient(_xrpc);
         Memberspace = new MemberspaceClient(_xrpc);
         Managedspace = new ManagedspaceClient(_xrpc);
+        Groups = new AtmosphereGroupsClient(_xrpc);
         Temp = new TempClient(_xrpc);
         Lexicon = new LexiconClient(_xrpc);
 
@@ -217,6 +219,9 @@ public sealed class AtProtoClient : IDisposable, IAsyncDisposable
 
     /// <summary>com.atproto.managedspace.* — access checks against the managing app of a space under a managedspace policy.</summary>
     public ManagedspaceClient Managedspace { get; }
+
+    /// <summary>org.atgrp.* — Atmosphere Groups: joining and leaving groups, reading them, and operating a group host.</summary>
+    public AtmosphereGroupsClient Groups { get; }
 
     /// <summary>com.atproto.temp.* — methods upstream marks temporary: handle availability, the signup queue, OAuth scope references.</summary>
     public TempClient Temp { get; }

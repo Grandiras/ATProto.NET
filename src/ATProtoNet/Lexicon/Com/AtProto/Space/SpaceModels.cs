@@ -536,6 +536,8 @@ public sealed class GetSpaceResponse
 /// and <see cref="ManagedspacePolicy"/>. Under each, the authority's own account may always read and
 /// write. Write access decides whose repos are in the writer set; it cannot stop anyone writing
 /// into their own repo.</para>
+/// <para>A group host (Atmosphere Groups) serves one more, <see cref="Org.Atgrp.GroupSpacePolicy"/>, which
+/// decides access by the group's roles.</para>
 /// <para>The union is open: a policy this SDK version does not model reads as an
 /// <see cref="UnknownSpacePolicy"/>. A host refuses one it does not implement with
 /// <see cref="SpaceErrors.UnsupportedPolicy"/>.</para>
@@ -544,6 +546,7 @@ public sealed class GetSpaceResponse
 [JsonDerivedType(typeof(PersonalspacePolicy), "com.atproto.personalspace.policy")]
 [JsonDerivedType(typeof(MemberspacePolicy), "com.atproto.memberspace.policy")]
 [JsonDerivedType(typeof(ManagedspacePolicy), "com.atproto.managedspace.policy")]
+[JsonDerivedType(typeof(Org.Atgrp.GroupSpacePolicy), "org.atgrp.policy")]
 public abstract class SpacePolicy : LexObject;
 
 /// <summary>A space policy whose <c>$type</c> this SDK version does not model. It keeps the raw object and writes it back unchanged; see <see cref="IUnknownUnionVariant"/>.</summary>

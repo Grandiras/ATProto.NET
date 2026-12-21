@@ -26,6 +26,7 @@ Upgrading from 0.7? Read **[Migrating to 0.8](migrating-to-0.8.md)**; from 0.6, 
 - [Batch Operations](batch-operations.md) — `ApplyWrites` for atomic multi-record operations
 - [Blob Upload](blob-upload.md) — upload images, files, binary data
 - [Spaces (Permissioned Data)](spaces.md) — records behind an access perimeter: creating spaces, reading and syncing them, notifications, and [serving a space](spaces.md#serving-a-space)
+- [Atmosphere Groups](groups.md) — groups that own spaces, with access by role: joining, starting a group from an app with `ProvisionGroupAsync`, and the group space policy
 - [Testing Against a Real Space Host](testing-spaces.md) — a local PDS and PLC directory for the space integration tests
 
 ### Bluesky Features
