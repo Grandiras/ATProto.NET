@@ -7,10 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-21
+
+### Breaking changes
+
+- **`StartLoginAsync(context, handle, null)` no longer compiles** — a positional `null` third argument fits both overloads now. Binary-compatible. Migration: name it, `returnUrl: null` (#263)
+
 ### Added
 
 - **Atmosphere Groups** — `client.Groups` joins, leaves and reads groups through the caller's PDS, `GroupSpacePolicy` reads and writes `org.atgrp.policy`, and `OAuthClient.ProvisionGroupAsync` starts a group with a session as it. `OAuthAuthorizationOptions.Scope` sets one sign-in's scope (#261)
-- **The hosted login asks a scope of its own for one sign-in** — `StartLoginAsync` takes `AtProtoLoginOptions` with a `Scope`, and `AtProtoOAuthServerOptions.OccasionalScopes` declares the scopes such logins and group sessions ask beside `Scopes`; a call that passes `null` as the third argument now names it (`returnUrl: null`), since both overloads take it (#263)
+- **The hosted login asks a scope of its own for one sign-in** — `StartLoginAsync` takes `AtProtoLoginOptions` with a `Scope`, and `AtProtoOAuthServerOptions.OccasionalScopes` declares the scopes such logins and group sessions ask beside `Scopes` (#263)
 
 ## [0.8.3] - 2026-12-20
 

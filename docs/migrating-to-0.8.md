@@ -169,3 +169,10 @@ endpoint, so your host has to answer one new question.
 - The EF Core schema gains the `AtProtoSpaceCredentialRevocations` table
   (`SpaceDbContext.ConfigureSpaceCredentialRevocationModel`, part of `ConfigureSpaceModel`); add a migration.
   A context of your own that calls only the narrower `Configure*` methods needs the new one only if it stores revocations.
+
+## 0.8.4: a positional `null` to `StartLoginAsync`
+
+`AtProtoOAuthService.StartLoginAsync` gained an overload taking `AtProtoLoginOptions`, so
+`StartLoginAsync(context, handle, null)` is ambiguous and no longer compiles. Name the argument,
+`StartLoginAsync(context, handle, returnUrl: null)`, or pass `new AtProtoLoginOptions()`. Compiled
+code is unaffected.
