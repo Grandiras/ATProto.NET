@@ -67,6 +67,32 @@ public sealed class AtProtoOAuthServiceStateTests : IDisposable
     }
 
     [Fact]
+    public async Task StartLoginAsync_WithAScopeOfItsOwn_AsksForThatScope()
+    {
+        using var service = Service(new InMemoryOAuthStateStore());
+
+        await service.StartLoginAsync(Request("203.0.113.7"), AliceHandle.Value, "/start");
+        await service.StartLoginAsync(Request("203.0.113.7"), AliceHandle.Value, new AtProtoLoginOptions
+        {
+            ReturnUrl = "/start",
+            Scope = "atproto rpc:org.atgrp.internal.provisionGroup?aud=*",
+        });
+
+        var asked = _server.Requests.Where(r => r.Path == "/oauth/par").Select(r => r.Form["scope"]).ToList();
+        Assert.Equal([AtProtoScopes.Default, "atproto rpc:org.atgrp.internal.provisionGroup?aud=*"], asked);
+    }
+
+    [Fact]
+    public void TheLoopbackClient_DeclaresTheOccasionalScopesBesideTheUsualOnes()
+    {
+        Assert.Equal(
+            "atproto include:app.example.authFull rpc:org.atgrp.internal.provisionGroup?aud=*",
+            AtProtoOAuthService.DeclaredScopes(
+                "atproto include:app.example.authFull", "atproto  rpc:org.atgrp.internal.provisionGroup?aud=* "));
+        Assert.Equal("atproto", AtProtoOAuthService.DeclaredScopes("atproto", null));
+    }
+
+    [Fact]
     public async Task StartLoginAsync_AnIpv6Address_CountsTowardsItsSlash64()
     {
         OAuthPendingAuthorization? stored = null;

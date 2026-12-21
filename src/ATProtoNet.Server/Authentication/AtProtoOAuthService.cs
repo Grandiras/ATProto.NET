@@ -140,7 +140,8 @@ public sealed class AtProtoOAuthService : IDisposable
             else
             {
                 _loopbackCallbackUrl = LoopbackCallbackUrl();
-                clientMetadata = CreateLoopbackMetadata(_loopbackCallbackUrl, _serverOptions.Scopes, _serverOptions.ClientName);
+                clientMetadata = CreateLoopbackMetadata(
+                    _loopbackCallbackUrl, DeclaredScopes(_serverOptions.Scopes, _serverOptions.OccasionalScopes), _serverOptions.ClientName);
             }
 
             _oauthClient = new OAuthClient(
@@ -178,15 +179,39 @@ public sealed class AtProtoOAuthService : IDisposable
     /// limited per remote address (an IPv6 address by its /64); behind a reverse proxy, restore
     /// the client's address with <c>UseForwardedHeaders</c>, or every user shares one limit.
     /// </remarks>
-    public async Task<string> StartLoginAsync(
+    public Task<string> StartLoginAsync(
         HttpContext context,
         string handle,
         string? returnUrl = null,
         string? pdsUrl = null,
+        CancellationToken cancellationToken = default) =>
+        StartLoginAsync(context, handle, new AtProtoLoginOptions { ReturnUrl = returnUrl, PdsUrl = pdsUrl }, cancellationToken);
+
+    /// <summary>
+    /// Starts the OAuth login flow with what <paramref name="options"/> asks, such as a scope of its
+    /// own, and returns the authorization URL to redirect the user to.
+    /// </summary>
+    /// <param name="context">The current HTTP context.</param>
+    /// <param name="handle">The user's AT Protocol handle (e.g., "alice.bsky.social"), DID, or PDS URL.</param>
+    /// <param name="options">Where to return, which server to sign in at, and the scope to ask for.</param>
+    /// <param name="cancellationToken">Cancels resolution, discovery and the pushed authorization request.</param>
+    /// <returns>The authorization URL to redirect the user to.</returns>
+    /// <exception cref="OAuthException">Resolution, discovery or the pushed authorization request failed.</exception>
+    /// <exception cref="ArgumentException"><see cref="AtProtoLoginOptions.Scope"/> lacks <c>atproto</c>.</exception>
+    /// <remarks>
+    /// The session the callback stores holds what the user granted in this login, which replaces their
+    /// earlier session: a later login with the usual scope narrows it again.
+    /// </remarks>
+    public async Task<string> StartLoginAsync(
+        HttpContext context,
+        string handle,
+        AtProtoLoginOptions options,
         CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(options);
+        var returnUrl = options.ReturnUrl;
 
         var client = Client;
         var callbackUrl = CallbackUrl(context);
@@ -201,9 +226,10 @@ public sealed class AtProtoOAuthService : IDisposable
             callbackUrl,
             new OAuthAuthorizationOptions
             {
-                ServerUrl = pdsUrl,
+                ServerUrl = options.PdsUrl,
                 RequesterId = OAuthAuthorizationOptions.RequesterIdFor(context.Connection.RemoteIpAddress),
                 AppState = loginState.Serialize(),
+                Scope = options.Scope,
             },
             cancellationToken).ConfigureAwait(false);
 
@@ -536,6 +562,16 @@ public sealed class AtProtoOAuthService : IDisposable
             new(AtProtoClaimTypes.PdsUrl, session.ServiceEndpoint.OriginalString),
             new(AtProtoClaimTypes.AuthMethod, OAuthUser.AuthMethod),
         ];
+    }
+
+    // The scopes the loopback client declares: the usual ones, then the occasional ones it lacks.
+    internal static string DeclaredScopes(string scopes, string? occasional)
+    {
+        var declared = scopes.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+        foreach (var scope in (occasional ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            if (!declared.Contains(scope, StringComparer.Ordinal))
+                declared.Add(scope);
+        return string.Join(' ', declared);
     }
 
     private static OAuthClientMetadata CreateLoopbackMetadata(

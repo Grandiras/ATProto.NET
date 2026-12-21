@@ -644,6 +644,22 @@ Both documents are served with `Cache-Control: public, max-age=300`, so publish 
 five minutes before putting it first. See [Confidential Clients](#confidential-clients) for key
 rotation.
 
+A login that needs more than signing in does, such as a permission asked the first time someone
+uses a feature, names its own scope with `AtProtoLoginOptions.Scope`. The session its callback
+stores replaces the person's earlier one, so their next ordinary login narrows it again. The client
+metadata must declare every scope a login may ask: list the occasional ones in
+`AtProtoOAuthServerOptions.OccasionalScopes`, which the development loopback client adds to its
+`client_id`, and in the `Scope` of explicit client metadata.
+
+<!-- snippet: ATProtoNet.Server.Authentication.AtProtoOAuthService oauth; Microsoft.AspNetCore.Http.HttpContext context; -->
+```csharp
+var url = await oauth.StartLoginAsync(context, "alice.example.com", new AtProtoLoginOptions
+{
+    ReturnUrl = "/groups/new",
+    Scope = "atproto rpc:org.atgrp.internal.provisionGroup?aud=*",
+});
+```
+
 ### Refreshing Across Requests
 
 The client factory creates a client per request from the stored session, so two requests of one

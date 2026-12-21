@@ -460,9 +460,11 @@ their protocol behaviour in [spaces.md](spaces.md).
   `Cache-Control: max-age=300`. Startup fails if metadata is missing or the `client_id` has no
   path. *Source:* 0.8 `AtProtoOAuthExtensions.cs:326-359` · tests
   `ServeClientMetadata_AConfidentialClient_PublishesOnlyThePublicKeys`, `ServeClientMetadata_AClientIdWithoutAPath_FailsAtStartup`
-- **SRV-55** (MUST) The scope requested at login is the client metadata's `scope`; the login
-  has no separate scope setting. *Source:* **Decision** ([auth.md](auth.md): one scope source;
-  0.8 configures it in three places)
+- **SRV-55** (MUST) The scope requested at login is the client metadata's `scope`, or a subset
+  one login names for itself (AUT-31, such as a permission asked the first time a feature is
+  used); there is no scope setting apart from the metadata. *Source:* **Decision**
+  ([auth.md](auth.md): one scope source; 0.8 configures it in three places, and 0.8.4 lets one
+  login ask its own, #263)
 - **SRV-56** (MUST NOT) The loopback cookie relay of 0.8 is not carried over (Q-9).
   Local development runs the login on `http://127.0.0.1:{port}` with an atproto loopback
   `client_id`. *Source:* [06 — Decisions Q-9](../06-decisions.md#open-questions)

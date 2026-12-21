@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Atmosphere Groups** — `client.Groups` joins, leaves and reads groups through the caller's PDS, `GroupSpacePolicy` reads and writes `org.atgrp.policy`, and `OAuthClient.ProvisionGroupAsync` starts a group with a session as it. `OAuthAuthorizationOptions.Scope` sets one sign-in's scope (#261)
+- **The hosted login asks a scope of its own for one sign-in** — `StartLoginAsync` takes `AtProtoLoginOptions` with a `Scope`, and `AtProtoOAuthServerOptions.OccasionalScopes` declares the scopes such logins and group sessions ask beside `Scopes`; a call that passes `null` as the third argument now names it (`returnUrl: null`), since both overloads take it (#263)
 
 ## [0.8.3] - 2026-12-20
 

@@ -56,6 +56,15 @@ public sealed class AtProtoOAuthServerOptions
     /// </summary>
     public string Scopes { get; set; } = AtProtoScopes.Default;
 
+    /// <summary>
+    /// Scopes the application asks for only now and then, beside <see cref="Scopes"/>: in one login
+    /// (<see cref="AtProtoLoginOptions.Scope"/>), or for a session as a group
+    /// (<see cref="OAuthClient.ProvisionGroupAsync"/>). The development loopback client declares them
+    /// in its <c>client_id</c> with <see cref="Scopes"/>; configured <see cref="ClientMetadata"/>
+    /// declares its own, so list them in its <c>Scope</c> there. Empty by default.
+    /// </summary>
+    public string? OccasionalScopes { get; set; }
+
     /// <summary>The application name shown on the authorization server's consent page.</summary>
     public string? ClientName { get; set; }
 

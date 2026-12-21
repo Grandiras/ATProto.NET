@@ -1,1 +1,12 @@
 #nullable enable
+ATProtoNet.Server.Authentication.AtProtoLoginOptions
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.AtProtoLoginOptions() -> void
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.PdsUrl.get -> string?
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.PdsUrl.init -> void
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.ReturnUrl.get -> string?
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.ReturnUrl.init -> void
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.Scope.get -> string?
+ATProtoNet.Server.Authentication.AtProtoLoginOptions.Scope.init -> void
+ATProtoNet.Server.Authentication.AtProtoOAuthServerOptions.OccasionalScopes.get -> string?
+ATProtoNet.Server.Authentication.AtProtoOAuthServerOptions.OccasionalScopes.set -> void
+ATProtoNet.Server.Authentication.AtProtoOAuthService.StartLoginAsync(Microsoft.AspNetCore.Http.HttpContext! context, string! handle, ATProtoNet.Server.Authentication.AtProtoLoginOptions! options, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<string!>!
